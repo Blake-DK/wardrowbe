@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, computed_field, model_validator
 
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
@@ -11,6 +11,7 @@ from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
 from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
 from app.utils.signed_urls import sign_image_url, sign_optional
+from app.utils.item_revision import item_revision
 
 
 class ItemTags(BaseModel):
@@ -85,6 +86,7 @@ def failure_reason(raw: Any) -> FailureReason:
 
 class ItemResponse(ItemBase):
     model_config = ConfigDict(from_attributes=True)
+    _image_urls_enabled: bool = PrivateAttr(default=True)
 
     @model_validator(mode="before")
     @classmethod
@@ -162,18 +164,35 @@ class ItemResponse(ItemBase):
 
     @computed_field
     @property
-    def image_url(self) -> str:
+    def revision(self) -> str:
+        return item_revision(self.id, self.updated_at)
+
+    @computed_field
+    @property
+    def image_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_image_url(self.image_path)
 
     @computed_field
     @property
     def thumbnail_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_optional(self.thumbnail_path)
 
     @computed_field
     @property
     def medium_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_optional(self.medium_path)
+
+    def set_image_urls_enabled(self, enabled: bool) -> "ItemResponse":
+        self._image_urls_enabled = enabled
+        for image in self.additional_images:
+            image.set_image_urls_enabled(enabled)
+        return self
 
     @computed_field
     @property
@@ -412,6 +431,7 @@ class BulkRemoveBackgroundResponse(BulkBatchResponse):
 
 class ItemImageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    _image_urls_enabled: bool = PrivateAttr(default=True)
 
     id: UUID
     item_id: UUID
@@ -423,18 +443,28 @@ class ItemImageResponse(BaseModel):
 
     @computed_field
     @property
-    def image_url(self) -> str:
+    def image_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_image_url(self.image_path)
 
     @computed_field
     @property
     def thumbnail_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_optional(self.thumbnail_path)
 
     @computed_field
     @property
     def medium_url(self) -> str | None:
+        if not self._image_urls_enabled:
+            return None
         return sign_optional(self.medium_path)
+
+    def set_image_urls_enabled(self, enabled: bool) -> "ItemImageResponse":
+        self._image_urls_enabled = enabled
+        return self
 
 
 class ReorderImagesRequest(BaseModel):
