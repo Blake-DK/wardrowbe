@@ -28,6 +28,8 @@ from app.services.photo_search import (
     FoundPhoto,
     PhotoSearchError,
     download_image,
+    extract_image_urls,
+    fetch_page,
     find_candidates,
     find_clearer_photo,
     is_public_address,
@@ -319,6 +321,14 @@ class TestFindCandidates:
         ]
         assert candidates[0].confidence == 1.0
 
+    def test_a_product_page_without_image_urls_is_kept(self):
+        page_only = {k: v for k, v in CANDIDATE.items() if k != "image_urls"}
+        candidates = parse_candidates({"candidates": [{**CANDIDATE, "image_urls": []}, page_only]})
+        assert [(c.product_page_url, c.image_urls) for c in candidates] == [
+            (CANDIDATE["product_page_url"], []),
+            (CANDIDATE["product_page_url"], []),
+        ]
+
     def test_answer_outside_the_schema_is_an_error(self):
         with pytest.raises(PhotoSearchError):
             parse_candidates({"candidates": [{"product_name": "x"}]})
@@ -431,28 +441,27 @@ class TestDownloadImage:
 
 
 class TestFindClearerPhoto:
-    async def _run(self, monkeypatch, tmp_path, verdicts, downloads=None):
+    async def _run(
+        self, monkeypatch, tmp_path, verdicts, downloads=None, candidates=None, pages=None
+    ):
         owner = ImageService(storage_path=str(tmp_path))
         owner_paths = await owner.process_and_store(uuid4(), _jpeg(), "owner.jpg")
-        replies = [
-            _reply(
+        if candidates is None:
+            candidates = [
+                CANDIDATE,
                 {
-                    "candidates": [
-                        CANDIDATE,
-                        {
-                            **CANDIDATE,
-                            "product_page_url": "https://other.example.com/p",
-                            "image_urls": ["https://cdn.example.com/other.jpg"],
-                            "confidence": 0.8,
-                        },
-                    ]
-                }
-            ),
-            *[_reply(v) for v in verdicts],
-        ]
+                    **CANDIDATE,
+                    "product_page_url": "https://other.example.com/p",
+                    "image_urls": ["https://cdn.example.com/other.jpg"],
+                    "confidence": 0.8,
+                },
+            ]
+        replies = [_reply({"candidates": candidates}), *[_reply(v) for v in verdicts]]
         client, create = _client(*replies)
         fetch = AsyncMock(side_effect=downloads or (lambda url: _jpeg_download()))
         monkeypatch.setattr(photo_search, "download_image", fetch)
+        page = AsyncMock(side_effect=pages or DownloadRefused("no page in this test"))
+        monkeypatch.setattr(photo_search, "fetch_page", page)
         monkeypatch.setattr(photo_search, "get_settings", _active_settings)
         found = await find_clearer_photo(
             uuid4(),
@@ -505,6 +514,47 @@ class TestFindClearerPhoto:
         assert len(list(tmp_path.rglob("*.jpg"))) == 3
 
     @pytest.mark.asyncio
+    async def test_a_page_without_image_urls_is_read_for_its_photos(self, monkeypatch, tmp_path):
+        page_html = '<meta property="og:image" content="/img/front.jpg">'
+        found, create, fetch = await self._run(
+            monkeypatch,
+            tmp_path,
+            [{"same_item": True, "confidence": 0.9, "reason": "same print"}],
+            candidates=[{**CANDIDATE, "image_urls": []}],
+            pages=[(page_html, "https://shop.example.com/acme-logo-tee")],
+        )
+
+        assert found is not None
+        assert found.source_url == "https://shop.example.com/acme-logo-tee"
+        assert [call.args[0] for call in fetch.await_args_list] == [
+            "https://shop.example.com/img/front.jpg"
+        ]
+        assert photo_search.fetch_page.await_args.args[0] == CANDIDATE["product_page_url"]
+
+    @pytest.mark.asyncio
+    async def test_page_photos_come_after_the_models_and_are_not_repeated(
+        self, monkeypatch, tmp_path
+    ):
+        reject = {"same_item": False, "confidence": 0.9, "reason": "different"}
+        page_html = (
+            '<meta property="og:image" content="https://cdn.example.com/tee-front.jpg">'
+            '<meta name="twitter:image" content="https://cdn.example.com/page-only.jpg">'
+        )
+        found, _, fetch = await self._run(
+            monkeypatch,
+            tmp_path,
+            [reject, reject, reject],
+            candidates=[CANDIDATE],
+            pages=[(page_html, CANDIDATE["product_page_url"])],
+        )
+
+        assert found is None
+        assert [call.args[0] for call in fetch.await_args_list] == [
+            *CANDIDATE["image_urls"],
+            "https://cdn.example.com/page-only.jpg",
+        ]
+
+    @pytest.mark.asyncio
     async def test_refused_downloads_are_skipped(self, monkeypatch, tmp_path):
         downloads = [DownloadRefused("private"), DownloadRefused("text/html"), _jpeg_download()]
         found, create, fetch = await self._run(
@@ -517,6 +567,102 @@ class TestFindClearerPhoto:
         assert fetch.await_count == 3
         assert create.await_count == 2
         assert found is not None and found.source_url == "https://other.example.com/p"
+
+
+class TestProductPageImages:
+    PAGE = """<html><head>
+      <meta property="og:image" content="/media/tee-front.jpg?w=1200">
+      <meta property="og:image:secure_url" content="https://cdn.example.com/tee-front.jpg">
+      <meta name="twitter:image" content="//cdn.example.com/tee-twitter.webp">
+      <meta property="og:title" content="https://cdn.example.com/not-an-image-tag.jpg">
+      <script type="application/ld+json">
+        {"@context": "https://schema.org", "@graph": [
+          {"@type": "Organization", "image": "https://cdn.example.com/logo.png"},
+          {"@type": ["Product"], "image": [
+            "img/tee-side.jpg",
+            {"@type": "ImageObject", "url": "https://cdn.example.com/tee-back.jpg"},
+            "/media/tee-front.jpg?w=1200"
+          ]}
+        ]}
+      </script>
+      <script type="application/ld+json">{ not json </script>
+      <script type="application/ld+json">
+        {"@type": "Product", "image": {"@type": "ImageObject", "url": "javascript:alert(1)"}}
+      </script>
+    </head><body><img src="https://cdn.example.com/body.jpg"></body></html>"""
+
+    def test_reads_og_twitter_and_json_ld_product_images(self):
+        urls = extract_image_urls(self.PAGE, "https://shop.example.com/en/tops/tee.html")
+
+        assert (
+            urls
+            == [
+                "https://shop.example.com/media/tee-front.jpg?w=1200",
+                "https://cdn.example.com/tee-front.jpg",
+                "https://cdn.example.com/tee-twitter.webp",
+                "https://shop.example.com/en/tops/img/tee-side.jpg",
+            ][: photo_search.MAX_PAGE_IMAGES]
+        )
+
+    def test_json_ld_list_and_image_object(self):
+        page = """<script type="application/ld+json">[
+          {"@type": "Product", "image": {"@type": "ImageObject", "contentUrl": "a.jpg"}},
+          {"@type": "Product", "image": ["b.png", {"url": "https://x.example.com/c.webp"}]}
+        ]</script>"""
+
+        assert extract_image_urls(page, "https://shop.example.com/p/") == [
+            "https://shop.example.com/p/a.jpg",
+            "https://shop.example.com/p/b.png",
+            "https://x.example.com/c.webp",
+        ]
+
+    def test_page_without_product_images(self):
+        assert extract_image_urls("<html><p>Hello</p></html>", "https://shop.example.com/") == []
+
+    @pytest.mark.asyncio
+    async def test_fetches_a_page_and_reports_the_final_url(self, monkeypatch):
+        def handler(request):
+            if request.url.path == "/old":
+                return httpx.Response(301, headers={"location": "/new"})
+            return httpx.Response(
+                200, headers={"content-type": "text/html; charset=utf-8"}, content=b"<html>"
+            )
+
+        _mock_http(monkeypatch, handler)
+
+        html, final_url = await fetch_page("https://shop.example.com/old")
+
+        assert (html, final_url) == ("<html>", "https://shop.example.com/new")
+
+    @pytest.mark.asyncio
+    async def test_private_product_page_is_refused(self, monkeypatch):
+        handler = MagicMock()
+        _mock_http(monkeypatch, handler, ("192.168.1.10",))
+
+        with pytest.raises(DownloadRefused):
+            await fetch_page("https://shop.example.com/p")
+        handler.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("headers", "body"),
+        [
+            ({"content-type": "text/html"}, b"x" * (photo_search.MAX_PAGE_BYTES + 1)),
+            (
+                {
+                    "content-type": "text/html",
+                    "content-length": str(photo_search.MAX_PAGE_BYTES + 1),
+                },
+                b"x",
+            ),
+            ({"content-type": "application/json"}, b"{}"),
+        ],
+    )
+    async def test_oversize_or_non_html_pages_are_refused(self, monkeypatch, headers, body):
+        _mock_http(monkeypatch, lambda request: httpx.Response(200, headers=headers, content=body))
+
+        with pytest.raises(DownloadRefused):
+            await fetch_page("https://shop.example.com/p")
 
 
 def _jpeg_download():
