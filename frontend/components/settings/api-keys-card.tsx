@@ -29,11 +29,11 @@ interface ApiKeyCreated extends ApiKeyRecord {
   token: string;
 }
 
-const SCOPE_OPTIONS: Array<{ value: ApiKeyScope; label: string }> = [
-  { value: 'items:read', label: 'itemsRead' },
-  { value: 'items:write', label: 'itemsWrite' },
-  { value: 'images:read', label: 'imagesRead' },
-  { value: 'mcp', label: 'mcp' },
+const SCOPE_OPTIONS: Array<{ value: ApiKeyScope; messageKey: string }> = [
+  { value: 'items:read', messageKey: 'itemsRead' },
+  { value: 'items:write', messageKey: 'itemsWrite' },
+  { value: 'images:read', messageKey: 'imagesRead' },
+  { value: 'mcp', messageKey: 'mcp' },
 ];
 
 export function ApiKeysCard() {
@@ -177,7 +177,7 @@ export function ApiKeysCard() {
                       checked={scopes.includes(option.value)}
                       onChange={() => toggleScope(option.value)}
                     />
-                    {t(`apiKeys.scopes.${option.label}`)}
+                    {t(`apiKeys.scopes.${option.messageKey}`)}
                   </label>
                 ))}
               </div>
