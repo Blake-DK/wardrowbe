@@ -7,17 +7,19 @@ declines in the app. Nothing about the item changes here.
 import asyncio
 import hashlib
 import logging
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import anthropic
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.photo_suggestion import (
+    PhotoSearchHint,
     PhotoSuggestion,
     PhotoSuggestionImage,
     PhotoSuggestionStatus,
@@ -200,7 +202,45 @@ async def search_item_photo(
     fails instead, nothing is recorded and the photo can be searched again. Never raises.
     """
     if not get_settings().photo_search_active:
+        await _finish_hints(ctx, item_id)
         return {"status": "skipped", "item_id": item_id}
+    try:
+        return await _search(ctx, item_id, for_image_path, quality_issues)
+    finally:
+        await _finish_hints(ctx, item_id)
+
+
+async def _finish_hints(ctx: dict, item_id: str) -> None:
+    """Mark the owner's search request for the item as ended, however the search ended, so the
+    photo matching page stops showing it as searching. Never raises."""
+    try:
+        item_uuid = UUID(item_id)
+        db = get_db_session(ctx)
+        try:
+            await db.execute(
+                update(PhotoSearchHint)
+                .where(PhotoSearchHint.item_id == item_uuid, PhotoSearchHint.finished_at.is_(None))
+                .values(finished_at=datetime.now(UTC))
+            )
+            await db.commit()
+        finally:
+            await db.close()
+    except Exception as e:
+        logger.warning(f"Could not mark the photo search request for item {item_id} ended: {e}")
+
+
+async def latest_hint(db: AsyncSession, item_id: UUID) -> PhotoSearchHint | None:
+    return await db.scalar(
+        select(PhotoSearchHint)
+        .where(PhotoSearchHint.item_id == item_id)
+        .order_by(PhotoSearchHint.requested_at.desc())
+        .limit(1)
+    )
+
+
+async def _search(
+    ctx: dict, item_id: str, for_image_path: str, quality_issues: list[str] | None
+) -> dict[str, Any]:
     try:
         item_uuid = UUID(item_id)
         db = get_db_session(ctx)
@@ -210,7 +250,8 @@ async def search_item_photo(
                 return {"status": "stale", "item_id": item_id}
             if await _searched_before(db, item_uuid, for_image_path):
                 return {"status": "done", "item_id": item_id}
-            context = item_context(item)
+            hint = await latest_hint(db, item_uuid)
+            context = item_context(item, hint)
             user_id = item.user_id
         finally:
             await db.close()
@@ -223,6 +264,13 @@ async def search_item_photo(
                     user_id,
                     image_service.get_image_path(for_image_path),
                     context,
+                    label_photo=(
+                        image_service.get_image_path(hint.label_image_path)
+                        if hint is not None and hint.label_image_path
+                        else None
+                    ),
+                    product_url=hint.product_url if hint is not None else None,
+                    product_name=hint.product_name if hint is not None else None,
                     image_service=image_service,
                 ),
                 timeout=PHOTO_SEARCH_BUDGET_SECONDS,

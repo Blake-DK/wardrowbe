@@ -30,7 +30,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
 from app.models.item import ClothingItem
-from app.models.photo_suggestion import PhotoView
+from app.models.photo_suggestion import PhotoSearchHint, PhotoView
 from app.services.image_service import ImageService, ImageVariant
 
 logger = logging.getLogger(__name__)
@@ -356,7 +356,7 @@ def model_jpeg_b64(path: Path, image_service: ImageService) -> str:
     return base64.standard_b64encode(data).decode("ascii")
 
 
-def item_context(item: ClothingItem) -> str:
+def item_context(item: ClothingItem, hint: PhotoSearchHint | None = None) -> str:
     """What the owner has told us about the item, for the search prompt."""
     details = {
         "name": item.name,
@@ -369,6 +369,16 @@ def item_context(item: ClothingItem) -> str:
         "material": item.material,
         "notes": (item.notes or "")[:MAX_NOTES_LENGTH] or None,
     }
+    if hint is not None:
+        details.update(
+            {
+                "brand (from the owner)": hint.brand,
+                "shop or retailer it was bought from": hint.shop,
+                "product name or code": hint.product_name,
+                "product page the owner gave (start from it)": hint.product_url,
+                "owner's notes for this search": (hint.notes or "")[:MAX_NOTES_LENGTH] or None,
+            }
+        )
     lines = [f"- {key}: {value}" for key, value in details.items() if value]
     return "\n".join(lines) or "- (no details given)"
 
@@ -378,12 +388,25 @@ def make_client(settings: Settings) -> anthropic.AsyncAnthropic:
 
 
 async def find_candidates(
-    client: anthropic.AsyncAnthropic, settings: Settings, context: str, photo_b64: str
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    context: str,
+    photo_b64: str,
+    label_b64: str | None = None,
 ) -> list[Candidate]:
+    label_blocks = (
+        [
+            {"type": "text", "text": "A photo of the item's label or logo, from the owner:"},
+            _image_block(label_b64),
+        ]
+        if label_b64
+        else []
+    )
     user_message = {
         "role": "user",
         "content": [
             _image_block(photo_b64),
+            *label_blocks,
             {
                 "type": "text",
                 "text": "This is the owner's photo of the item. Details the owner gave "
@@ -737,11 +760,26 @@ def _is_repeat(found: list[FoundPhoto], image_hash: str | None, view: str | None
     return None
 
 
+def _put_first(candidates: list[Candidate], url: str | None, name: str | None) -> list[Candidate]:
+    """The owner's product page as the first candidate, keeping any image URLs the model saw."""
+    page = valid_web_url(url or "")
+    if page is None:
+        return candidates
+    same = [c for c in candidates if c.product_page_url == page]
+    images = same[0].image_urls if same else []
+    product_name = (same[0].product_name if same else "") or (name or "")
+    first = Candidate(product_name, page, images, 1.0)
+    return [first, *[c for c in candidates if c.product_page_url != page]][:MAX_CANDIDATES]
+
+
 async def find_clearer_photo(
     user_id: Any,
     owner_photo: Path,
     context: str,
     *,
+    label_photo: Path | None = None,
+    product_url: str | None = None,
+    product_name: str | None = None,
     client: anthropic.AsyncAnthropic | None = None,
     image_service: ImageService | None = None,
 ) -> list[FoundPhoto]:
@@ -754,7 +792,14 @@ async def find_clearer_photo(
     image_service = image_service or ImageService()
 
     owner_b64 = await asyncio.to_thread(model_jpeg_b64, owner_photo, image_service)
-    candidates = await find_candidates(client, settings, context, owner_b64)
+    label_b64 = None
+    if label_photo is not None:
+        try:
+            label_b64 = await asyncio.to_thread(model_jpeg_b64, label_photo, image_service)
+        except Exception as e:
+            logger.info("Could not read the label photo: %s", e)
+    candidates = await find_candidates(client, settings, context, owner_b64, label_b64)
+    candidates = _put_first(candidates, product_url, product_name)
     logger.info("Photo search found %d candidate(s)", len(candidates))
 
     found: list[FoundPhoto] = []

@@ -417,5 +417,52 @@
     "daysAgo": "Worn {days}d ago",
     "today": "Worn today",
     "yesterday": "Worn yesterday"
+  },
+  "photoMatching": {
+    "title": "Photo matching",
+    "intro": "Photos of your items found online. Check the swaps, decide on the ones waiting, and help the search find the rest.",
+    "off": "Online photo search is turned off on this server.",
+    "yours": "Your photo",
+    "viewSource": "View on {site}",
+    "tabs": {
+      "swapped": "Swapped",
+      "waiting": "Waiting",
+      "notFound": "Not found"
+    },
+    "swapped": {
+      "empty": "No swapped photos to check.",
+      "keep": "Keep",
+      "undo": "Undo",
+      "kept": "Kept the new photos.",
+      "undone": "Your own photo is back.",
+      "keepError": "Couldn't keep these photos.",
+      "undoError": "Couldn't undo the swap."
+    },
+    "waiting": {
+      "empty": "Nothing is waiting for a decision."
+    },
+    "notFound": {
+      "empty": "Every item has been matched or is waiting.",
+      "giveDetails": "Help find it",
+      "state": {
+        "failed": "No match found",
+        "declined": "Declined",
+        "notSearched": "Not searched yet",
+        "searching": "Searching…"
+      }
+    },
+    "form": {
+      "brand": "Brand",
+      "shop": "Shop",
+      "productName": "Product name or code",
+      "productUrl": "Product link",
+      "notes": "Anything else",
+      "notesPlaceholder": "Where or when you bought it, the colour's name…",
+      "label": "Photo of the label or logo",
+      "searchAgain": "Search again",
+      "cancel": "Cancel",
+      "started": "Searching again. This can take a few minutes.",
+      "error": "Couldn't start the search."
+    }
   }
 }

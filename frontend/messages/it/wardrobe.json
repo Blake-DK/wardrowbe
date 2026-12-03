@@ -417,5 +417,52 @@
     "daysAgo": "Indossato {days}g fa",
     "today": "Indossato oggi",
     "yesterday": "Indossato ieri"
+  },
+  "photoMatching": {
+    "title": "Abbinamento foto",
+    "intro": "Foto dei tuoi capi trovate online. Controlla le sostituzioni, decidi su quelle in attesa e aiuta la ricerca a trovare le altre.",
+    "off": "La ricerca di foto online è disattivata su questo server.",
+    "yours": "La tua foto",
+    "viewSource": "Vedi su {site}",
+    "tabs": {
+      "swapped": "Sostituite",
+      "waiting": "In attesa",
+      "notFound": "Non trovate"
+    },
+    "swapped": {
+      "empty": "Nessuna foto sostituita da controllare.",
+      "keep": "Tieni",
+      "undo": "Annulla",
+      "kept": "Le nuove foto sono state tenute.",
+      "undone": "La tua foto è tornata.",
+      "keepError": "Impossibile tenere queste foto.",
+      "undoError": "Impossibile annullare la sostituzione."
+    },
+    "waiting": {
+      "empty": "Niente in attesa di una decisione."
+    },
+    "notFound": {
+      "empty": "Per ogni capo c'è un abbinamento o è in attesa.",
+      "giveDetails": "Aiuta a trovarlo",
+      "state": {
+        "failed": "Nessun abbinamento trovato",
+        "declined": "Rifiutata",
+        "notSearched": "Non ancora cercato",
+        "searching": "Ricerca in corso…"
+      }
+    },
+    "form": {
+      "brand": "Marca",
+      "shop": "Negozio",
+      "productName": "Nome o codice del prodotto",
+      "productUrl": "Link del prodotto",
+      "notes": "Altro",
+      "notesPlaceholder": "Dove o quando l'hai comprato, il nome del colore…",
+      "label": "Foto dell'etichetta o del logo",
+      "searchAgain": "Cerca di nuovo",
+      "cancel": "Annulla",
+      "started": "Nuova ricerca in corso. Può richiedere qualche minuto.",
+      "error": "Impossibile avviare la ricerca."
+    }
   }
 }

@@ -5,6 +5,7 @@ The owner's own photo is never lost: it is kept as an extra photo, and when ther
 for it the suggestion is not applied.
 """
 
+import asyncio
 import enum
 import logging
 from collections import Counter
@@ -97,6 +98,7 @@ async def apply_suggestion(
         )
 
     old_backup = item.original_image_path
+    suggestion.previous_image_hash = item.image_hash
     item.image_path = main.image_path
     item.thumbnail_path = main.thumbnail_path
     item.medium_path = main.medium_path
@@ -129,6 +131,79 @@ async def apply_suggestion(
     for files in unused_files:
         image_service.delete_images(files)
     return ApplyOutcome.applied
+
+
+class UndoOutcome(enum.StrEnum):
+    undone = "undone"
+    busy = "busy"
+    # The item's photos were changed by hand after the swap (the found photo is no longer the
+    # main one, or the owner's photo is no longer among the extras): nothing is touched.
+    changed = "changed"
+
+
+def _previous_hash(suggestion: PhotoSuggestion, owner_photo: ItemImage) -> str | None:
+    if suggestion.previous_image_hash:
+        return suggestion.previous_image_hash
+    # Applied before the hash was recorded: the owner's photo is unchanged on disk, so its
+    # hash is computed again from the file.
+    try:
+        return ImageService().compute_phash_from_path(
+            ImageService().get_image_path(owner_photo.image_path)
+        )
+    except Exception as e:
+        logger.warning(f"Could not hash the restored photo {owner_photo.image_path}: {e}")
+        return None
+
+
+async def undo_suggestion(
+    db: AsyncSession, item: ClothingItem, suggestion: PhotoSuggestion
+) -> UndoOutcome:
+    """Put the owner's photo back as the main photo and remove every photo the suggestion
+    added (rows and files), then mark it declined so it is never applied again. Commits.
+
+    Works the same for suggestions applied before undo was tracked: the owner's photo is the
+    extra photo whose path is the suggestion's for_image_path, and the added photos are the
+    ones whose paths are among the suggestion's photos. The caller holds the item and the
+    suggestion locked with additional_images loaded.
+    """
+    if item.status == ItemStatus.processing and item.processing_kind is not None:
+        return UndoOutcome.busy
+    found_paths = {image.image_path for image in suggestion.images}
+    owner_photo = next(
+        (img for img in item.additional_images if img.image_path == suggestion.for_image_path),
+        None,
+    )
+    if owner_photo is None or item.image_path not in found_paths:
+        return UndoOutcome.changed
+
+    previous_hash = await asyncio.to_thread(_previous_hash, suggestion, owner_photo)
+    found_files = [suggestion_files(image) for image in suggestion.images]
+    item.image_path = owner_photo.image_path
+    item.thumbnail_path = owner_photo.thumbnail_path
+    item.medium_path = owner_photo.medium_path
+    item.image_hash = previous_hash
+    for image in [owner_photo, *[i for i in item.additional_images if i.image_path in found_paths]]:
+        item.additional_images.remove(image)
+    now = datetime.now(UTC)
+    suggestion.status = PhotoSuggestionStatus.declined
+    suggestion.reviewed_at = now
+    suggestion.images.clear()
+    await db.commit()
+    await db.refresh(
+        item,
+        attribute_names=[
+            "image_path",
+            "thumbnail_path",
+            "medium_path",
+            "image_hash",
+            "updated_at",
+            "additional_images",
+        ],
+    )
+    image_service = ImageService()
+    for files in found_files:
+        image_service.delete_images(files)
+    return UndoOutcome.undone
 
 
 async def apply_pending_for_item(db: AsyncSession, item_id: UUID) -> ApplyOutcome:

@@ -417,5 +417,52 @@
     "daysAgo": "{days}일 전 착용",
     "today": "오늘 착용",
     "yesterday": "어제 착용"
+  },
+  "photoMatching": {
+    "title": "사진 매칭",
+    "intro": "온라인에서 찾은 아이템 사진이에요. 바뀐 사진을 확인하고, 대기 중인 것을 결정하고, 나머지를 찾도록 도와주세요.",
+    "off": "이 서버에서는 온라인 사진 검색이 꺼져 있어요.",
+    "yours": "내 사진",
+    "viewSource": "{site}에서 보기",
+    "tabs": {
+      "swapped": "교체됨",
+      "waiting": "대기 중",
+      "notFound": "못 찾음"
+    },
+    "swapped": {
+      "empty": "확인할 교체된 사진이 없어요.",
+      "keep": "유지",
+      "undo": "되돌리기",
+      "kept": "새 사진을 유지했어요.",
+      "undone": "내 사진으로 돌아왔어요.",
+      "keepError": "이 사진을 유지할 수 없었어요.",
+      "undoError": "교체를 되돌릴 수 없었어요."
+    },
+    "waiting": {
+      "empty": "결정을 기다리는 항목이 없어요."
+    },
+    "notFound": {
+      "empty": "모든 아이템이 찾아졌거나 대기 중이에요.",
+      "giveDetails": "찾기 도와주기",
+      "state": {
+        "failed": "일치하는 항목 없음",
+        "declined": "거절됨",
+        "notSearched": "아직 검색 안 함",
+        "searching": "검색 중…"
+      }
+    },
+    "form": {
+      "brand": "브랜드",
+      "shop": "매장",
+      "productName": "제품명 또는 코드",
+      "productUrl": "제품 링크",
+      "notes": "기타",
+      "notesPlaceholder": "구매한 곳이나 시기, 색상 이름 등…",
+      "label": "라벨 또는 로고 사진",
+      "searchAgain": "다시 검색",
+      "cancel": "취소",
+      "started": "다시 검색하고 있어요. 몇 분 걸릴 수 있어요.",
+      "error": "검색을 시작할 수 없었어요."
+    }
   }
 }

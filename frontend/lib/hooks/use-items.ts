@@ -578,6 +578,7 @@ export function useAcceptPhotoSuggestion() {
     onSuccess: (_, itemId) => {
       queryClient.setQueryData(queryKeys.photoSuggestion(itemId), null);
       invalidatePrimaryImageQueries(queryClient, itemId);
+      queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });
 }
@@ -594,6 +595,7 @@ export function useDeclinePhotoSuggestion() {
     onSuccess: (_, itemId) => {
       queryClient.setQueryData(queryKeys.photoSuggestion(itemId), null);
       invalidateItemCaches(queryClient, itemId);
+      queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });
 }

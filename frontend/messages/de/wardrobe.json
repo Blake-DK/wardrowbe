@@ -417,5 +417,52 @@
     "daysAgo": "Vor {days} T. getragen",
     "today": "Heute getragen",
     "yesterday": "Gestern getragen"
+  },
+  "photoMatching": {
+    "title": "Foto-Abgleich",
+    "intro": "Online gefundene Fotos deiner Stücke. Prüfe die Austausche, entscheide über die wartenden und hilf der Suche, den Rest zu finden.",
+    "off": "Die Online-Fotosuche ist auf diesem Server ausgeschaltet.",
+    "yours": "Dein Foto",
+    "viewSource": "Auf {site} ansehen",
+    "tabs": {
+      "swapped": "Ausgetauscht",
+      "waiting": "Wartend",
+      "notFound": "Nicht gefunden"
+    },
+    "swapped": {
+      "empty": "Keine ausgetauschten Fotos zu prüfen.",
+      "keep": "Behalten",
+      "undo": "Rückgängig",
+      "kept": "Die neuen Fotos wurden behalten.",
+      "undone": "Dein eigenes Foto ist zurück.",
+      "keepError": "Diese Fotos konnten nicht behalten werden.",
+      "undoError": "Der Austausch konnte nicht rückgängig gemacht werden."
+    },
+    "waiting": {
+      "empty": "Nichts wartet auf eine Entscheidung."
+    },
+    "notFound": {
+      "empty": "Für jedes Stück wurde etwas gefunden oder es wartet.",
+      "giveDetails": "Beim Finden helfen",
+      "state": {
+        "failed": "Nichts gefunden",
+        "declined": "Abgelehnt",
+        "notSearched": "Noch nicht gesucht",
+        "searching": "Suche läuft…"
+      }
+    },
+    "form": {
+      "brand": "Marke",
+      "shop": "Geschäft",
+      "productName": "Produktname oder Artikelnummer",
+      "productUrl": "Produktlink",
+      "notes": "Sonstiges",
+      "notesPlaceholder": "Wo oder wann du es gekauft hast, der Name der Farbe…",
+      "label": "Foto des Etiketts oder Logos",
+      "searchAgain": "Erneut suchen",
+      "cancel": "Abbrechen",
+      "started": "Es wird erneut gesucht. Das kann ein paar Minuten dauern.",
+      "error": "Die Suche konnte nicht gestartet werden."
+    }
   }
 }

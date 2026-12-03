@@ -55,6 +55,12 @@ export function useAiUiEnabled(): boolean | undefined {
   return isError ? true : undefined;
 }
 
+// Only true once the server says the online photo search is on (enabled and keyed).
+export function usePhotoSearchEnabled(): boolean {
+  const { data } = useFeatures();
+  return data?.photo_search === true;
+}
+
 // null means "unknown": callers fall back to learning the limit from the
 // server's BULK_LIMIT_EXCEEDED 400, so a failed features request must not block an upload.
 export async function fetchBulkUploadLimit(queryClient: QueryClient): Promise<number | null> {

@@ -1,0 +1,612 @@
+"""The photo matching page: photos swapped in from online, suggestions waiting for a decision,
+and items without a match, where the owner can give more details and search again."""
+
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Generic, Literal, TypeVar
+from uuid import UUID
+
+from arq import create_pool
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
+from pydantic import BaseModel
+from sqlalchemy import and_, delete, exists, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, selectinload
+
+from app.api.items import _read_image_or_413
+from app.config import get_settings
+from app.database import DbSession
+from app.models.item import ClothingItem
+from app.models.photo_suggestion import (
+    PhotoSearchHint,
+    PhotoSuggestion,
+    PhotoSuggestionStatus,
+)
+from app.models.user import User
+from app.schemas.item import ItemResponse
+from app.services.image_service import ImageService
+from app.services.item_service import ItemService
+from app.services.photo_search import arrange, parse_view, valid_web_url
+from app.services.photo_suggestion_service import UndoOutcome, undo_suggestion
+from app.utils.auth import can_include_signed_image_urls, get_current_user
+from app.utils.errors import CodedHTTPException, http_error
+from app.utils.rate_limit import rate_limit_by_user
+from app.utils.signed_urls import sign_optional
+from app.workers.photo_search import photo_search_job_id
+from app.workers.queues import TAGGING_QUEUE
+from app.workers.settings import get_redis_settings
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/photo-matching", tags=["Photo matching"])
+
+DECISIONS_PER_MINUTE = 30
+SEARCHES_PER_MINUTE = 10
+DEFAULT_PAGE = 50
+MAX_PAGE = 200
+# A search request older than this with no end recorded is taken as lost, not running.
+SEARCHING_WINDOW = timedelta(minutes=15)
+
+NotFoundState = Literal["failed", "declined", "not_searched", "searching"]
+
+
+class PhotoUrls(BaseModel):
+    image_url: str | None = None
+    medium_url: str | None = None
+    thumbnail_url: str | None = None
+
+
+class MatchedPhoto(PhotoUrls):
+    id: UUID
+    view: str
+    confidence: float | None = None
+
+
+class MatchingItem(PhotoUrls):
+    id: UUID
+    name: str | None = None
+    type: str
+    primary_color: str | None = None
+
+
+class SwappedRow(BaseModel):
+    suggestion_id: UUID
+    item: MatchingItem
+    original: PhotoUrls | None = None
+    photos: list[MatchedPhoto]
+    product_name: str | None = None
+    source_url: str | None = None
+    decided_at: datetime | None = None
+
+
+class WaitingRow(BaseModel):
+    suggestion_id: UUID
+    item: MatchingItem
+    photos: list[MatchedPhoto]
+    product_name: str | None = None
+    source_url: str | None = None
+    created_at: datetime
+
+
+class SearchHintOut(BaseModel):
+    brand: str | None = None
+    shop: str | None = None
+    product_name: str | None = None
+    product_url: str | None = None
+    notes: str | None = None
+    label: PhotoUrls | None = None
+
+
+class NotFoundRow(BaseModel):
+    item: MatchingItem
+    state: NotFoundState
+    hint: SearchHintOut | None = None
+
+
+RowT = TypeVar("RowT")
+
+
+class Page(BaseModel, Generic[RowT]):
+    rows: list[RowT]
+    total: int
+
+
+class MatchingSummary(BaseModel):
+    enabled: bool
+    swapped: int
+    waiting: int
+    not_found: int
+    searching: int
+
+
+class SearchRequested(BaseModel):
+    state: Literal["searching"] = "searching"
+
+
+def _urls(urls_on: bool, image: str | None, medium: str | None, thumb: str | None) -> PhotoUrls:
+    if not urls_on:
+        return PhotoUrls()
+    return PhotoUrls(
+        image_url=sign_optional(image),
+        medium_url=sign_optional(medium, image),
+        thumbnail_url=sign_optional(thumb, medium or image),
+    )
+
+
+def _item(item: ClothingItem, urls_on: bool) -> MatchingItem:
+    return MatchingItem(
+        id=item.id,
+        name=item.name,
+        type=item.type,
+        primary_color=item.primary_color,
+        **_urls(urls_on, item.image_path, item.medium_path, item.thumbnail_path).model_dump(),
+    )
+
+
+def _photos(suggestion: PhotoSuggestion, urls_on: bool) -> list[MatchedPhoto]:
+    return [
+        MatchedPhoto(
+            id=image.id,
+            view=parse_view(image.view),
+            confidence=image.confidence,
+            **_urls(
+                urls_on, image.image_path, image.medium_path, image.thumbnail_path
+            ).model_dump(),
+        )
+        for image in arrange(list(suggestion.images))
+    ]
+
+
+def _swapped_query(user_id: UUID):
+    return (
+        select(PhotoSuggestion, ClothingItem)
+        .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
+        .where(
+            ClothingItem.user_id == user_id,
+            PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+            PhotoSuggestion.reviewed_at.is_(None),
+        )
+    )
+
+
+def _waiting_query(user_id: UUID):
+    return (
+        select(PhotoSuggestion, ClothingItem)
+        .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
+        .where(
+            ClothingItem.user_id == user_id,
+            PhotoSuggestion.status == PhotoSuggestionStatus.pending,
+            PhotoSuggestion.for_image_path == ClothingItem.image_path,
+            PhotoSuggestion.images.any(),
+        )
+    )
+
+
+def _not_found_query(user_id: UUID):
+    """Items with no photos found: their current photo's search found nothing, or its photos
+    were declined or undone, or it was never searched; never an item using found photos."""
+    current = aliased(PhotoSuggestion)
+    swapped_in = exists().where(
+        PhotoSuggestion.item_id == ClothingItem.id,
+        PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+    )
+    return (
+        select(ClothingItem, current.status)
+        .outerjoin(
+            current,
+            and_(
+                current.item_id == ClothingItem.id,
+                current.for_image_path == ClothingItem.image_path,
+            ),
+        )
+        .where(
+            ClothingItem.user_id == user_id,
+            ClothingItem.is_archived.is_(False),
+            ~swapped_in,
+            or_(
+                current.id.is_(None),
+                current.status.in_([PhotoSuggestionStatus.failed, PhotoSuggestionStatus.declined]),
+            ),
+        )
+    )
+
+
+def _running_hint_filter():
+    return and_(
+        PhotoSearchHint.finished_at.is_(None),
+        PhotoSearchHint.requested_at > datetime.now(UTC) - SEARCHING_WINDOW,
+    )
+
+
+async def _count(db: AsyncSession, query) -> int:
+    return await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+
+
+def _page_args(limit: int, offset: int) -> tuple[int, int]:
+    return min(max(limit, 1), MAX_PAGE), max(offset, 0)
+
+
+@router.get("/summary", response_model=MatchingSummary)
+async def matching_summary(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> MatchingSummary:
+    searching = await db.scalar(
+        select(func.count(func.distinct(PhotoSearchHint.item_id)))
+        .join(ClothingItem, ClothingItem.id == PhotoSearchHint.item_id)
+        .where(ClothingItem.user_id == current_user.id, _running_hint_filter())
+    )
+    return MatchingSummary(
+        enabled=get_settings().photo_search_active,
+        swapped=await _count(db, _swapped_query(current_user.id)),
+        waiting=await _count(db, _waiting_query(current_user.id)),
+        not_found=await _count(db, _not_found_query(current_user.id)),
+        searching=searching or 0,
+    )
+
+
+@router.get("/swapped", response_model=Page[SwappedRow])
+async def list_swapped(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    limit: int = Query(DEFAULT_PAGE),
+    offset: int = Query(0),
+) -> Page[SwappedRow]:
+    """Found photos now in use that the owner has not reviewed yet, newest first."""
+    limit, offset = _page_args(limit, offset)
+    urls_on = can_include_signed_image_urls(request)
+    query = _swapped_query(current_user.id)
+    rows = (
+        await db.execute(
+            query.options(selectinload(ClothingItem.additional_images))
+            .order_by(PhotoSuggestion.decided_at.desc().nulls_last(), PhotoSuggestion.id)
+            .limit(limit)
+            .offset(offset)
+        )
+    ).all()
+    out = []
+    for suggestion, item in rows:
+        original = next(
+            (img for img in item.additional_images if img.image_path == suggestion.for_image_path),
+            None,
+        )
+        out.append(
+            SwappedRow(
+                suggestion_id=suggestion.id,
+                item=_item(item, urls_on),
+                original=(
+                    _urls(
+                        urls_on, original.image_path, original.medium_path, original.thumbnail_path
+                    )
+                    if original is not None
+                    else None
+                ),
+                photos=_photos(suggestion, urls_on),
+                product_name=suggestion.product_name,
+                source_url=suggestion.source_url,
+                decided_at=suggestion.decided_at,
+            )
+        )
+    return Page[SwappedRow](rows=out, total=await _count(db, query))
+
+
+@router.get("/waiting", response_model=Page[WaitingRow])
+async def list_waiting(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    limit: int = Query(DEFAULT_PAGE),
+    offset: int = Query(0),
+) -> Page[WaitingRow]:
+    """Suggestions waiting for the owner to use or decline them, newest first."""
+    limit, offset = _page_args(limit, offset)
+    urls_on = can_include_signed_image_urls(request)
+    query = _waiting_query(current_user.id)
+    rows = (
+        await db.execute(
+            query.order_by(PhotoSuggestion.created_at.desc(), PhotoSuggestion.id)
+            .limit(limit)
+            .offset(offset)
+        )
+    ).all()
+    out = [
+        WaitingRow(
+            suggestion_id=suggestion.id,
+            item=_item(item, urls_on),
+            photos=_photos(suggestion, urls_on),
+            product_name=suggestion.product_name,
+            source_url=suggestion.source_url,
+            created_at=suggestion.created_at,
+        )
+        for suggestion, item in rows
+    ]
+    return Page[WaitingRow](rows=out, total=await _count(db, query))
+
+
+@router.get("/not-found", response_model=Page[NotFoundRow])
+async def list_not_found(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    limit: int = Query(DEFAULT_PAGE),
+    offset: int = Query(0),
+) -> Page[NotFoundRow]:
+    """Items without photos found online, with the details the owner last gave for them."""
+    limit, offset = _page_args(limit, offset)
+    urls_on = can_include_signed_image_urls(request)
+    query = _not_found_query(current_user.id)
+    rows = (
+        await db.execute(
+            query.order_by(ClothingItem.created_at.desc(), ClothingItem.id)
+            .limit(limit)
+            .offset(offset)
+        )
+    ).all()
+    item_ids = [item.id for item, _ in rows]
+    hints: dict[UUID, PhotoSearchHint] = {}
+    running: set[UUID] = set()
+    if item_ids:
+        for hint in await db.scalars(
+            select(PhotoSearchHint)
+            .where(PhotoSearchHint.item_id.in_(item_ids))
+            .order_by(PhotoSearchHint.requested_at.desc())
+        ):
+            hints.setdefault(hint.item_id, hint)
+        running = set(
+            await db.scalars(
+                select(PhotoSearchHint.item_id).where(
+                    PhotoSearchHint.item_id.in_(item_ids), _running_hint_filter()
+                )
+            )
+        )
+    out = []
+    for item, suggestion_status in rows:
+        hint = hints.get(item.id)
+        state: NotFoundState = (
+            "searching" if item.id in running else suggestion_status or "not_searched"
+        )
+        out.append(
+            NotFoundRow(
+                item=_item(item, urls_on),
+                state=state,
+                hint=(
+                    SearchHintOut(
+                        brand=hint.brand,
+                        shop=hint.shop,
+                        product_name=hint.product_name,
+                        product_url=hint.product_url,
+                        notes=hint.notes,
+                        label=(
+                            _urls(
+                                urls_on,
+                                hint.label_image_path,
+                                hint.label_medium_path,
+                                hint.label_thumbnail_path,
+                            )
+                            if hint.label_image_path
+                            else None
+                        ),
+                    )
+                    if hint is not None
+                    else None
+                ),
+            )
+        )
+    return Page[NotFoundRow](rows=out, total=await _count(db, query))
+
+
+async def _owned_suggestion(
+    db: AsyncSession, suggestion_id: UUID, user: User
+) -> tuple[PhotoSuggestion, ClothingItem]:
+    """An accepted suggestion of the user's, with its item, both locked."""
+    item_id = await db.scalar(
+        select(PhotoSuggestion.item_id)
+        .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
+        .where(
+            PhotoSuggestion.id == suggestion_id,
+            ClothingItem.user_id == user.id,
+            PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+        )
+    )
+    item = await ItemService(db).get_by_id_for_update(item_id, user.id) if item_id else None
+    suggestion = (
+        await db.scalar(
+            select(PhotoSuggestion)
+            .where(
+                PhotoSuggestion.id == suggestion_id,
+                PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+            )
+            .with_for_update()
+        )
+        if item is not None
+        else None
+    )
+    if item is None or suggestion is None:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "PHOTO_SUGGESTION_NOT_FOUND",
+            "No swapped photos to review",
+        )
+    return suggestion, item
+
+
+@router.post("/swapped/{suggestion_id}/keep", status_code=status.HTTP_204_NO_CONTENT)
+async def keep_swap(
+    suggestion_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> Response:
+    """The owner is happy with the swapped photos: the row leaves the Swapped list."""
+    await rate_limit_by_user(
+        current_user.id, "photo-suggestion", max_requests=DECISIONS_PER_MINUTE, window_seconds=60
+    )
+    suggestion, _ = await _owned_suggestion(db, suggestion_id, current_user)
+    if suggestion.reviewed_at is None:
+        suggestion.reviewed_at = datetime.now(UTC)
+        await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/swapped/{suggestion_id}/undo", response_model=ItemResponse)
+async def undo_swap(
+    suggestion_id: UUID,
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    """Put the owner's photo back as the main photo and remove every photo that was added."""
+    await rate_limit_by_user(
+        current_user.id, "photo-suggestion", max_requests=DECISIONS_PER_MINUTE, window_seconds=60
+    )
+    suggestion, item = await _owned_suggestion(db, suggestion_id, current_user)
+    outcome = await undo_suggestion(db, item, suggestion)
+    if outcome == UndoOutcome.busy:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    if outcome == UndoOutcome.changed:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "PHOTO_SWAP_CHANGED",
+            "The item's photos were changed after the swap",
+        )
+    return ItemResponse.model_validate(item).set_image_urls_enabled(
+        can_include_signed_image_urls(request)
+    )
+
+
+def _clean(value: str | None) -> str | None:
+    value = " ".join((value or "").split())
+    return value or None
+
+
+@router.post(
+    "/items/{item_id}/search",
+    response_model=SearchRequested,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def search_again(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    brand: Annotated[str | None, Form(max_length=100)] = None,
+    shop: Annotated[str | None, Form(max_length=100)] = None,
+    product_name: Annotated[str | None, Form(max_length=300)] = None,
+    product_url: Annotated[str | None, Form(max_length=2048)] = None,
+    notes: Annotated[str | None, Form(max_length=1000)] = None,
+    label: Annotated[UploadFile | None, File()] = None,
+) -> SearchRequested:
+    """Store what the owner told us about the item and search for its photos again."""
+    await rate_limit_by_user(
+        current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
+    )
+    if not get_settings().photo_search_active:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "PHOTO_SEARCH_DISABLED", "Photo search is turned off"
+        )
+    item = await ItemService(db).get_by_id_for_update(item_id, current_user.id)
+    if item is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+
+    blocking = await db.scalar(
+        select(PhotoSuggestion.id).where(
+            PhotoSuggestion.item_id == item.id,
+            or_(
+                PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+                and_(
+                    PhotoSuggestion.status == PhotoSuggestionStatus.pending,
+                    PhotoSuggestion.for_image_path == item.image_path,
+                ),
+            ),
+        )
+    )
+    if blocking is not None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "PHOTO_SEARCH_NOT_AVAILABLE",
+            "This item already has photos found online",
+        )
+    running = await db.scalar(
+        select(PhotoSearchHint.id).where(PhotoSearchHint.item_id == item.id, _running_hint_filter())
+    )
+    if running is not None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "PHOTO_SEARCH_RUNNING", "A search for this item is running"
+        )
+
+    url = _clean(product_url)
+    if url is not None:
+        url = valid_web_url(url)
+        if url is None:
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "INVALID_PRODUCT_URL",
+                "The product link must be a web address starting with http:// or https://",
+            )
+
+    hint = PhotoSearchHint(
+        item_id=item.id,
+        brand=_clean(brand),
+        shop=_clean(shop),
+        product_name=_clean(product_name),
+        product_url=url,
+        notes=(notes or "").strip() or None,
+    )
+    if label is not None and label.filename:
+        image_service = ImageService()
+        content = await _read_image_or_413(label)
+        if not image_service.validate_image(content, label.content_type or ""):
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "INVALID_IMAGE",
+                "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
+            )
+        try:
+            paths = await image_service.process_and_store(
+                user_id=current_user.id, image_data=content, original_filename=label.filename
+            )
+        except ValueError as e:
+            raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+        hint.label_image_path = paths["image_path"]
+        hint.label_medium_path = paths.get("medium_path")
+        hint.label_thumbnail_path = paths.get("thumbnail_path")
+
+    # The earlier search of this photo found nothing (or its photos were declined): this
+    # request replaces it, so the photo may be searched again.
+    await db.execute(
+        delete(PhotoSuggestion).where(
+            PhotoSuggestion.item_id == item.id,
+            PhotoSuggestion.for_image_path == item.image_path,
+            PhotoSuggestion.status.in_(
+                [PhotoSuggestionStatus.failed, PhotoSuggestionStatus.declined]
+            ),
+        )
+    )
+    db.add(hint)
+    await db.commit()
+
+    try:
+        redis = await create_pool(get_redis_settings())
+        try:
+            # The fixed job id turns this away while a search of the same photo is queued or
+            # running; that search then uses these details if it has not started yet.
+            await redis.enqueue_job(
+                "search_item_photo",
+                str(item.id),
+                item.image_path,
+                [],
+                _job_id=photo_search_job_id(item.id, item.image_path),
+                _queue_name=TAGGING_QUEUE,
+            )
+        finally:
+            await redis.aclose()
+    except Exception as e:
+        logger.warning(f"Could not queue a photo search for item {item.id}: {e}")
+        hint.finished_at = datetime.now(UTC)
+        await db.commit()
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "PHOTO_SEARCH_QUEUE_FAILED",
+            "The search could not be started. Try again in a moment.",
+        ) from None
+    return SearchRequested()

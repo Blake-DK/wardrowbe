@@ -417,5 +417,52 @@
     "daysAgo": "{days}日前に着用",
     "today": "今日着用",
     "yesterday": "昨日着用"
+  },
+  "photoMatching": {
+    "title": "写真マッチング",
+    "intro": "オンラインで見つかったアイテムの写真です。差し替えを確認し、保留中のものを決め、残りの検索を手伝いましょう。",
+    "off": "このサーバーではオンライン写真検索がオフになっています。",
+    "yours": "あなたの写真",
+    "viewSource": "{site}で見る",
+    "tabs": {
+      "swapped": "差し替え済み",
+      "waiting": "保留中",
+      "notFound": "見つからない"
+    },
+    "swapped": {
+      "empty": "確認する差し替え写真はありません。",
+      "keep": "このままにする",
+      "undo": "元に戻す",
+      "kept": "新しい写真をそのままにしました。",
+      "undone": "元の写真に戻しました。",
+      "keepError": "この写真をそのままにできませんでした。",
+      "undoError": "差し替えを元に戻せませんでした。"
+    },
+    "waiting": {
+      "empty": "決定を待っているものはありません。"
+    },
+    "notFound": {
+      "empty": "すべてのアイテムが見つかったか、保留中です。",
+      "giveDetails": "検索を手伝う",
+      "state": {
+        "failed": "見つかりませんでした",
+        "declined": "却下済み",
+        "notSearched": "まだ検索していません",
+        "searching": "検索中…"
+      }
+    },
+    "form": {
+      "brand": "ブランド",
+      "shop": "ショップ",
+      "productName": "商品名または品番",
+      "productUrl": "商品リンク",
+      "notes": "その他",
+      "notesPlaceholder": "購入した場所や時期、色の名前など…",
+      "label": "タグやロゴの写真",
+      "searchAgain": "もう一度検索",
+      "cancel": "キャンセル",
+      "started": "もう一度検索しています。数分かかることがあります。",
+      "error": "検索を開始できませんでした。"
+    }
   }
 }

@@ -266,6 +266,76 @@ export interface PhotoSuggestion {
   images: PhotoSuggestionImage[];
 }
 
+export interface PhotoUrls {
+  image_url: string | null;
+  medium_url: string | null;
+  thumbnail_url: string | null;
+}
+
+export interface MatchedPhoto extends PhotoUrls {
+  id: string;
+  view: PhotoView;
+  confidence: number | null;
+}
+
+export interface MatchingItem extends PhotoUrls {
+  id: string;
+  name: string | null;
+  type: string;
+  primary_color: string | null;
+}
+
+export interface SwappedRow {
+  suggestion_id: string;
+  item: MatchingItem;
+  original: PhotoUrls | null;
+  photos: MatchedPhoto[];
+  product_name: string | null;
+  source_url: string | null;
+  decided_at: string | null;
+}
+
+export interface WaitingRow {
+  suggestion_id: string;
+  item: MatchingItem;
+  photos: MatchedPhoto[];
+  product_name: string | null;
+  source_url: string | null;
+  created_at: string;
+}
+
+export interface SearchHint {
+  brand: string | null;
+  shop: string | null;
+  product_name: string | null;
+  product_url: string | null;
+  notes: string | null;
+  label: PhotoUrls | null;
+}
+
+export type NotFoundState = 'failed' | 'declined' | 'not_searched' | 'searching';
+
+export interface NotFoundRow {
+  item: MatchingItem;
+  state: NotFoundState;
+  hint: SearchHint | null;
+}
+
+export interface MatchingPage<Row> {
+  rows: Row[];
+  total: number;
+}
+
+export interface MatchingSummary {
+  enabled: boolean;
+  swapped: number;
+  waiting: number;
+  not_found: number;
+  searching: number;
+}
+
+export type MatchingSection = 'swapped' | 'waiting' | 'not-found';
+
 export interface ItemImage {
   id: string;
   item_id: string;

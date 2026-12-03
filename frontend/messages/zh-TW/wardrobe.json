@@ -417,5 +417,52 @@
     "daysAgo": "{days} 天前穿過",
     "today": "今天穿過",
     "yesterday": "昨天穿過"
+  },
+  "photoMatching": {
+    "title": "照片比對",
+    "intro": "在網路上找到的單品照片。檢查已替換的照片，決定待處理的照片，並幫助搜尋找到其餘單品。",
+    "off": "此伺服器已關閉線上照片搜尋。",
+    "yours": "你的照片",
+    "viewSource": "在 {site} 上查看",
+    "tabs": {
+      "swapped": "已替換",
+      "waiting": "待處理",
+      "notFound": "未找到"
+    },
+    "swapped": {
+      "empty": "沒有需要檢查的已替換照片。",
+      "keep": "保留",
+      "undo": "復原",
+      "kept": "已保留新照片。",
+      "undone": "你的照片已恢復。",
+      "keepError": "無法保留這些照片。",
+      "undoError": "無法復原替換。"
+    },
+    "waiting": {
+      "empty": "沒有等待決定的照片。"
+    },
+    "notFound": {
+      "empty": "每件單品都已比對或正在等待。",
+      "giveDetails": "協助尋找",
+      "state": {
+        "failed": "找不到相符項目",
+        "declined": "已拒絕",
+        "notSearched": "尚未搜尋",
+        "searching": "搜尋中…"
+      }
+    },
+    "form": {
+      "brand": "品牌",
+      "shop": "商店",
+      "productName": "產品名稱或編號",
+      "productUrl": "產品連結",
+      "notes": "其他資訊",
+      "notesPlaceholder": "在哪裡或何時購買、顏色名稱等…",
+      "label": "標籤或標誌的照片",
+      "searchAgain": "重新搜尋",
+      "cancel": "取消",
+      "started": "正在重新搜尋，可能需要幾分鐘。",
+      "error": "無法開始搜尋。"
+    }
   }
 }

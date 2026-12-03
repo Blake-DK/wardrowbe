@@ -1,0 +1,470 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { ExternalLink, Loader2, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { useDescribeError } from '@/lib/errors';
+import { usePhotoSearchEnabled } from '@/lib/hooks/use-features';
+import { useAcceptPhotoSuggestion, useDeclinePhotoSuggestion } from '@/lib/hooks/use-items';
+import {
+  useKeepSwap,
+  usePhotoMatchingSection,
+  usePhotoMatchingSummary,
+  useSearchAgain,
+  useUndoSwap,
+} from '@/lib/hooks/use-photo-matching';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import type {
+  MatchedPhoto,
+  MatchingItem,
+  MatchingSection,
+  NotFoundRow,
+  PhotoView,
+  SwappedRow,
+  WaitingRow,
+} from '@/lib/types';
+
+const SECTIONS: MatchingSection[] = ['swapped', 'waiting', 'not-found'];
+
+function siteName(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+function useViewLabel() {
+  const t = useTranslations('wardrobe.itemDetail.photoSuggestion');
+  const labels: Record<PhotoView, string> = {
+    front: t('views.front'),
+    back: t('views.back'),
+    side: t('views.side'),
+    detail: t('views.detail'),
+    worn_front: t('views.worn_front'),
+    worn_back: t('views.worn_back'),
+  };
+  return (view: PhotoView) => labels[view] ?? labels['detail'];
+}
+
+function Thumb({ src, alt, caption }: { src: string | null; alt: string; caption: string }) {
+  return (
+    <li className="flex-shrink-0 w-20 space-y-1">
+      <div className="relative aspect-square rounded-md overflow-hidden bg-muted">
+        {src && <Image src={src} alt={alt} fill className="object-cover" sizes="80px" />}
+      </div>
+      <p className="text-[11px] text-muted-foreground text-center truncate">{caption}</p>
+    </li>
+  );
+}
+
+function ItemHeading({ item }: { item: MatchingItem }) {
+  const typeLabel = useTypeLabel();
+  return (
+    <div className="min-w-0">
+      <p className="font-medium truncate">{item.name || typeLabel(item.type)}</p>
+      <p className="text-xs text-muted-foreground truncate">{typeLabel(item.type)}</p>
+    </div>
+  );
+}
+
+function SourceLink({ url }: { url: string | null }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const site = siteName(url);
+  if (!url || !site) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline break-all"
+    >
+      <ExternalLink className="h-3 w-3 flex-shrink-0" />
+      {t('viewSource', { site })}
+    </a>
+  );
+}
+
+function FoundStrip({
+  first,
+  firstCaption,
+  photos,
+}: {
+  first: string | null;
+  firstCaption: string;
+  photos: MatchedPhoto[];
+}) {
+  const t = useTranslations('wardrobe.itemDetail.photoSuggestion');
+  const viewLabel = useViewLabel();
+  return (
+    <ul className="flex gap-2 overflow-x-auto pb-1" data-testid="matching-strip">
+      <Thumb src={first} alt={firstCaption} caption={firstCaption} />
+      {photos.map((photo) => (
+        <Thumb
+          key={photo.id}
+          src={photo.thumbnail_url || photo.medium_url || photo.image_url}
+          alt={t('foundAlt', { view: viewLabel(photo.view) })}
+          caption={viewLabel(photo.view)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function SwappedCard({ row }: { row: SwappedRow }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const describeError = useDescribeError();
+  const keep = useKeepSwap();
+  const undo = useUndoSwap();
+  const busy = keep.isPending || undo.isPending;
+  return (
+    <Card data-testid="swapped-row">
+      <CardContent className="p-4 space-y-3">
+        <ItemHeading item={row.item} />
+        {row.product_name && (
+          <p className="text-xs text-muted-foreground truncate">{row.product_name}</p>
+        )}
+        <FoundStrip
+          first={row.original?.thumbnail_url ?? row.original?.image_url ?? null}
+          firstCaption={t('yours')}
+          photos={row.photos}
+        />
+        <SourceLink url={row.source_url} />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              keep.mutate(row.suggestion_id, {
+                onSuccess: () => toast.success(t('swapped.kept')),
+                onError: (error) => toast.error(describeError(error, t('swapped.keepError'))),
+              })
+            }
+          >
+            {keep.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {t('swapped.keep')}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              undo.mutate(row.suggestion_id, {
+                onSuccess: () => toast.success(t('swapped.undone')),
+                onError: (error) => toast.error(describeError(error, t('swapped.undoError'))),
+              })
+            }
+          >
+            {undo.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {t('swapped.undo')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function WaitingCard({ row }: { row: WaitingRow }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const ts = useTranslations('wardrobe.itemDetail.photoSuggestion');
+  const describeError = useDescribeError();
+  const accept = useAcceptPhotoSuggestion();
+  const decline = useDeclinePhotoSuggestion();
+  const busy = accept.isPending || decline.isPending;
+  const count = row.photos.length;
+  return (
+    <Card data-testid="waiting-row">
+      <CardContent className="p-4 space-y-3">
+        <ItemHeading item={row.item} />
+        {row.product_name && (
+          <p className="text-xs text-muted-foreground truncate">{row.product_name}</p>
+        )}
+        <FoundStrip
+          first={row.item.thumbnail_url ?? row.item.image_url}
+          firstCaption={t('yours')}
+          photos={row.photos}
+        />
+        <SourceLink url={row.source_url} />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              accept.mutate(row.item.id, {
+                onSuccess: () => toast.success(ts('accepted', { count })),
+                onError: (error) => toast.error(describeError(error, ts('acceptError'))),
+              })
+            }
+          >
+            {accept.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {ts('accept', { count })}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              decline.mutate(row.item.id, {
+                onSuccess: () => toast.success(ts('declined')),
+                onError: (error) => toast.error(describeError(error, ts('declineError'))),
+              })
+            }
+          >
+            {decline.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {ts('decline')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function NotFoundCard({ row }: { row: NotFoundRow }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const describeError = useDescribeError();
+  const search = useSearchAgain();
+  const [open, setOpen] = useState(false);
+  const [brand, setBrand] = useState(row.hint?.brand ?? '');
+  const [shop, setShop] = useState(row.hint?.shop ?? '');
+  const [productName, setProductName] = useState(row.hint?.product_name ?? '');
+  const [productUrl, setProductUrl] = useState(row.hint?.product_url ?? '');
+  const [notes, setNotes] = useState(row.hint?.notes ?? '');
+  const [label, setLabel] = useState<File | null>(null);
+  const searching = row.state === 'searching';
+  const stateLabel = {
+    failed: t('notFound.state.failed'),
+    declined: t('notFound.state.declined'),
+    not_searched: t('notFound.state.notSearched'),
+    searching: t('notFound.state.searching'),
+  }[row.state];
+  const fieldId = (name: string) => `${row.item.id}-${name}`;
+
+  return (
+    <Card data-testid="not-found-row">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="relative h-16 w-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
+            {(row.item.thumbnail_url || row.item.image_url) && (
+              <Image
+                src={(row.item.thumbnail_url || row.item.image_url) as string}
+                alt={row.item.name || t('yours')}
+                fill
+                className="object-cover"
+                sizes="64px"
+              />
+            )}
+          </div>
+          <ItemHeading item={row.item} />
+          <Badge variant={searching ? 'default' : 'secondary'} className="ml-auto flex-shrink-0">
+            {searching && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
+            {stateLabel}
+          </Badge>
+        </div>
+        {!open ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={searching}
+            onClick={() => setOpen(true)}
+          >
+            <Search className="h-4 w-4 mr-1" />
+            {t('notFound.giveDetails')}
+          </Button>
+        ) : (
+          <form
+            className="grid gap-3 sm:grid-cols-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              search.mutate(
+                { itemId: row.item.id, brand, shop, productName, productUrl, notes, label },
+                {
+                  onSuccess: () => {
+                    toast.success(t('form.started'));
+                    setOpen(false);
+                  },
+                  onError: (error) => toast.error(describeError(error, t('form.error'))),
+                }
+              );
+            }}
+          >
+            <div className="space-y-1">
+              <Label htmlFor={fieldId('brand')}>{t('form.brand')}</Label>
+              <Input
+                id={fieldId('brand')}
+                value={brand}
+                maxLength={100}
+                onChange={(e) => setBrand(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={fieldId('shop')}>{t('form.shop')}</Label>
+              <Input
+                id={fieldId('shop')}
+                value={shop}
+                maxLength={100}
+                onChange={(e) => setShop(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={fieldId('product')}>{t('form.productName')}</Label>
+              <Input
+                id={fieldId('product')}
+                value={productName}
+                maxLength={300}
+                onChange={(e) => setProductName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={fieldId('url')}>{t('form.productUrl')}</Label>
+              <Input
+                id={fieldId('url')}
+                type="url"
+                inputMode="url"
+                value={productUrl}
+                maxLength={2048}
+                onChange={(e) => setProductUrl(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label htmlFor={fieldId('notes')}>{t('form.notes')}</Label>
+              <Textarea
+                id={fieldId('notes')}
+                value={notes}
+                maxLength={1000}
+                rows={2}
+                placeholder={t('form.notesPlaceholder')}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label htmlFor={fieldId('label')}>{t('form.label')}</Label>
+              <Input
+                id={fieldId('label')}
+                type="file"
+                accept={ACCEPTED_IMAGE_INPUT}
+                onChange={(e) => setLabel(e.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button type="submit" size="sm" disabled={search.isPending}>
+                {search.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {t('form.searchAgain')}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                {t('form.cancel')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function SectionList({ section, enabled }: { section: MatchingSection; enabled: boolean }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const { data, isLoading } = usePhotoMatchingSection(section, enabled);
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        {[1, 2].map((i) => (
+          <Skeleton key={i} className="h-40 w-full" />
+        ))}
+      </div>
+    );
+  }
+  const rows = data?.rows ?? [];
+  if (rows.length === 0) {
+    const empty = {
+      swapped: t('swapped.empty'),
+      waiting: t('waiting.empty'),
+      'not-found': t('notFound.empty'),
+    }[section];
+    return <p className="py-12 text-center text-muted-foreground">{empty}</p>;
+  }
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {section === 'swapped' &&
+        (rows as SwappedRow[]).map((row) => <SwappedCard key={row.suggestion_id} row={row} />)}
+      {section === 'waiting' &&
+        (rows as WaitingRow[]).map((row) => <WaitingCard key={row.suggestion_id} row={row} />)}
+      {section === 'not-found' &&
+        (rows as NotFoundRow[]).map((row) => <NotFoundCard key={row.item.id} row={row} />)}
+    </div>
+  );
+}
+
+export function PhotoMatchingView() {
+  const t = useTranslations('wardrobe.photoMatching');
+  const enabled = usePhotoSearchEnabled();
+  const { data: summary } = usePhotoMatchingSummary(enabled);
+  const [section, setSection] = useState<MatchingSection>('swapped');
+  const counts: Record<MatchingSection, number | undefined> = {
+    swapped: summary?.swapped,
+    waiting: summary?.waiting,
+    'not-found': summary?.not_found,
+  };
+  const tabLabels: Record<MatchingSection, string> = {
+    swapped: t('tabs.swapped'),
+    waiting: t('tabs.waiting'),
+    'not-found': t('tabs.notFound'),
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('intro')}</p>
+      </div>
+      {!enabled ? (
+        <p className="text-muted-foreground">{t('off')}</p>
+      ) : (
+        <>
+          <div
+            role="tablist"
+            aria-label={t('title')}
+            className="flex w-full gap-1 rounded-md bg-muted p-1 overflow-x-auto"
+          >
+            {SECTIONS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`tab-${key}`}
+                aria-selected={section === key}
+                aria-controls={`panel-${key}`}
+                onClick={() => setSection(key)}
+                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm font-medium transition-colors ${
+                  section === key
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {tabLabels[key]}
+                {counts[key] !== undefined && (
+                  <Badge variant="secondary" className="px-1.5">
+                    {counts[key]}
+                  </Badge>
+                )}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id={`panel-${section}`} aria-labelledby={`tab-${section}`}>
+            <SectionList section={section} enabled={enabled} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

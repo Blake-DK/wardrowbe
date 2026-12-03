@@ -24,6 +24,12 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['taggingProgress', queryKeys.taggingProgress, ['tagging-progress']],
     ['washHistory', queryKeys.washHistory('i1'), ['wash-history', 'i1']],
     ['photoSuggestion', queryKeys.photoSuggestion('i1'), ['photo-suggestion', 'i1']],
+    ['photoMatching.summary', queryKeys.photoMatching.summary, ['photo-matching', 'summary']],
+    [
+      'photoMatching.section',
+      queryKeys.photoMatching.section('waiting'),
+      ['photo-matching', 'section', 'waiting'],
+    ],
     ['wearStats.item', queryKeys.wearStats.item('i1'), ['wear-stats', 'i1']],
     ['wearHistory.list', queryKeys.wearHistory.list('i1', 20), ['wear-history', 'i1', 20]],
     ['outfits.all', queryKeys.outfits.all, ['outfits']],

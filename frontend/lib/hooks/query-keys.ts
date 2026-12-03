@@ -16,6 +16,7 @@ const PAIRINGS = ['pairings'] as const;
 const ITEM = ['item'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
 const WEAR_HISTORY = ['wear-history'] as const;
+const PHOTO_MATCHING = ['photo-matching'] as const;
 
 export const queryKeys = {
   authConfig: ['auth-config'] as const,
@@ -40,6 +41,11 @@ export const queryKeys = {
   washHistory: (itemId: string) => ['wash-history', itemId] as const,
   garmentDetection: (itemId: string) => ['garment-detection', itemId] as const,
   photoSuggestion: (itemId: string) => ['photo-suggestion', itemId] as const,
+  photoMatching: {
+    all: PHOTO_MATCHING,
+    summary: [...PHOTO_MATCHING, 'summary'] as const,
+    section: (section: string) => [...PHOTO_MATCHING, 'section', section] as const,
+  },
   wearStats: {
     all: WEAR_STATS,
     item: (itemId: string) => [...WEAR_STATS, itemId] as const,

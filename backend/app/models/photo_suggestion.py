@@ -57,6 +57,11 @@ class PhotoSuggestion(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when an accepted suggestion is applied: the owner's main photo hash before the swap,
+    # so undoing it restores the item exactly. NULL on rows applied before it was recorded.
+    previous_image_hash: Mapped[str | None] = mapped_column(String(16))
+    # When the owner kept or undid an applied suggestion on the photo matching page.
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     images: Mapped[list["PhotoSuggestionImage"]] = relationship(
         "PhotoSuggestionImage",
@@ -87,3 +92,31 @@ class PhotoSuggestionImage(Base):
     source_url: Mapped[str | None] = mapped_column(Text)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PhotoSearchHint(Base):
+    """What the owner told us to search with: used by the item's next photo search."""
+
+    __tablename__ = "photo_search_hints"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("clothing_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    brand: Mapped[str | None] = mapped_column(String(100))
+    shop: Mapped[str | None] = mapped_column(String(100))
+    product_name: Mapped[str | None] = mapped_column(String(300))
+    product_url: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    # A photo of the label or logo, stored like any upload.
+    label_image_path: Mapped[str | None] = mapped_column(String(500))
+    label_thumbnail_path: Mapped[str | None] = mapped_column(String(500))
+    label_medium_path: Mapped[str | None] = mapped_column(String(500))
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    # Set when the search these hints asked for has ended, however it ended.
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

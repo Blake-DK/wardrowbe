@@ -417,5 +417,52 @@
     "daysAgo": "Porté il y a {days} j",
     "today": "Porté aujourd'hui",
     "yesterday": "Porté hier"
+  },
+  "photoMatching": {
+    "title": "Correspondance des photos",
+    "intro": "Photos de vos articles trouvées en ligne. Vérifiez les remplacements, décidez pour celles en attente et aidez la recherche à trouver les autres.",
+    "off": "La recherche de photos en ligne est désactivée sur ce serveur.",
+    "yours": "Votre photo",
+    "viewSource": "Voir sur {site}",
+    "tabs": {
+      "swapped": "Remplacées",
+      "waiting": "En attente",
+      "notFound": "Introuvables"
+    },
+    "swapped": {
+      "empty": "Aucune photo remplacée à vérifier.",
+      "keep": "Garder",
+      "undo": "Annuler le remplacement",
+      "kept": "Les nouvelles photos sont conservées.",
+      "undone": "Votre propre photo est de retour.",
+      "keepError": "Impossible de garder ces photos.",
+      "undoError": "Impossible d'annuler le remplacement."
+    },
+    "waiting": {
+      "empty": "Rien n'attend de décision."
+    },
+    "notFound": {
+      "empty": "Chaque article a trouvé une correspondance ou est en attente.",
+      "giveDetails": "Aider à le trouver",
+      "state": {
+        "failed": "Aucune correspondance trouvée",
+        "declined": "Refusée",
+        "notSearched": "Pas encore recherché",
+        "searching": "Recherche en cours…"
+      }
+    },
+    "form": {
+      "brand": "Marque",
+      "shop": "Magasin",
+      "productName": "Nom ou référence du produit",
+      "productUrl": "Lien du produit",
+      "notes": "Autre chose",
+      "notesPlaceholder": "Où ou quand vous l'avez acheté, le nom de la couleur…",
+      "label": "Photo de l'étiquette ou du logo",
+      "searchAgain": "Relancer la recherche",
+      "cancel": "Annuler",
+      "started": "Nouvelle recherche en cours. Cela peut prendre quelques minutes.",
+      "error": "Impossible de lancer la recherche."
+    }
   }
 }
