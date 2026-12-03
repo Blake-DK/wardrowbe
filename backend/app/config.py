@@ -112,6 +112,10 @@ class Settings(BaseSettings):
     # widest range OpenAI-compatible APIs accept; anything else fails at startup
     # rather than on every request.
     ai_text_temperature: float | None = Field(default=0.4, ge=0, le=2)
+    # Turn an item's photo upright after tagging when the vision model says it is
+    # sideways or upside down. Off by default: local models often guess
+    # orientation badly.
+    ai_auto_rotate: bool = Field(default=False)
 
     @field_validator("ai_text_temperature", mode="before")
     @classmethod

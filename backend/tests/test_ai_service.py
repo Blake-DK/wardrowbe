@@ -14,6 +14,7 @@ from app.services.ai_service import (
 )
 from app.utils.errors import Coded
 from app.utils.locale import LANGUAGE_NAMES, SUPPORTED_LOCALES
+from app.workers import tagging
 
 FAKE_REQUEST = httpx.Request("POST", "http://ai-endpoint.test/chat/completions")
 
@@ -308,6 +309,27 @@ class TestTagParsing:
         service = AIService()
         tags = service._parse_tags_from_response('{"type": "jacket", "material": "down"}')
         assert tags.material == "down"
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(0, 0), (90, 90), (180, 180), (270, 270), ('"90"', 90), ('" 270 "', 270)],
+    )
+    def test_parse_rotation(self, raw, expected):
+        tags = AIService()._parse_tags_from_response(f'{{"type": "pants", "rotation": {raw}}}')
+        assert tags.rotation == expected
+
+    @pytest.mark.parametrize("raw", ["45", "-90", "360", "90.5", "true", "null", '"left"', "[90]"])
+    def test_parse_invalid_rotation_is_zero(self, raw):
+        tags = AIService()._parse_tags_from_response(f'{{"type": "pants", "rotation": {raw}}}')
+        assert tags.rotation == 0
+
+    def test_missing_rotation_is_zero_and_never_a_tag(self):
+        assert AIService()._parse_tags_from_response('{"type": "pants"}').rotation == 0
+
+        tags = AIService()._parse_tags_from_response('{"type": "pants", "rotation": 90}')
+        fields = tagging.tags_to_item_fields(tags)
+        assert "rotation" not in fields
+        assert "rotation" not in fields["tags"]
 
 
 class TestClothingTags:

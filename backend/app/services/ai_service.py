@@ -69,6 +69,9 @@ class ClothingTags(BaseModel):
     # didn't know" (type missing) stays distinguishable from "the model answered
     # something we don't support" (e.g. "culottes"), which otherwise both read "unknown".
     unrecognized_type: str | None = None
+    # Degrees clockwise the photo must turn for the garment to be upright (0, 90,
+    # 180 or 270). Not a tag: the tagging worker may rotate the photo with it.
+    rotation: int = 0
 
     def has_content(self) -> bool:
         return bool(
@@ -125,6 +128,15 @@ def compute_tag_completeness(tags: "ClothingTags") -> float:
     if tags.colors:
         score += 0.05
     return round(score, 2)
+
+
+def _parse_rotation(value: object) -> int:
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, str):
+        value = value.strip()
+        value = int(value) if value.isdigit() else 0
+    return int(value) if value in (90, 180, 270) else 0
 
 
 def _message_rejects_logprobs(message: str) -> bool:
@@ -487,6 +499,7 @@ class AIService:
         tags.season = validate_list(data.get("season", []), VALID_SEASONS)
         tags.fit = validate_value(data.get("fit"), VALID_FIT)
         tags.confidence = compute_tag_completeness(tags)
+        tags.rotation = _parse_rotation(data.get("rotation"))
 
         logger.info(
             f"Parsed tags: type={tags.type}, color={tags.primary_color}, pattern={tags.pattern}"

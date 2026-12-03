@@ -1,19 +1,23 @@
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.item import ClothingItem, ItemStatus
+from app.config import get_settings
+from app.models.item import ClothingItem, ItemStatus, ProcessingKind
 from app.services.ai_service import (
     AIDisabledError,
     AIResponseTruncatedError,
     AIUnusableResponseError,
+    ClothingTags,
     _AIProviderResponseError,
 )
+from app.workers import tagging
+from app.workers.queues import IMAGE_QUEUE
 from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
@@ -171,3 +175,90 @@ class TestMissingPhoto:
             "error_code": "IMAGE_FILE_MISSING",
             "error_params": {},
         }
+
+
+class TestAutoRotation:
+    async def _tag(self, db_session, test_user, monkeypatch, *, rotation, auto_rotate, redis):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="unknown",
+            image_path="test/sideways.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.commit()
+
+        class _StubAI:
+            def __init__(self, endpoints=None):
+                pass
+
+            async def analyze_image(self, path, locale="en"):
+                return ClothingTags(type="pants", primary_color="blue", rotation=rotation)
+
+        settings = get_settings().model_copy(update={"ai_auto_rotate": auto_rotate})
+        monkeypatch.setattr(tagging, "AIService", _StubAI)
+        monkeypatch.setattr(tagging, "get_settings", lambda: settings)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image({"redis": redis}, str(item.id), __file__)
+        assert result["status"] == "success"
+        assert "rotation" not in result["tags"]
+        return await _get_item(db_session, item.id)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("degrees", "direction"), [(90, "cw"), (180, "180"), (270, "ccw")])
+    async def test_queues_the_image_worker_rotate_job(
+        self, db_session: AsyncSession, test_user, monkeypatch, degrees, direction
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+
+        item = await self._tag(
+            db_session, test_user, monkeypatch, rotation=degrees, auto_rotate=True, redis=redis
+        )
+
+        redis.enqueue_job.assert_awaited_once()
+        args, kwargs = redis.enqueue_job.call_args
+        assert args == ("rotate_item_image_job", str(item.id), direction)
+        assert kwargs["_queue_name"] == IMAGE_QUEUE
+        assert kwargs["_job_id"] == item.ai_job_id
+        assert kwargs["final_status"] == ItemStatus.ready
+        assert item.status == ItemStatus.processing
+        assert item.processing_kind == ProcessingKind.rotate
+        assert item.type == "pants"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("rotation", "auto_rotate"), [(90, False), (0, True)])
+    async def test_nothing_queued_when_off_or_upright(
+        self, db_session: AsyncSession, test_user, monkeypatch, rotation, auto_rotate
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+
+        item = await self._tag(
+            db_session,
+            test_user,
+            monkeypatch,
+            rotation=rotation,
+            auto_rotate=auto_rotate,
+            redis=redis,
+        )
+
+        redis.enqueue_job.assert_not_awaited()
+        assert item.status == ItemStatus.ready
+        assert item.processing_kind is None
+
+    @pytest.mark.asyncio
+    async def test_enqueue_failure_keeps_tagging_and_releases_the_claim(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(side_effect=ConnectionError("redis down")))
+
+        item = await self._tag(
+            db_session, test_user, monkeypatch, rotation=90, auto_rotate=True, redis=redis
+        )
+
+        redis.enqueue_job.assert_awaited_once()
+        assert item.status == ItemStatus.ready
+        assert item.processing_kind is None
+        assert item.type == "pants"

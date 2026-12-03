@@ -8,9 +8,17 @@ from uuid import UUID
 import httpx
 from arq import Retry
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models.item import TAG_COLUMNS, ClothingItem, ItemStatus, TaggedBy, TaggingStatus
+from app.models.item import (
+    TAG_COLUMNS,
+    ClothingItem,
+    ItemStatus,
+    ProcessingKind,
+    TaggedBy,
+    TaggingStatus,
+)
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import (
@@ -19,10 +27,11 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.item_service import ItemService
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
-from app.workers.queues import WORKER_MAX_TRIES
+from app.workers.queues import IMAGE_QUEUE, WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
 
@@ -213,6 +222,51 @@ async def update_item_status_to_error(ctx: dict, item_id: str, failure: dict[str
             await db.close()
     except Exception as e:
         logger.error(f"Failed to update item {item_id} status to error: {e}")
+
+
+# The model's clockwise turn in degrees, as a rotate_item_image_job direction.
+AUTO_ROTATE_DIRECTIONS = {90: "cw", 180: "180", 270: "ccw"}
+
+
+async def queue_auto_rotation(
+    ctx: dict, db: AsyncSession, item_id: UUID, user_id: UUID, degrees: int
+) -> None:
+    """Queue the image worker's rotate job to turn a tagged item's photo upright.
+
+    Claims the item as a manual rotate does, so thumbnails are regenerated the
+    same way and a busy item is left alone. Never raises: tagging already succeeded.
+    """
+    direction = AUTO_ROTATE_DIRECTIONS.get(degrees)
+    if direction is None or not get_settings().ai_auto_rotate:
+        return
+    try:
+        redis = ctx.get("redis")
+        if redis is None:
+            raise RuntimeError("no job queue in the worker context")
+        item_service = ItemService(db)
+        claim = await item_service.claim_for_image_job(item_id, user_id, ProcessingKind.rotate)
+        await db.commit()
+        if claim is None:
+            logger.info(f"Skipping auto-rotation for item {item_id}: it is busy or archived")
+            return
+        try:
+            job = await redis.enqueue_job(
+                "rotate_item_image_job",
+                str(item_id),
+                direction,
+                _job_id=claim.job_id,
+                _queue_name=IMAGE_QUEUE,
+                final_status=claim.final_status.value,
+            )
+            if job is None:
+                raise RuntimeError("enqueue_job returned None")
+        except Exception:
+            await item_service.release_image_job_claim(item_id, claim)
+            await db.commit()
+            raise
+        logger.info(f"Queued auto-rotation for item {item_id}: {degrees} degrees clockwise")
+    except Exception as e:
+        logger.warning(f"Could not queue auto-rotation for item {item_id}: {e}")
 
 
 _NOTHING = (None, [], "", {})
@@ -429,10 +483,12 @@ async def tag_item_image(
             await db.commit()
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
 
+            await queue_auto_rotation(ctx, db, item.id, item.user_id, tags.rotation)
+
             return {
                 "status": "success",
                 "item_id": item_id,
-                "tags": tags.model_dump(exclude={"raw_response"}),
+                "tags": tags.model_dump(exclude={"raw_response", "rotation"}),
             }
 
         finally:

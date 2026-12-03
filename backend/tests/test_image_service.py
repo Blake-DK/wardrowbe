@@ -48,6 +48,34 @@ class TestExifOrientation:
         assert stored.size == (600, 400)
 
 
+class TestRotateImage:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("direction", "size", "red_at"),
+        [
+            ("cw", (400, 600), (200, 50)),
+            ("ccw", (400, 600), (200, 550)),
+            ("180", (600, 400), (550, 200)),
+        ],
+    )
+    async def test_turns_the_photo(self, test_user: User, direction, size, red_at):
+        svc = ImageService()
+        img = Image.new("RGB", (600, 400), (0, 0, 255))
+        img.paste((255, 0, 0), (0, 0, 300, 400))  # left half red
+        buf = BytesIO()
+        img.save(buf, format="JPEG")
+        paths = await svc.process_and_store(
+            user_id=test_user.id, image_data=buf.getvalue(), original_filename="half.jpg"
+        )
+
+        svc.rotate_image(paths["image_path"], direction)
+
+        stored = Image.open(svc.get_image_path(paths["image_path"])).convert("RGB")
+        assert stored.size == size
+        red, _, blue = stored.getpixel(red_at)
+        assert red > 200 and blue < 50
+
+
 class TestVariantTable:
     def test_variant_sizes_and_qualities(self):
         assert [(v.path_field, v.suffix, v.max_px, v.quality) for v in VARIANTS] == [

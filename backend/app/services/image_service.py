@@ -341,7 +341,8 @@ class ImageService:
 
         Args:
             image_path: Relative path to the original image (e.g., "user_id/filename.jpg")
-            direction: "cw" for clockwise 90°, "ccw" for counter-clockwise 90°
+            direction: "cw" for clockwise 90°, "ccw" for counter-clockwise 90°,
+                "180" for a half turn
 
         Returns:
             dict with updated paths (same as input since we overwrite)
@@ -351,7 +352,8 @@ class ImageService:
         if not original_full.exists():
             raise _missing_image(image_path)
 
-        angle = -90 if direction == "cw" else 90  # PIL rotates counter-clockwise by default
+        # PIL rotates counter-clockwise by default
+        angle = {"cw": -90, "180": 180}.get(direction, 90)
 
         image = _flatten_to_rgb(Image.open(original_full))
 
