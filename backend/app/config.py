@@ -116,6 +116,10 @@ class Settings(BaseSettings):
     # or upside down: the main photo after tagging, each extra photo when added.
     # Off by default: local models often guess orientation badly.
     ai_auto_rotate: bool = Field(default=False)
+    # Remove the background of every newly analysed photo (after any auto-rotation),
+    # with the configured BG_REMOVAL provider. The original is kept for "restore".
+    auto_remove_background: bool = Field(default=False)
+    auto_remove_background_color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
 
     @field_validator("ai_text_temperature", mode="before")
     @classmethod

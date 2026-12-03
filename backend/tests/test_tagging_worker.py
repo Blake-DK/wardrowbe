@@ -274,6 +274,155 @@ class TestAutoRotation:
         assert item.type == "pants"
 
 
+class TestAutoBackgroundRemoval:
+    async def _tag(
+        self,
+        db_session,
+        test_user,
+        monkeypatch,
+        *,
+        rotation,
+        auto_bg,
+        redis,
+        already_removed=False,
+        provider_ok=True,
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="unknown",
+            image_path="test/photo.jpg",
+            original_image_path="test/original.jpg" if already_removed else None,
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.commit()
+
+        class _StubAI:
+            def __init__(self, endpoints=None):
+                pass
+
+            async def analyze_image(self, path, locale="en", notes=None):
+                return ClothingTags(type="top", primary_color="red", rotation=rotation)
+
+        def _provider():
+            if not provider_ok:
+                raise RuntimeError("no provider")
+            return object()
+
+        settings = get_settings().model_copy(
+            update={"ai_auto_rotate": True, "auto_remove_background": auto_bg}
+        )
+        monkeypatch.setattr(tagging, "AIService", _StubAI)
+        monkeypatch.setattr(tagging, "get_settings", lambda: settings)
+        monkeypatch.setattr(tagging, "get_bg_removal_provider", _provider)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image({"redis": redis}, str(item.id), __file__)
+        assert result["status"] == "success"
+        return await _get_item(db_session, item.id)
+
+    @pytest.mark.asyncio
+    async def test_upright_photo_gets_its_background_removed(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+        item = await self._tag(
+            db_session, test_user, monkeypatch, rotation=0, auto_bg=True, redis=redis
+        )
+
+        redis.enqueue_job.assert_awaited_once()
+        args, kwargs = redis.enqueue_job.call_args
+        assert args == ("remove_item_background_job", str(item.id), "#FFFFFF")
+        assert kwargs["_queue_name"] == IMAGE_QUEUE
+        assert kwargs["_job_id"] == item.ai_job_id
+        assert item.processing_kind == ProcessingKind.background_removal
+
+    @pytest.mark.asyncio
+    async def test_sideways_photo_is_rotated_first_then_cleaned(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+        item = await self._tag(
+            db_session, test_user, monkeypatch, rotation=90, auto_bg=True, redis=redis
+        )
+
+        redis.enqueue_job.assert_awaited_once()
+        args, kwargs = redis.enqueue_job.call_args
+        assert args == ("rotate_item_image_job", str(item.id), "cw")
+        assert kwargs["then_remove_background"] is True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("auto_bg", "already_removed", "provider_ok"),
+        [(False, False, True), (True, True, True), (True, False, False)],
+        ids=["setting-off", "already-removed", "no-provider"],
+    )
+    async def test_nothing_queued_when_not_wanted(
+        self,
+        db_session: AsyncSession,
+        test_user,
+        monkeypatch,
+        auto_bg,
+        already_removed,
+        provider_ok,
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+        item = await self._tag(
+            db_session,
+            test_user,
+            monkeypatch,
+            rotation=0,
+            auto_bg=auto_bg,
+            redis=redis,
+            already_removed=already_removed,
+            provider_ok=provider_ok,
+        )
+        redis.enqueue_job.assert_not_awaited()
+        assert item.status == ItemStatus.ready
+
+    @pytest.mark.asyncio
+    async def test_rotate_job_hands_over_to_background_removal(
+        self, db_session: AsyncSession, test_user, monkeypatch
+    ):
+        from app.workers import rotation
+
+        item = ClothingItem(
+            user_id=test_user.id, type="top", image_path="test/p.jpg", status=ItemStatus.ready
+        )
+        db_session.add(item)
+        await db_session.commit()
+        queued = AsyncMock()
+        monkeypatch.setattr(
+            rotation, "run_image_job", AsyncMock(return_value={"status": "success"})
+        )
+        monkeypatch.setattr("app.workers.tagging.queue_auto_background_removal", queued)
+        with (
+            patch("app.workers.rotation.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await rotation.rotate_item_image_job(
+                {}, str(item.id), "cw", then_remove_background=True
+            )
+            await rotation.rotate_item_image_job({}, str(item.id), "cw")
+        queued.assert_awaited_once()
+        assert queued.await_args.args[2] == item.id
+
+    @pytest.mark.asyncio
+    async def test_failed_rotation_does_not_queue_background_removal(self, monkeypatch):
+        from app.workers import rotation
+
+        queued = AsyncMock()
+        monkeypatch.setattr(rotation, "run_image_job", AsyncMock(return_value={"status": "error"}))
+        monkeypatch.setattr("app.workers.tagging.queue_auto_background_removal", queued)
+        monkeypatch.setattr(rotation, "get_db_session", lambda ctx: None)
+        await rotation.rotate_item_image_job(
+            {}, "00000000-0000-0000-0000-000000000000", "cw", then_remove_background=True
+        )
+        queued.assert_not_awaited()
+
+
 class TestOrientExtraPhoto:
     async def _extra_photo(self, db_session, test_user, storage, *, item_status=ItemStatus.ready):
         img = Image.new("RGB", (600, 400), (0, 0, 255))

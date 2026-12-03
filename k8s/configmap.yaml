@@ -44,6 +44,8 @@ data:
   # tagging, extra photos when added). Needs a vision model that judges
   # orientation well; local models often do not.
   AI_AUTO_ROTATE: "false"
+  AUTO_REMOVE_BACKGROUND: "false"
+  AUTO_REMOVE_BACKGROUND_COLOR: "#FFFFFF"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

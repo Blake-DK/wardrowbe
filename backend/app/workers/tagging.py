@@ -28,6 +28,7 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.background_removal import get_provider as get_bg_removal_provider
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.utils.errors import Coded
@@ -230,45 +231,121 @@ async def update_item_status_to_error(ctx: dict, item_id: str, failure: dict[str
 AUTO_ROTATE_DIRECTIONS = {90: "cw", 180: "180", 270: "ccw"}
 
 
-async def queue_auto_rotation(
-    ctx: dict, db: AsyncSession, item_id: UUID, user_id: UUID, degrees: int
+async def _queue_item_image_job(
+    ctx: dict,
+    db: AsyncSession,
+    item_id: UUID,
+    user_id: UUID,
+    kind: ProcessingKind,
+    function: str,
+    *args: Any,
+    **job_kwargs: Any,
+) -> bool:
+    """Claim the item and queue one of the image worker's jobs, as a manual action does.
+
+    Returns False when the item is busy or archived. Raises on a queue failure after
+    releasing the claim; callers decide whether that matters.
+    """
+    redis = ctx.get("redis")
+    if redis is None:
+        raise RuntimeError("no job queue in the worker context")
+    item_service = ItemService(db)
+    claim = await item_service.claim_for_image_job(item_id, user_id, kind)
+    await db.commit()
+    if claim is None:
+        return False
+    try:
+        job = await redis.enqueue_job(
+            function,
+            str(item_id),
+            *args,
+            _job_id=claim.job_id,
+            _queue_name=IMAGE_QUEUE,
+            final_status=claim.final_status.value,
+            **job_kwargs,
+        )
+        if job is None:
+            raise RuntimeError("enqueue_job returned None")
+    except Exception:
+        await item_service.release_image_job_claim(item_id, claim)
+        await db.commit()
+        raise
+    return True
+
+
+def _auto_background_removal_wanted(original_image_path: str | None) -> bool:
+    # original_image_path set: the background was already removed once.
+    if not get_settings().auto_remove_background or original_image_path:
+        return False
+    try:
+        get_bg_removal_provider()
+    except Exception:
+        return False
+    return True
+
+
+async def queue_auto_background_removal(
+    ctx: dict, db: AsyncSession, item_id: UUID, user_id: UUID
 ) -> None:
+    """Queue background removal for an item's main photo. Never raises."""
+    try:
+        queued = await _queue_item_image_job(
+            ctx,
+            db,
+            item_id,
+            user_id,
+            ProcessingKind.background_removal,
+            "remove_item_background_job",
+            get_settings().auto_remove_background_color,
+        )
+        if queued:
+            logger.info(f"Queued automatic background removal for item {item_id}")
+        else:
+            logger.info(
+                f"Skipping automatic background removal for item {item_id}: busy or archived"
+            )
+    except Exception as e:
+        logger.warning(f"Could not queue background removal for item {item_id}: {e}")
+
+
+async def queue_auto_rotation(
+    ctx: dict,
+    db: AsyncSession,
+    item_id: UUID,
+    user_id: UUID,
+    degrees: int,
+    *,
+    then_remove_background: bool = False,
+) -> bool:
     """Queue the image worker's rotate job to turn a tagged item's photo upright.
 
     Claims the item as a manual rotate does, so thumbnails are regenerated the
-    same way and a busy item is left alone. Never raises: tagging already succeeded.
+    same way and a busy item is left alone. Returns True when a rotation was
+    queued. Never raises: tagging already succeeded.
     """
     direction = AUTO_ROTATE_DIRECTIONS.get(degrees)
     if direction is None or not get_settings().ai_auto_rotate:
-        return
+        return False
     try:
-        redis = ctx.get("redis")
-        if redis is None:
-            raise RuntimeError("no job queue in the worker context")
-        item_service = ItemService(db)
-        claim = await item_service.claim_for_image_job(item_id, user_id, ProcessingKind.rotate)
-        await db.commit()
-        if claim is None:
+        extra = {"then_remove_background": True} if then_remove_background else {}
+        queued = await _queue_item_image_job(
+            ctx,
+            db,
+            item_id,
+            user_id,
+            ProcessingKind.rotate,
+            "rotate_item_image_job",
+            direction,
+            **extra,
+        )
+        if not queued:
             logger.info(f"Skipping auto-rotation for item {item_id}: it is busy or archived")
-            return
-        try:
-            job = await redis.enqueue_job(
-                "rotate_item_image_job",
-                str(item_id),
-                direction,
-                _job_id=claim.job_id,
-                _queue_name=IMAGE_QUEUE,
-                final_status=claim.final_status.value,
-            )
-            if job is None:
-                raise RuntimeError("enqueue_job returned None")
-        except Exception:
-            await item_service.release_image_job_claim(item_id, claim)
-            await db.commit()
-            raise
+            return False
         logger.info(f"Queued auto-rotation for item {item_id}: {degrees} degrees clockwise")
+        return True
     except Exception as e:
         logger.warning(f"Could not queue auto-rotation for item {item_id}: {e}")
+        return False
 
 
 async def orient_item_image(ctx: dict, image_id: str) -> dict[str, Any]:
@@ -558,7 +635,18 @@ async def tag_item_image(
             await db.commit()
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
 
-            await queue_auto_rotation(ctx, db, item.id, item.user_id, tags.rotation)
+            remove_background = _auto_background_removal_wanted(item.original_image_path)
+            rotating = await queue_auto_rotation(
+                ctx,
+                db,
+                item.id,
+                item.user_id,
+                tags.rotation,
+                then_remove_background=remove_background,
+            )
+            # The rotate job removes the background once the photo is upright.
+            if remove_background and not rotating:
+                await queue_auto_background_removal(ctx, db, item.id, item.user_id)
 
             return {
                 "status": "success",
