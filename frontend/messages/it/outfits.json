@@ -71,7 +71,11 @@
     "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}",
     "wornOn": "Data in cui è stato indossato",
     "logWorn": "Segna come indossato",
-    "wornLogged": "Segnato come indossato"
+    "wornLogged": "Segnato come indossato",
+    "notes": "Note",
+    "notesPlaceholder": "Come indossarlo, ad es. nodo mezzo Windsor, maniche risvoltate una volta",
+    "notesSaved": "Note salvate",
+    "notesSaveError": "Impossibile salvare le note"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

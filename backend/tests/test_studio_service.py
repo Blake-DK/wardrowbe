@@ -371,6 +371,45 @@ async def test_patch_outfit_name(db_session, studio_user, wardrobe_items):
 
 
 @pytest.mark.asyncio
+async def test_patch_outfit_notes_on_a_worn_outfit_and_clear_them(
+    db_session, studio_user, wardrobe_items
+):
+    service = StudioService(db_session)
+    shirt, jeans = wardrobe_items[0], wardrobe_items[1]
+
+    outfit = await service.create_from_scratch(
+        user=studio_user,
+        item_ids=[shirt.id, jeans.id],
+        occasion="formal",
+        name="Wedding",
+        scheduled_for=date.today(),
+        mark_worn=True,
+        source_item_id=None,
+        notes="Windsor knot",
+    )
+    await db_session.commit()
+
+    updated = await service.patch_outfit(
+        user=studio_user, outfit_id=outfit.id, name=None, items=None, notes="Half-Windsor"
+    )
+    await db_session.commit()
+    assert updated.notes == "Half-Windsor"
+    assert updated.name == "Wedding"
+
+    untouched = await service.patch_outfit(
+        user=studio_user, outfit_id=outfit.id, name="Renamed", items=None
+    )
+    await db_session.commit()
+    assert untouched.notes == "Half-Windsor"
+
+    cleared = await service.patch_outfit(
+        user=studio_user, outfit_id=outfit.id, name=None, items=None, notes="  "
+    )
+    await db_session.commit()
+    assert cleared.notes is None
+
+
+@pytest.mark.asyncio
 async def test_patch_outfit_items(db_session, studio_user, wardrobe_items):
     service = StudioService(db_session)
     shirt, jeans, sneakers = (

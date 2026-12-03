@@ -71,7 +71,11 @@
     "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
     "wornOn": "Tragedatum",
     "logWorn": "Als getragen erfassen",
-    "wornLogged": "Als getragen erfasst"
+    "wornLogged": "Als getragen erfasst",
+    "notes": "Notizen",
+    "notesPlaceholder": "Wie man es trägt, z. B. halber Windsorknoten, Ärmel einmal hochgekrempelt",
+    "notesSaved": "Notizen gespeichert",
+    "notesSaveError": "Notizen konnten nicht gespeichert werden"
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",

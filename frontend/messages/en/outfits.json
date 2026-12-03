@@ -71,7 +71,11 @@
     "wornCount": "Worn {count, plural, one {# time} other {# times}}",
     "wornOn": "Date worn",
     "logWorn": "Log as worn",
-    "wornLogged": "Logged as worn"
+    "wornLogged": "Logged as worn",
+    "notes": "Notes",
+    "notesPlaceholder": "How to wear it, e.g. a half-Windsor knot, sleeves rolled once",
+    "notesSaved": "Notes saved",
+    "notesSaveError": "Failed to save notes"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",

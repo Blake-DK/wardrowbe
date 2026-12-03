@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import OutfitDetailPage from '@/app/dashboard/outfits/[id]/page'
@@ -19,6 +19,7 @@ const outfit = vi.hoisted(() => ({
   source: 'on_demand',
   occasion: 'casual',
   name: 'Look' as string | null,
+  notes: 'Windsor knot' as string | null,
   items: [] as Array<Record<string, unknown>>,
   feedback: null,
 }))
@@ -28,8 +29,10 @@ vi.mock('@/lib/hooks/use-outfits', () => ({
   useOutfits: () => ({ data: undefined }),
   useDeleteOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+const patchOutfit = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/hooks/use-studio', () => ({
   useWearToday: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  usePatchOutfit: () => ({ mutateAsync: patchOutfit, isPending: false }),
 }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserToday: () => () => '2026-10-05' }))
 vi.mock('@/components/shared/lineage-card', () => ({ LineageCard: () => null }))
@@ -112,5 +115,30 @@ describe('outfit detail source label', () => {
       .find((element) => element.getAttribute('href')?.startsWith('/dashboard/wardrobe'))
     expect(link).toHaveAttribute('href', '/dashboard/wardrobe?item=i1')
     outfit.items = []
+  })
+
+  it('shows the outfit notes and saves an edit (#318)', async () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+    }
+    patchOutfit.mockResolvedValueOnce({ ...outfit, notes: 'Half-Windsor' })
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    const notes = screen.getByLabelText(en.outfits.detail.notes)
+    expect(notes).toHaveValue('Windsor knot')
+    expect(screen.queryByRole('button', { name: en.common.save })).not.toBeInTheDocument()
+
+    fireEvent.change(notes, { target: { value: 'Half-Windsor' } })
+    fireEvent.click(screen.getByRole('button', { name: en.common.save }))
+
+    await waitFor(() =>
+      expect(patchOutfit).toHaveBeenCalledWith({ id: 'o1', payload: { notes: 'Half-Windsor' } }),
+    )
   })
 })

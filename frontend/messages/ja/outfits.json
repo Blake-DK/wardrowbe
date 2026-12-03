@@ -71,7 +71,11 @@
     "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
     "wornOn": "着用日",
     "logWorn": "着用を記録",
-    "wornLogged": "着用を記録しました"
+    "wornLogged": "着用を記録しました",
+    "notes": "メモ",
+    "notesPlaceholder": "着こなしのメモ（例：ハーフウィンザーノット、袖を一回まくる）",
+    "notesSaved": "メモを保存しました",
+    "notesSaveError": "メモを保存できませんでした"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",

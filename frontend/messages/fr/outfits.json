@@ -71,7 +71,11 @@
     "wornCount": "Portée {count, plural, one {# fois} other {# fois}}",
     "wornOn": "Date du port",
     "logWorn": "Noter comme portée",
-    "wornLogged": "Notée comme portée"
+    "wornLogged": "Notée comme portée",
+    "notes": "Notes",
+    "notesPlaceholder": "Comment la porter, par ex. nœud demi-Windsor, manches retroussées une fois",
+    "notesSaved": "Notes enregistrées",
+    "notesSaveError": "Échec de l’enregistrement des notes"
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

@@ -21,12 +21,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
-import { useWearToday } from '@/lib/hooks/use-studio';
+import { usePatchOutfit, useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -48,11 +50,14 @@ export default function OutfitDetailPage() {
   const { data: outfit, isLoading } = useOutfit(outfitId);
   const deleteMutation = useDeleteOutfit();
   const wearTodayMutation = useWearToday(outfitId ?? '');
+  const patchMutation = usePatchOutfit();
   const getUserToday = useUserToday();
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
   // null means today; a past date logs a wear that was not logged on the day (#289).
   const [wornOn, setWornOn] = useState<string | null>(null);
+  // null until the notes are edited, so the saved notes show when they load or change.
+  const [notesDraft, setNotesDraft] = useState<string | null>(null);
 
   const isTemplate =
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
@@ -82,6 +87,17 @@ export default function OutfitDetailPage() {
       router.push(`/dashboard/outfits/${result.id}`);
     } catch (error) {
       toast.error(describeError(error, t('detail.wearTodayError')));
+    }
+  };
+
+  const handleSaveNotes = async () => {
+    if (notesDraft === null) return;
+    try {
+      await patchMutation.mutateAsync({ id: outfit.id, payload: { notes: notesDraft } });
+      setNotesDraft(null);
+      toast.success(t('detail.notesSaved'));
+    } catch (error) {
+      toast.error(describeError(error, t('detail.notesSaveError')));
     }
   };
 
@@ -192,6 +208,36 @@ export default function OutfitDetailPage() {
               </Link>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <Label
+            htmlFor="outfit-notes"
+            className="block text-sm font-semibold text-muted-foreground uppercase tracking-wide"
+          >
+            {t('detail.notes')}
+          </Label>
+          <Textarea
+            id="outfit-notes"
+            value={notesDraft ?? outfit.notes ?? ''}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            placeholder={t('detail.notesPlaceholder')}
+            maxLength={2000}
+            rows={3}
+          />
+          {notesDraft !== null && notesDraft !== (outfit.notes ?? '') && (
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setNotesDraft(null)}>
+                {tc('cancel')}
+              </Button>
+              <Button size="sm" onClick={handleSaveNotes} disabled={patchMutation.isPending}>
+                {patchMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {tc('save')}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

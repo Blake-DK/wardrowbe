@@ -71,7 +71,11 @@
     "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}",
     "wornOn": "穿着日期",
     "logWorn": "记录为已穿",
-    "wornLogged": "已记录为已穿"
+    "wornLogged": "已记录为已穿",
+    "notes": "备注",
+    "notesPlaceholder": "穿法，例如：半温莎结、袖子卷一折",
+    "notesSaved": "备注已保存",
+    "notesSaveError": "保存备注失败"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",

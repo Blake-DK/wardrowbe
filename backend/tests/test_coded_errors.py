@@ -473,6 +473,23 @@ class TestOutfitEndpointErrors:
         assert response.json()["error_code"] == "PATCH_EMPTY"
 
     @pytest.mark.asyncio
+    async def test_notes_only_patch_is_not_empty(self, client: AsyncClient, auth_headers):
+        response = await client.patch(
+            f"/api/v1/outfits/{uuid4()}", json={"notes": "Windsor knot"}, headers=auth_headers
+        )
+
+        assert response.status_code == 404
+        assert response.json()["error_code"] == "OUTFIT_NOT_FOUND"
+
+    @pytest.mark.asyncio
+    async def test_patch_notes_too_long(self, client: AsyncClient, auth_headers):
+        response = await client.patch(
+            f"/api/v1/outfits/{uuid4()}", json={"notes": "x" * 2001}, headers=auth_headers
+        )
+
+        assert response.status_code == 422
+
+    @pytest.mark.asyncio
     async def test_studio_kill_switch(self, client: AsyncClient, auth_headers, monkeypatch):
         monkeypatch.setattr(get_settings(), "studio_disabled", True, raising=False)
 
