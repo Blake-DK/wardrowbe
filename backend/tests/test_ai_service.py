@@ -9,6 +9,7 @@ from app.services.ai_service import (
     AIService,
     AIUnusableResponseError,
     ClothingTags,
+    _message_rejects_reasoning_effort,
 )
 from app.utils.errors import Coded
 from app.utils.locale import LANGUAGE_NAMES, SUPPORTED_LOCALES
@@ -778,6 +779,101 @@ class TestLogprobsRejection:
         assert err is not None
         assert mock_post.call_count == 1
 
+    @pytest.mark.asyncio
+    async def test_retries_without_logprobs_after_403_rejection(self):
+        # OpenAI's gpt-5 and o-series models refuse logprobs with a 403 (issue #369).
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        forbidden = _mock_response(
+            {
+                "error": {
+                    "message": "You are not allowed to request logprobs from this model",
+                    "type": "invalid_request_error",
+                    "param": None,
+                    "code": None,
+                }
+            },
+            status_code=403,
+        )
+        responses = [forbidden, self._success_response(self._TAGS_CONTENT)]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                [{"role": "user", "content": "tag this"}], "tags", request_logprobs=True
+            )
+
+        assert err is None
+        assert content == self._TAGS_CONTENT
+        assert mock_post.call_count == 2
+        assert "logprobs" not in mock_post.call_args_list[1].kwargs["json"]
+
+
+class TestMaxTokensRejection:
+    """Issue #369: OpenAI reasoning models want max_completion_tokens, not max_tokens."""
+
+    @staticmethod
+    def _max_tokens_rejected_response() -> httpx.Response:
+        return _mock_response(
+            {
+                "error": {
+                    "message": "Unsupported parameter: 'max_tokens' is not supported with "
+                    "this model. Use 'max_completion_tokens' instead.",
+                    "type": "invalid_request_error",
+                    "param": "max_tokens",
+                    "code": "unsupported_parameter",
+                }
+            },
+            status_code=400,
+        )
+
+    @staticmethod
+    def _success_response() -> httpx.Response:
+        return _mock_response(
+            {"model": "gpt-5", "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["vision", "text"])
+    async def test_retries_with_max_completion_tokens(self, path):
+        service = AIService()
+        responses = [self._max_tokens_rejected_response(), self._success_response()]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            assert await _complete(service, path) == "ok"
+
+        assert mock_post.call_count == 2
+        first_body = mock_post.call_args_list[0].kwargs["json"]
+        second_body = mock_post.call_args_list[1].kwargs["json"]
+        assert "max_tokens" in first_body
+        assert "max_tokens" not in second_body
+        assert second_body["max_completion_tokens"] == service.settings.ai_max_tokens
+        # The max_tokens rejection is not mistaken for a reasoning_effort one.
+        assert second_body.get("reasoning_effort") == "none"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["vision", "text"])
+    async def test_unrelated_400_is_not_retried_specially(self, path):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        unrelated_400 = _mock_response(
+            {"error": {"message": "invalid model", "param": "model"}}, status_code=400
+        )
+
+        with (
+            patch("httpx.AsyncClient.post", return_value=unrelated_400) as mock_post,
+            patch("app.services.ai_service.logger") as mock_logger,
+        ):
+            with pytest.raises(httpx.HTTPStatusError):
+                await _complete(service, path)
+
+        assert mock_post.call_count == 1
+        body = mock_post.call_args.kwargs["json"]
+        assert "max_tokens" in body
+        assert body.get("reasoning_effort") == "none"
+        # The provider's reason reaches the log, not just httpx's status line.
+        logged = " ".join(str(c.args[0]) for c in mock_logger.warning.call_args_list)
+        assert "invalid model" in logged
+
 
 class TestReasoningEffort:
     """Tests for reasoning_effort configuration, rejection handling, and recovery."""
@@ -944,6 +1040,17 @@ class TestReasoningEffort:
         assert mock_post.call_count == 2
         assert mock_post.call_args_list[0].kwargs["json"].get("reasoning_effort") == "none"
         assert "reasoning_effort" not in mock_post.call_args_list[1].kwargs["json"]
+
+    @pytest.mark.parametrize(
+        ("message", "rejects"),
+        [
+            ("Unsupported parameter: 'max_tokens' is not supported with this model.", False),
+            ("Unsupported parameter: 'reasoning_effort' is not supported.", True),
+            ('invalid think value: "none"', True),
+        ],
+    )
+    def test_message_rejects_reasoning_effort_needs_its_name(self, message, rejects):
+        assert _message_rejects_reasoning_effort(message) is rejects
 
     @pytest.mark.asyncio
     async def test_transient_empty_response_still_retries(self):
