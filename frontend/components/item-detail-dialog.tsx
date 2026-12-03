@@ -91,6 +91,7 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
+import { useOptionalLightbox } from '@/lib/lightbox-context';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
   diffTags,
@@ -152,6 +153,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const locale = useLocale();
   const describeError = useDescribeError();
   const router = useRouter();
+  const lightbox = useOptionalLightbox();
   const { data: preferences } = usePreferences();
   const setItemExcluded = useSetItemExcluded();
   const neverSuggested = !!item && (preferences?.excluded_item_ids ?? []).includes(item.id);
@@ -429,7 +431,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden [&>button]:hidden">
+        <DialogContent
+          className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden [&>button]:hidden"
+          // The full-size viewer sits outside the dialog: using it must not close the item.
+          onInteractOutside={(event) => {
+            const target = event.target as Element | null;
+            if (lightbox?.visible || target?.closest?.('.yarl__root')) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (lightbox?.visible) event.preventDefault();
+          }}
+        >
           {/* Header - sticky */}
           <DialogHeader className="flex flex-row items-center gap-2 space-y-0 p-4 border-b flex-shrink-0">
             {/* Below sm the title keeps its 45% cap and the actions stay in a

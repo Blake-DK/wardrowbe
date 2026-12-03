@@ -11,6 +11,7 @@ import {
   useDeclinePhotoSuggestion,
   usePhotoSuggestion,
 } from '@/lib/hooks/use-items';
+import { useOptionalLightbox } from '@/lib/lightbox-context';
 import type { PhotoView } from '@/lib/types';
 
 interface PhotoSuggestionCardProps {
@@ -37,6 +38,8 @@ export function PhotoSuggestionCard({
   onAccepted,
 }: PhotoSuggestionCardProps) {
   const t = useTranslations('wardrobe.itemDetail.photoSuggestion');
+  const tMatching = useTranslations('wardrobe.photoMatching');
+  const lightbox = useOptionalLightbox();
   const describeError = useDescribeError();
   const { data: suggestion } = usePhotoSuggestion(itemId, enabled);
   const accept = useAcceptPhotoSuggestion();
@@ -58,6 +61,16 @@ export function PhotoSuggestionCard({
   const count = photos.length;
   const site = siteName(suggestion.source_url);
   const busy = accept.isPending || decline.isPending;
+  const slides = [
+    { uri: currentImageUrl, itemName: t('yours') },
+    ...photos.map((photo) => ({
+      uri: (photo.image_url || photo.medium_url) as string,
+      itemName: viewLabel(photo.view),
+    })),
+  ];
+  const openAt = lightbox ? (index: number) => lightbox.open(slides, index) : undefined;
+  const thumbClass =
+    'relative block w-full aspect-square rounded-md overflow-hidden cursor-zoom-in disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
     <section
@@ -77,16 +90,28 @@ export function PhotoSuggestionCard({
       </div>
       <ul className="flex gap-2 overflow-x-auto pb-1" data-testid="photo-suggestion-strip">
         <li className="flex-shrink-0 w-20 space-y-1">
-          <div className="relative aspect-square rounded-md overflow-hidden bg-muted ring-1 ring-border">
+          <button
+            type="button"
+            onClick={() => openAt?.(0)}
+            disabled={!openAt}
+            aria-label={`${tMatching('viewLarger')}: ${t('yours')}`}
+            className={`${thumbClass} bg-muted ring-1 ring-border`}
+          >
             <Image src={currentImageUrl} alt={t('yours')} fill className="object-cover" sizes="80px" />
-          </div>
+          </button>
           <p className="text-[11px] text-muted-foreground text-center truncate">{t('yours')}</p>
         </li>
-        {photos.map((photo) => {
+        {photos.map((photo, index) => {
           const label = viewLabel(photo.view);
           return (
             <li key={photo.id} className="flex-shrink-0 w-20 space-y-1">
-              <div className="relative aspect-square rounded-md overflow-hidden bg-white">
+              <button
+                type="button"
+                onClick={() => openAt?.(index + 1)}
+                disabled={!openAt}
+                aria-label={`${tMatching('viewLarger')}: ${label}`}
+                className={`${thumbClass} bg-white`}
+              >
                 <Image
                   src={(photo.medium_url || photo.image_url) as string}
                   alt={t('foundAlt', { view: label })}
@@ -94,7 +119,7 @@ export function PhotoSuggestionCard({
                   className="object-contain"
                   sizes="80px"
                 />
-              </div>
+              </button>
               <p className="text-[11px] text-muted-foreground text-center truncate">{label}</p>
             </li>
           );

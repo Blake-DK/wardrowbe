@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { PhotoSuggestionCard } from '@/components/photo-suggestion-card'
 
+const openLightbox = vi.fn()
+vi.mock('@/lib/lightbox-context', () => ({
+  useOptionalLightbox: () => ({ open: openLightbox, visible: false }),
+}))
+
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
@@ -91,6 +96,24 @@ describe('PhotoSuggestionCard', () => {
     expect(sources.slice(1).map((src) => src?.match(/u\/(\w)_medium/)?.[1])).toEqual([
       'f', 'b', 'w', 'd',
     ])
+  })
+
+  it('opens any photo full size, the owner\'s first', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      response({ ...suggestion, images: [photo('f', 'front'), photo('b', 'back')] })
+    )
+
+    renderCard()
+
+    const strip = await screen.findByTestId('photo-suggestion-strip')
+    fireEvent.click(strip.querySelectorAll('button')[2])
+
+    expect(openLightbox).toHaveBeenCalledTimes(1)
+    const [slides, index] = openLightbox.mock.calls[0]
+    expect(index).toBe(2)
+    expect(slides.map((s: { itemName: string }) => s.itemName)).toEqual(['yours', 'views.front', 'views.back'])
+    expect(slides[0].uri).toBe('/api/v1/images/u/mine.jpg')
+    expect(slides[2].uri).toContain('/u/b.jpg')
   })
 
   it('renders nothing when the suggestion has no photo it may show', async () => {
