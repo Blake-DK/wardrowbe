@@ -20,7 +20,13 @@ def test_cardigan_heavy_wardrobe_asks_for_basics_not_shirts():
 
 
 def test_hoodies_are_worn_alone_so_they_are_not_layers_needing_basics():
-    assert _insights([("hoodie", 6), ("t-shirt", 1), ("jeans", 1)]) == []
+    assert _insights([("hoodie", 6), ("t-shirt", 1), ("jeans", 3)]) == []
+
+
+def test_layers_worn_alone_count_as_tops():
+    assert _insights([("hoodie", 2), ("sweatshirt", 2), ("t-shirt", 1), ("jeans", 1)]) == [
+        MORE_TOPS
+    ]
 
 
 def test_layers_with_enough_basics_are_fine():
@@ -44,7 +50,7 @@ def test_dress_first_wardrobe_is_not_told_to_buy_pants():
 
 
 def test_outer_layers_do_not_count_as_tops():
-    assert _insights([("jacket", 6), ("hoodie", 4), ("shirt", 1), ("jeans", 3)]) == [MORE_BOTTOMS]
+    assert _insights([("jacket", 6), ("coat", 4), ("shirt", 1), ("jeans", 3)]) == [MORE_BOTTOMS]
 
 
 def test_empty_or_unknown_types_have_no_insight():
