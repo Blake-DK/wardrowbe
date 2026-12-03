@@ -13,6 +13,7 @@ _SUPPORTED_LOCALE_SET = frozenset(SUPPORTED_LOCALES)
 
 LANGUAGE_NAMES = {
     "en": "English",
+    "en-GB": "British English",
     "zh-CN": "Simplified Chinese",
     "zh-TW": "Traditional Chinese",
     "ko": "Korean",
