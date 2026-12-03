@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload, X, Loader2, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -57,6 +57,16 @@ interface FileWithPreview {
   preview: string;
   id: string;
 }
+
+// An invisible file input stretched over its drop zone: the tap lands on the input itself.
+const TAP_TARGET_INPUT: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+  opacity: 0,
+  cursor: 'pointer',
+};
 
 export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const t = useTranslations('wardrobe.addItem');
@@ -129,12 +139,16 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     accept: ACCEPTED_IMAGE_TYPES,
     maxFiles: 1,
     multiple: false,
+    // The input itself covers the drop zone (TAP_TARGET_INPUT), so a tap opens the picker
+    // directly; Safari on iPad/iPhone can ignore the programmatic click react-dropzone uses.
+    noClick: true,
   });
 
   const { getRootProps: getBulkRootProps, getInputProps: getBulkInputProps, isDragActive: isBulkDragActive } = useDropzone({
     onDrop: onDropBulk,
     accept: ACCEPTED_IMAGE_TYPES,
     multiple: true,
+    noClick: true,
   });
 
   const handleSingleSubmit = async (e: React.FormEvent) => {
@@ -296,13 +310,13 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
               {!preview ? (
                 <div
                   {...getSingleRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                  className={`relative border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
                     isSingleDragActive
                       ? 'border-primary bg-primary/5'
                       : 'border-muted-foreground/25 hover:border-primary/50'
                   }`}
                 >
-                  <input {...getSingleInputProps()} />
+                  <input {...getSingleInputProps({ style: TAP_TARGET_INPUT })} />
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
                   <p className="mt-2 text-sm text-muted-foreground">
                     {isSingleDragActive
@@ -432,13 +446,13 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
               <>
                 <div
                   {...getBulkRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                  className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
                     isBulkDragActive
                       ? 'border-primary bg-primary/5'
                       : 'border-muted-foreground/25 hover:border-primary/50'
                   }`}
                 >
-                  <input {...getBulkInputProps()} />
+                  <input {...getBulkInputProps({ style: TAP_TARGET_INPUT })} />
                   <Upload className="mx-auto h-10 w-10 text-muted-foreground" />
                   <p className="mt-2 text-sm text-muted-foreground">
                     {isBulkDragActive
