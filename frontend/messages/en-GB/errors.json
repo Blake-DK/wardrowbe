@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "Pairing not found",
   "PAIRING_PARTNER_REQUIRED": "A pairing needs at least one more item besides the source item.",
   "PATCH_EMPTY": "There is nothing to update.",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "Your current photo is kept as an extra photo, but this item already has {limit}. Remove one extra photo first.",
+  "PHOTO_SUGGESTION_NOT_FOUND": "This suggested photo is no longer available.",
   "PROXY_EMAIL_INVALID": "The auth proxy sent a Remote-Email that is not a valid email address.",
   "PROXY_HEADERS_MISSING": "The auth proxy must send the Remote-User and Remote-Email headers.",
   "PROXY_HEADER_REPEATED": "The auth proxy sent the {header} header more than once.",

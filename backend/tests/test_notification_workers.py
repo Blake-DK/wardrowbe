@@ -1150,6 +1150,7 @@ class TestWorkerFunctionRegistry:
         expected = {
             "tag_item_image",
             "orient_item_image",
+            "search_item_photo",
             "process_scheduled_notification",
             "retry_failed_notifications",
             "check_scheduled_notifications",

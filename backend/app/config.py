@@ -121,6 +121,19 @@ class Settings(BaseSettings):
     auto_remove_background: bool = Field(default=False)
     auto_remove_background_color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
 
+    # When tagging rates an item's main photo as poor, ask Claude (Anthropic API, with
+    # its web search and web fetch tools) to find the same product's photos online and
+    # offer the best match to the owner. Inert unless enabled AND a key is set.
+    photo_search_enabled: bool = Field(default=False)
+    anthropic_api_key: str | None = Field(default=None)
+    photo_search_model: str = Field(default="claude-opus-5-5")
+    photo_search_max_searches: int = Field(default=3, ge=1, le=10)
+    photo_search_max_fetches: int = Field(default=3, ge=1, le=10)
+
+    @property
+    def photo_search_active(self) -> bool:
+        return self.photo_search_enabled and bool(self.anthropic_api_key)
+
     @field_validator("ai_text_temperature", mode="before")
     @classmethod
     def normalize_text_temperature(cls, v: str | float | None) -> str | float | None:

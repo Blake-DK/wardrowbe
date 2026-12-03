@@ -34,6 +34,7 @@ from app.services.item_service import ItemService
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
+from app.workers.photo_search import queue_photo_search
 from app.workers.queues import IMAGE_PROCESSING_KINDS, IMAGE_QUEUE, WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
@@ -647,11 +648,17 @@ async def tag_item_image(
             # The rotate job removes the background once the photo is upright.
             if remove_background and not rotating:
                 await queue_auto_background_removal(ctx, db, item.id, item.user_id)
+            # Search once the photo is in its final state (upright, background removed).
+            await queue_photo_search(
+                ctx, db, item, tags, after_rotation=rotating or remove_background
+            )
 
             return {
                 "status": "success",
                 "item_id": item_id,
-                "tags": tags.model_dump(exclude={"raw_response", "rotation"}),
+                "tags": tags.model_dump(
+                    exclude={"raw_response", "rotation", "photo_quality", "photo_issues"}
+                ),
             }
 
         finally:

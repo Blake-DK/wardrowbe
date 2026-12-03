@@ -34,6 +34,9 @@ watchfiles>=1.3.0  # Hot reload for worker in development
 # Scheduling
 apscheduler>=3.11.3
 
+# Online photo search (Anthropic Messages API with web search)
+anthropic==2.16.0
+
 # Notifications
 aiosmtplib>=5.1.3
 

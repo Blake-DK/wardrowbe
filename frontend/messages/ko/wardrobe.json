@@ -329,7 +329,22 @@
       "wearsSinceWash": "세탁 후 착용: {current}/{max}",
       "wornCount": "{count, plural, other {#회 착용}}"
     },
-    "washInterval": "세탁 주기"
+    "washInterval": "세탁 주기",
+    "photoSuggestion": {
+      "title": "온라인에서 더 선명한 사진을 찾았어요",
+      "description": "같은 아이템으로 보여요. 더 선명한 사진을 대표 사진으로 쓸까요? 내 사진은 추가 사진으로 남아요.",
+      "yours": "내 사진",
+      "found": "온라인에서 찾음",
+      "foundAlt": "온라인에서 찾은 같은 아이템 사진",
+      "viewSource": "출처 페이지 보기",
+      "viewSourceAt": "{site}에서 보기",
+      "accept": "이 사진 사용",
+      "decline": "내 사진 유지",
+      "accepted": "사진을 바꿨어요. 내 사진은 추가 사진으로 남아 있어요.",
+      "declined": "내 사진을 유지했어요.",
+      "acceptError": "이 사진을 사용할 수 없었어요.",
+      "declineError": "선택을 저장할 수 없었어요."
+    }
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"

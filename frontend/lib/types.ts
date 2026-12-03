@@ -243,6 +243,18 @@ export interface JoinFamilyResponse {
 }
 
 // Multi-image types
+export interface PhotoSuggestion {
+  id: string;
+  item_id: string;
+  image_url: string | null;
+  medium_url: string | null;
+  thumbnail_url: string | null;
+  source_url: string | null;
+  product_name: string | null;
+  quality_issues: string[];
+  created_at: string;
+}
+
 export interface ItemImage {
   id: string;
   item_id: string;

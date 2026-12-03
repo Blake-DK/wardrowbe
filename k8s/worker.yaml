@@ -59,6 +59,12 @@ spec:
                   name: wardrobe-secrets
                   key: ai-api-key
                   optional: true
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wardrobe-secrets
+                  key: anthropic-api-key
+                  optional: true
             - name: NTFY_TOKEN
               valueFrom:
                 secretKeyRef:

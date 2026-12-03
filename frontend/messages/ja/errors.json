@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "ペアリングが見つかりません",
   "PAIRING_PARTNER_REQUIRED": "ペアリングには、元のアイテムのほかに少なくとも1つのアイテムが必要です。",
   "PATCH_EMPTY": "更新する内容がありません。",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "今の写真は追加写真として残りますが、このアイテムにはすでに{limit}枚あります。先に追加写真を1枚削除してください。",
+  "PHOTO_SUGGESTION_NOT_FOUND": "この提案された写真はもう利用できません。",
   "PROXY_EMAIL_INVALID": "認証プロキシが送った Remote-Email は有効なメールアドレスではありません。",
   "PROXY_HEADERS_MISSING": "認証プロキシは Remote-User と Remote-Email ヘッダーを送る必要があります。",
   "PROXY_HEADER_REPEATED": "認証プロキシが {header} ヘッダーを複数回送信しました。",

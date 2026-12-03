@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "未找到该搭配",
   "PAIRING_PARTNER_REQUIRED": "搭配中除了源单品，至少还需要一件单品。",
   "PATCH_EMPTY": "没有需要更新的内容。",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "当前照片会保留为额外照片，但这件单品已有 {limit} 张额外照片。请先删除一张额外照片。",
+  "PHOTO_SUGGESTION_NOT_FOUND": "这张推荐照片已不可用。",
   "PROXY_EMAIL_INVALID": "认证代理发送的 Remote-Email 不是有效的邮箱地址。",
   "PROXY_HEADERS_MISSING": "认证代理必须发送 Remote-User 和 Remote-Email 请求头。",
   "PROXY_HEADER_REPEATED": "认证代理多次发送了 {header} 请求头。",

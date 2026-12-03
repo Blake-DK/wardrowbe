@@ -17,6 +17,7 @@ from app.workers.notifications import (
     retry_failed_notifications,
     update_learning_profiles,
 )
+from app.workers.photo_search import search_item_photo
 from app.workers.queues import (
     IMAGE_PROCESSING_KINDS,
     TAGGING_QUEUE,
@@ -131,6 +132,7 @@ class WorkerSettings:
     functions = [
         tag_item_image,
         orient_item_image,
+        search_item_photo,
         retry_failed_notifications,
         check_scheduled_notifications,
         process_scheduled_notification,

@@ -21,6 +21,7 @@ import {
   ItemFilter,
   WashHistoryEntry,
   ItemImage,
+  PhotoSuggestion,
   RemoveBackgroundQueuedResponse,
   TaggingProgress,
 } from '@/lib/types';
@@ -548,6 +549,51 @@ export function useSetPrimaryImage() {
     },
     onSuccess: (_, variables) => {
       invalidatePrimaryImageQueries(queryClient, variables.itemId);
+    },
+  });
+}
+
+// The clearer photo found online for an item's poor main photo, or null. Only asked for
+// when the server has the photo search turned on.
+export function usePhotoSuggestion(itemId: string, enabled: boolean) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.photoSuggestion(itemId),
+    queryFn: () => api.get<PhotoSuggestion | null>(`/items/${itemId}/photo-suggestion`),
+    enabled: enabled && !!itemId && status !== 'loading',
+  });
+}
+
+export function useAcceptPhotoSuggestion() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (itemId: string) => {
+      applySessionToken(session);
+      return api.post<Item>(`/items/${itemId}/photo-suggestion/accept`);
+    },
+    onSuccess: (_, itemId) => {
+      queryClient.setQueryData(queryKeys.photoSuggestion(itemId), null);
+      invalidatePrimaryImageQueries(queryClient, itemId);
+    },
+  });
+}
+
+export function useDeclinePhotoSuggestion() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (itemId: string) => {
+      applySessionToken(session);
+      return api.post<void>(`/items/${itemId}/photo-suggestion/decline`);
+    },
+    onSuccess: (_, itemId) => {
+      queryClient.setQueryData(queryKeys.photoSuggestion(itemId), null);
+      invalidateItemCaches(queryClient, itemId);
     },
   });
 }
