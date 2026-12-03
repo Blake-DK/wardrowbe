@@ -155,6 +155,15 @@ def _http_error_detail(response: httpx.Response) -> str:
     return (_error_field(response, "message") or getattr(response, "text", "") or "")[:300]
 
 
+def _health_probe_model(endpoint: "AIEndpointConfig") -> str | None:
+    # Model fields are comma-separated rotation lists and either may be unset (#355).
+    for models in (endpoint.text_model, endpoint.vision_model):
+        first = (models or "").split(",")[0].strip()
+        if first:
+            return first
+    return None
+
+
 def _response_rejects_max_tokens(response: httpx.Response) -> bool:
     # OpenAI's newer reasoning models refuse max_tokens and ask for max_completion_tokens.
     if response.status_code != 400:
@@ -755,6 +764,7 @@ class AIService:
                     response = await client.get(
                         f"{endpoint.url}/models", headers=self._get_headers(endpoint)
                     )
+                    models_status = response.status_code
                     if response.status_code == 200:
                         data = response.json()
                         # OpenAI format: {"data": [{"id": "model-name", ...}]}
@@ -790,6 +800,41 @@ class AIService:
                                 "available_models": model_names,
                             }
                         )
+                    elif models_status == 400 and (probe_model := _health_probe_model(endpoint)):
+                        # Some OpenAI-compatible APIs are up but serve their model list only
+                        # with their own headers (400 here). Check them with a one-token
+                        # chat request instead, which also proves the key and the model.
+                        probe = await client.post(
+                            f"{endpoint.url}/chat/completions",
+                            headers=self._get_headers(endpoint),
+                            json={
+                                "model": probe_model,
+                                "messages": [{"role": "user", "content": "ping"}],
+                                "max_tokens": 1,
+                                "stream": False,
+                            },
+                        )
+                        if probe.status_code == 200:
+                            endpoints_health.append(
+                                {
+                                    "name": endpoint.name,
+                                    "url": endpoint.url,
+                                    "status": "healthy",
+                                    "vision_model": endpoint.vision_model,
+                                    "text_model": endpoint.text_model,
+                                    "available_models": [],
+                                }
+                            )
+                        else:
+                            endpoints_health.append(
+                                {
+                                    "name": endpoint.name,
+                                    "url": endpoint.url,
+                                    "status": "unhealthy",
+                                    "error": f"HTTP {probe.status_code}: "
+                                    f"{_http_error_detail(probe)}",
+                                }
+                            )
                     else:
                         endpoints_health.append(
                             {

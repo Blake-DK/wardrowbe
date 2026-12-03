@@ -330,3 +330,69 @@ class TestPreferencesApi:
                 headers=auth_headers,
             )
         assert get.await_args.kwargs["headers"] == {}
+
+
+class TestHealthProbe:
+    """APIs that refuse the plain model-list request (400) get a one-token chat probe."""
+
+    HOSTED = "http://hosted.example/v1"
+
+    def _replies(self, models_status: int, probe_status: int):
+        def get(_client, url, **_kwargs):
+            if url.startswith(self.HOSTED):
+                status = models_status if url.endswith("/models") else 404
+                return httpx.Response(
+                    status, json={"error": {"message": "no"}}, request=FAKE_REQUEST
+                )
+            return httpx.Response(404, request=FAKE_REQUEST)
+
+        def post(_client, url, **_kwargs):
+            body = (
+                {"choices": [{"message": {"content": "p"}}]}
+                if probe_status == 200
+                else {"error": {"message": "invalid x-api-key"}}
+            )
+            return httpx.Response(probe_status, json=body, request=FAKE_REQUEST)
+
+        return get, post
+
+    async def _check(self, models_status: int, probe_status: int):
+        service = AIService(
+            endpoints=[
+                {
+                    "url": self.HOSTED,
+                    "api_key": "k",
+                    "text_model": "small, big",
+                    "vision_model": "v",
+                }
+            ]
+        )
+        get, post = self._replies(models_status, probe_status)
+        with (
+            patch("httpx.AsyncClient.get", autospec=True, side_effect=get),
+            patch("httpx.AsyncClient.post", autospec=True, side_effect=post) as post_mock,
+        ):
+            health = await service.check_health()
+        return health["endpoints"][0], post_mock
+
+    @pytest.mark.asyncio
+    async def test_a_working_probe_marks_the_endpoint_healthy(self):
+        endpoint, post = await self._check(models_status=400, probe_status=200)
+        assert endpoint["status"] == "healthy"
+        assert post.await_count == 1
+        assert post.await_args.args[1] == f"{self.HOSTED}/chat/completions"
+        assert post.await_args.kwargs["json"]["model"] == "small"
+        assert post.await_args.kwargs["json"]["max_tokens"] == 1
+        assert post.await_args.kwargs["headers"]["Authorization"] == "Bearer k"
+
+    @pytest.mark.asyncio
+    async def test_a_failing_probe_reports_the_providers_reason(self):
+        endpoint, _ = await self._check(models_status=400, probe_status=401)
+        assert endpoint["status"] == "unhealthy"
+        assert endpoint["error"] == "HTTP 401: invalid x-api-key"
+
+    @pytest.mark.asyncio
+    async def test_a_missing_model_list_is_not_probed(self):
+        endpoint, post = await self._check(models_status=404, probe_status=200)
+        assert endpoint["status"] == "unhealthy"
+        assert post.await_count == 0
