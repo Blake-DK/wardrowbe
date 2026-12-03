@@ -325,8 +325,8 @@ async def create_item_from_upload_link(
     claim = await redeem_upload_token(token) if settings.mcp_enabled else None
     user = await UserService(db).get_by_id(UUID(claim["user_id"])) if claim else None
     if user is None or not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Upload link not found or expired"
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "UPLOAD_LINK_NOT_FOUND", "Upload link not found or expired"
         )
     item_data = ItemCreate.model_validate(claim["item"])
     item = await _store_new_item(db, user, image, item_data, claim["skip_ai"])
@@ -1368,9 +1368,8 @@ async def update_item(
     if if_match is not None and not if_match_accepts(
         if_match, item_revision(item.id, item.updated_at)
     ):
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail="Item changed since it was read",
+        raise CodedHTTPException(
+            status.HTTP_412_PRECONDITION_FAILED, "ITEM_CHANGED", "Item changed since it was read"
         )
 
     update_data = item_data.model_dump(exclude_unset=True)

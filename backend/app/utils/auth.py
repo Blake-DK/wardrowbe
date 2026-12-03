@@ -95,17 +95,20 @@ def require_api_key_scope(required_scope: str):
         db: DbSession,
     ) -> User:
         if not credentials or not credentials.credentials.startswith(API_KEY_PREFIX):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Scoped API key required",
-                headers={"WWW-Authenticate": "Bearer"},
+            raise CodedHTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "API_KEY_REQUIRED",
+                "Scoped API key required",
+                headers=BEARER_CHALLENGE,
             )
         user = await ApiKeyService(db).authenticate(credentials.credentials, required_scope)
         if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Invalid API key or missing {required_scope} scope",
-                headers={"WWW-Authenticate": "Bearer"},
+            raise CodedHTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "API_KEY_INVALID",
+                "Invalid API key or missing scope",
+                params={"scope": required_scope},
+                headers=BEARER_CHALLENGE,
             )
         return user
 
