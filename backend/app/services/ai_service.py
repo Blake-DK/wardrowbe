@@ -151,7 +151,8 @@ def _error_field(response: httpx.Response, field: str) -> str | None:
 def _http_error_detail(response: httpx.Response) -> str:
     # The provider's own reason (e.g. which parameter it rejected); httpx's message only
     # carries the status line and URL.
-    return (_error_field(response, "message") or response.text)[:300]
+    # Never let logging the reason fail the retry loop, whatever the response looks like.
+    return (_error_field(response, "message") or getattr(response, "text", "") or "")[:300]
 
 
 def _response_rejects_max_tokens(response: httpx.Response) -> bool:
