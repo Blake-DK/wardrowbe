@@ -53,3 +53,8 @@ export function useLightbox(): LightboxContextValue {
   if (!ctx) throw new Error("useLightbox must be used within LightboxProvider");
   return ctx;
 }
+
+// For components that are also rendered outside the dashboard (and in tests): null without a provider.
+export function useOptionalLightbox(): LightboxContextValue | null {
+  return useContext(LightboxContext);
+}
