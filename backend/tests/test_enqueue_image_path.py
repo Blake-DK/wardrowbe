@@ -1,13 +1,16 @@
 from functools import partial
 from io import BytesIO
 from unittest.mock import AsyncMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
 from PIL import Image, ImageDraw
 
+from app.api import items as items_api
+from app.models.item import ClothingItem, ItemImage, ItemStatus
 from app.services.image_service import ImageService
+from app.workers.queues import TAGGING_QUEUE
 
 
 def _image_bytes(i: int) -> bytes:
@@ -76,3 +79,75 @@ class TestEnqueuedImagePathUsesStorageRoot:
         assert len(paths) == 2
         for path in paths:
             assert path.startswith(f"{tmp_path}/")
+
+
+class TestExtraPhotoOrientationJob:
+    @pytest.fixture(autouse=True)
+    def _owner(self, test_user):
+        self.user_id = test_user.id
+
+    async def _add_photo(self, client, auth_headers, db_session, tmp_path, pool, *, auto, vision):
+        item = ClothingItem(
+            user_id=self.user_id,
+            type="shirt",
+            image_path="test/main.jpg",
+            status=ItemStatus.ready,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        with (
+            patch.object(items_api.settings, "ai_auto_rotate", auto),
+            patch.object(items_api.settings, "ai_internal_enabled", True),
+            patch.object(items_api.settings, "ai_vision_enabled", vision),
+            patch("app.api.items.ImageService", partial(ImageService, storage_path=str(tmp_path))),
+            patch("app.api.items.create_pool", new_callable=AsyncMock, return_value=pool),
+        ):
+            resp = await client.post(
+                f"/api/v1/items/{item.id}/images",
+                files={"image": ("extra.jpg", _image_bytes(5), "image/jpeg")},
+                headers=auth_headers,
+            )
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    @pytest.mark.asyncio
+    async def test_queued_on_the_tagging_queue_when_auto_rotate_is_on(
+        self, client: AsyncClient, auth_headers, db_session, tmp_path
+    ):
+        pool = _redis_pool()
+
+        image = await self._add_photo(
+            client, auth_headers, db_session, tmp_path, pool, auto=True, vision=True
+        )
+
+        pool.enqueue_job.assert_awaited_once_with(
+            "orient_item_image", image["id"], _queue_name=TAGGING_QUEUE
+        )
+        saved = await db_session.get(ItemImage, UUID(image["id"]))
+        assert saved is not None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("auto", "vision"), [(False, True), (True, False)])
+    async def test_not_queued_when_off_or_vision_disabled(
+        self, client: AsyncClient, auth_headers, db_session, tmp_path, auto, vision
+    ):
+        pool = _redis_pool()
+
+        await self._add_photo(
+            client, auth_headers, db_session, tmp_path, pool, auto=auto, vision=vision
+        )
+
+        pool.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_queue_failure_still_adds_the_photo(
+        self, client: AsyncClient, auth_headers, db_session, tmp_path
+    ):
+        pool = _redis_pool()
+        pool.enqueue_job.side_effect = ConnectionError("redis down")
+
+        image = await self._add_photo(
+            client, auth_headers, db_session, tmp_path, pool, auto=True, vision=True
+        )
+
+        assert await db_session.get(ItemImage, UUID(image["id"])) is not None

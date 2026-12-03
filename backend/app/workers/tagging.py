@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.models.item import (
     TAG_COLUMNS,
     ClothingItem,
+    ItemImage,
     ItemStatus,
     ProcessingKind,
     TaggedBy,
@@ -27,11 +28,12 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
-from app.workers.queues import IMAGE_QUEUE, WORKER_MAX_TRIES
+from app.workers.queues import IMAGE_PROCESSING_KINDS, IMAGE_QUEUE, WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +269,76 @@ async def queue_auto_rotation(
         logger.info(f"Queued auto-rotation for item {item_id}: {degrees} degrees clockwise")
     except Exception as e:
         logger.warning(f"Could not queue auto-rotation for item {item_id}: {e}")
+
+
+async def orient_item_image(ctx: dict, image_id: str) -> dict[str, Any]:
+    """Turn a newly added extra photo upright when the vision model says it is not.
+
+    Asks only about orientation; the item's tags are never touched. The photo is
+    rotated in place with every size regenerated, as a manual rotate does. Never
+    raises: on any failure the photo stays as it was.
+    """
+    settings = get_settings()
+    if not (settings.ai_auto_rotate and settings.effective_ai_vision_enabled):
+        return {"status": "skipped", "image_id": image_id}
+    gone = {"status": "gone", "image_id": image_id}
+    try:
+        image_uuid = UUID(image_id)
+        db = get_db_session(ctx)
+        try:
+            row = (
+                await db.execute(
+                    select(ItemImage.image_path, UserPreference.ai_endpoints)
+                    .join(ClothingItem, ClothingItem.id == ItemImage.item_id)
+                    .outerjoin(UserPreference, UserPreference.user_id == ClothingItem.user_id)
+                    .where(ItemImage.id == image_uuid)
+                )
+            ).first()
+        finally:
+            await db.close()
+        if row is None:
+            return gone
+
+        image_service = ImageService()
+        ai_service = AIService(endpoints=row.ai_endpoints or None)
+        degrees = await asyncio.wait_for(
+            ai_service.detect_rotation(image_service.get_image_path(row.image_path)),
+            timeout=_tagging_call_budget(ai_service),
+        )
+        direction = AUTO_ROTATE_DIRECTIONS.get(degrees)
+        if direction is None:
+            return {"status": "upright", "image_id": image_id}
+
+        db = get_db_session(ctx)
+        try:
+            locked = (
+                await db.execute(
+                    select(ItemImage, ClothingItem.status, ClothingItem.processing_kind)
+                    .join(ClothingItem, ClothingItem.id == ItemImage.item_id)
+                    .where(ItemImage.id == image_uuid)
+                    .with_for_update(of=ItemImage)
+                )
+            ).first()
+            if locked is None:
+                return gone
+            image, item_status, processing_kind = locked
+            if image.image_path != row.image_path or (
+                item_status == ItemStatus.processing and processing_kind in IMAGE_PROCESSING_KINDS
+            ):
+                logger.info(f"Skipping auto-rotation of extra photo {image_id}: it is busy")
+                return {"status": "skipped", "image_id": image_id}
+            paths = await asyncio.to_thread(image_service.rotate_image, image.image_path, direction)
+            image.image_path = paths["image_path"]
+            image.thumbnail_path = paths.get("thumbnail_path")
+            image.medium_path = paths.get("medium_path")
+            await db.commit()
+        finally:
+            await db.close()
+        logger.info(f"Auto-rotated extra photo {image_id}: {degrees} degrees clockwise")
+        return {"status": "rotated", "image_id": image_id, "degrees": degrees}
+    except Exception as e:
+        logger.warning(f"Could not auto-rotate extra photo {image_id}: {e}")
+        return {"status": "error", "image_id": image_id}
 
 
 _NOTHING = (None, [], "", {})

@@ -24,7 +24,7 @@ from app.workers.queues import (
     queue_for_kind,
 )
 from app.workers.settings import get_redis_settings
-from app.workers.tagging import tag_item_image, worker_job_timeout_seconds
+from app.workers.tagging import orient_item_image, tag_item_image, worker_job_timeout_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +130,7 @@ async def shutdown(ctx: dict) -> None:
 class WorkerSettings:
     functions = [
         tag_item_image,
+        orient_item_image,
         retry_failed_notifications,
         check_scheduled_notifications,
         process_scheduled_notification,

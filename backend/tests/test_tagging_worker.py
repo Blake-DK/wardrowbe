@@ -1,14 +1,18 @@
 import json
+from functools import partial
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
 
 import httpx
 import pytest
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models.item import ClothingItem, ItemStatus, ProcessingKind
+from app.models.item import ClothingItem, ItemImage, ItemStatus, ProcessingKind
 from app.services.ai_service import (
     AIDisabledError,
     AIResponseTruncatedError,
@@ -16,9 +20,15 @@ from app.services.ai_service import (
     ClothingTags,
     _AIProviderResponseError,
 )
+from app.services.image_service import ImageService
 from app.workers import tagging
 from app.workers.queues import IMAGE_QUEUE
-from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
+from app.workers.tagging import (
+    analysis_failure,
+    orient_item_image,
+    tag_item_image,
+    update_item_status_to_error,
+)
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
 FAILURE = {"error": "boom", "error_code": "AI_ANALYSIS_FAILED", "error_params": {}}
@@ -262,3 +272,139 @@ class TestAutoRotation:
         assert item.status == ItemStatus.ready
         assert item.processing_kind is None
         assert item.type == "pants"
+
+
+class TestOrientExtraPhoto:
+    async def _extra_photo(self, db_session, test_user, storage, *, item_status=ItemStatus.ready):
+        img = Image.new("RGB", (600, 400), (0, 0, 255))
+        img.paste((255, 0, 0), (0, 0, 300, 400))  # left half red
+        buf = BytesIO()
+        img.save(buf, format="JPEG")
+        paths = await ImageService(storage_path=str(storage)).process_and_store(
+            user_id=test_user.id, image_data=buf.getvalue(), original_filename="extra.jpg"
+        )
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="test/main.jpg",
+            status=item_status,
+            processing_kind=ProcessingKind.rotate if item_status == ItemStatus.processing else None,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        extra = ItemImage(
+            item_id=item.id,
+            position=0,
+            image_path=paths["image_path"],
+            thumbnail_path=paths["thumbnail_path"],
+            medium_path=paths["medium_path"],
+        )
+        db_session.add(extra)
+        await db_session.commit()
+        return extra, paths
+
+    async def _orient(
+        self, db_session, monkeypatch, storage, image_id, *, degrees, auto_rotate=True
+    ):
+        detect = AsyncMock(return_value=degrees)
+
+        class _StubAI:
+            def __init__(self, endpoints=None):
+                self._endpoints = [None]
+
+            detect_rotation = detect
+
+        settings = get_settings().model_copy(
+            update={"ai_auto_rotate": auto_rotate, "ai_internal_enabled": True}
+        )
+        monkeypatch.setattr(tagging, "AIService", _StubAI)
+        monkeypatch.setattr(tagging, "get_settings", lambda: settings)
+        monkeypatch.setattr(
+            tagging, "ImageService", partial(ImageService, storage_path=str(storage))
+        )
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await orient_item_image({}, str(image_id))
+        return result, detect
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("degrees", "size", "red_at"),
+        [(90, (400, 600), (200, 50)), (180, (600, 400), (550, 200)), (270, (400, 600), (200, 550))],
+    )
+    async def test_turns_the_photo_and_every_size(
+        self, db_session: AsyncSession, test_user, monkeypatch, tmp_path, degrees, size, red_at
+    ):
+        extra, paths = await self._extra_photo(db_session, test_user, tmp_path)
+        thumb_before = Image.open(tmp_path / paths["thumbnail_path"]).size
+
+        result, detect = await self._orient(
+            db_session, monkeypatch, tmp_path, extra.id, degrees=degrees
+        )
+
+        assert result["status"] == "rotated"
+        detect.assert_awaited_once()
+        await db_session.refresh(extra)
+        assert (extra.image_path, extra.thumbnail_path, extra.medium_path) == (
+            paths["image_path"],
+            paths["thumbnail_path"],
+            paths["medium_path"],
+        )
+        stored = Image.open(tmp_path / extra.image_path).convert("RGB")
+        assert stored.size == size
+        red, _, blue = stored.getpixel(red_at)
+        assert red > 200 and blue < 50
+        thumb = Image.open(tmp_path / extra.thumbnail_path).size
+        assert thumb == (thumb_before if degrees == 180 else thumb_before[::-1])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("degrees", "auto_rotate"), [(0, True), (90, False)])
+    async def test_leaves_the_photo_alone_when_upright_or_off(
+        self, db_session: AsyncSession, test_user, monkeypatch, tmp_path, degrees, auto_rotate
+    ):
+        extra, paths = await self._extra_photo(db_session, test_user, tmp_path)
+        before = (tmp_path / paths["image_path"]).read_bytes()
+
+        result, detect = await self._orient(
+            db_session, monkeypatch, tmp_path, extra.id, degrees=degrees, auto_rotate=auto_rotate
+        )
+
+        assert result["status"] in ("upright", "skipped")
+        assert detect.await_count == (1 if auto_rotate else 0)
+        assert (tmp_path / paths["image_path"]).read_bytes() == before
+
+    @pytest.mark.asyncio
+    async def test_skips_an_item_busy_with_an_image_job(
+        self, db_session: AsyncSession, test_user, monkeypatch, tmp_path
+    ):
+        extra, paths = await self._extra_photo(
+            db_session, test_user, tmp_path, item_status=ItemStatus.processing
+        )
+        before = (tmp_path / paths["image_path"]).read_bytes()
+
+        result, _ = await self._orient(db_session, monkeypatch, tmp_path, extra.id, degrees=90)
+
+        assert result["status"] == "skipped"
+        assert (tmp_path / paths["image_path"]).read_bytes() == before
+
+    @pytest.mark.asyncio
+    async def test_deleted_photo_exits_quietly(
+        self, db_session: AsyncSession, monkeypatch, tmp_path
+    ):
+        result, detect = await self._orient(db_session, monkeypatch, tmp_path, uuid4(), degrees=90)
+
+        assert result["status"] == "gone"
+        detect.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_missing_file_never_raises(
+        self, db_session: AsyncSession, test_user, monkeypatch, tmp_path
+    ):
+        extra, paths = await self._extra_photo(db_session, test_user, tmp_path)
+        (tmp_path / paths["image_path"]).unlink()
+
+        result, _ = await self._orient(db_session, monkeypatch, tmp_path, extra.id, degrees=90)
+
+        assert result["status"] == "error"

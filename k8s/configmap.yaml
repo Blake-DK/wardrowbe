@@ -40,8 +40,9 @@ data:
   # empty content. Leave blank to send no reasoning_effort at all.
   AI_REASONING_EFFORT: "none"
   AI_TEXT_TEMPERATURE: "0.4"
-  # "true" turns sideways or upside-down photos upright after tagging. Needs a
-  # vision model that judges orientation well; local models often do not.
+  # "true" turns sideways or upside-down photos upright (the main photo after
+  # tagging, extra photos when added). Needs a vision model that judges
+  # orientation well; local models often do not.
   AI_AUTO_ROTATE: "false"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies

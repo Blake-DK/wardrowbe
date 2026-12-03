@@ -1149,6 +1149,7 @@ class TestWorkerFunctionRegistry:
         func_names = {f.__name__ for f in WorkerSettings.functions}
         expected = {
             "tag_item_image",
+            "orient_item_image",
             "process_scheduled_notification",
             "retry_failed_notifications",
             "check_scheduled_notifications",

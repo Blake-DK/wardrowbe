@@ -2040,8 +2040,24 @@ async def add_item_image(
     db.add(item_image)
     await db.flush()
     await db.refresh(item_image)
+    response = ItemImageResponse.model_validate(item_image)
 
-    return ItemImageResponse.model_validate(item_image)
+    if settings.ai_auto_rotate and settings.effective_ai_vision_enabled:
+        # Committed first so the worker can see the row. A failure to queue only
+        # means the photo is not checked; the upload itself has succeeded.
+        await db.commit()
+        try:
+            redis = await create_pool(get_redis_settings())
+            try:
+                await redis.enqueue_job(
+                    "orient_item_image", str(item_image.id), _queue_name=TAGGING_QUEUE
+                )
+            finally:
+                await redis.aclose()
+        except Exception as e:
+            logger.warning(f"Failed to queue orientation check for extra photo: {e}")
+
+    return response
 
 
 @router.delete("/{item_id}/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
