@@ -1,12 +1,12 @@
-"""A clearer photo of an item, found online, waiting for the owner to accept or decline it."""
+"""Photos of an item found online, waiting for the owner to accept or decline them."""
 
 import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -16,6 +16,14 @@ class PhotoSuggestionStatus(enum.StrEnum):
     accepted = "accepted"
     declined = "declined"
     failed = "failed"
+
+
+class PhotoView(enum.StrEnum):
+    front = "front"
+    back = "back"
+    side = "side"
+    detail = "detail"
+    worn = "worn"  # on a person, any angle
 
 
 class PhotoSuggestion(Base):
@@ -35,7 +43,8 @@ class PhotoSuggestion(Base):
     for_image_path: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
 
-    # The downloaded photo, stored like any upload. NULL when nothing was found.
+    # Legacy single-photo columns, from before a suggestion held several photos. The
+    # migration copied pending ones into photo_suggestion_images; nothing writes them now.
     image_path: Mapped[str | None] = mapped_column(String(500))
     thumbnail_path: Mapped[str | None] = mapped_column(String(500))
     medium_path: Mapped[str | None] = mapped_column(String(500))
@@ -47,3 +56,33 @@ class PhotoSuggestion(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    images: Mapped[list["PhotoSuggestionImage"]] = relationship(
+        "PhotoSuggestionImage",
+        cascade="all, delete-orphan",
+        order_by="PhotoSuggestionImage.position",
+        lazy="selectin",
+    )
+
+
+class PhotoSuggestionImage(Base):
+    """One confirmed photo of the item, stored like any upload."""
+
+    __tablename__ = "photo_suggestion_images"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    suggestion_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("photo_suggestions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    image_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    thumbnail_path: Mapped[str | None] = mapped_column(String(500))
+    medium_path: Mapped[str | None] = mapped_column(String(500))
+    image_hash: Mapped[str | None] = mapped_column(String(16))
+    view: Mapped[str] = mapped_column(String(16), nullable=False)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

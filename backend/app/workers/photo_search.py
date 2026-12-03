@@ -17,7 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.item import ClothingItem
-from app.models.photo_suggestion import PhotoSuggestion, PhotoSuggestionStatus
+from app.models.photo_suggestion import (
+    PhotoSuggestion,
+    PhotoSuggestionImage,
+    PhotoSuggestionStatus,
+)
 from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
@@ -57,13 +61,17 @@ async def _searched_before(db: AsyncSession, item_id: UUID, image_path: str) -> 
 async def queue_photo_search(
     ctx: dict, db: AsyncSession, item: ClothingItem, tags: ClothingTags, *, after_rotation: bool
 ) -> None:
-    """Queue a search for a clearer photo when tagging rated the main photo poor.
+    """Queue a search for photos of the item online after tagging.
 
-    Only when the feature is on and has a key, and only once per photo (a pending, declined
+    Only when the feature is on and has a key, only for a photo tagging rated poor unless
+    PHOTO_SEARCH_ONLY_POOR is off, and only once per photo (a pending, declined
     or failed suggestion for it already exists means no). Never raises: tagging already
     succeeded.
     """
-    if not get_settings().photo_search_active or tags.photo_quality != "poor":
+    settings = get_settings()
+    if not settings.photo_search_active:
+        return
+    if settings.photo_search_only_poor and tags.photo_quality != "poor":
         return
     try:
         if await _searched_before(db, item.id, item.image_path):
@@ -88,11 +96,16 @@ async def queue_photo_search(
         logger.warning(f"Could not queue a photo search for item {item.id}: {e}")
 
 
+def _delete_all(found: list[FoundPhoto], image_service: ImageService) -> None:
+    for photo in found:
+        image_service.delete_images(stored_files(photo.paths))
+
+
 async def _record(
     ctx: dict,
     item_id: UUID,
     for_image_path: str,
-    found: FoundPhoto | None,
+    found: list[FoundPhoto],
     quality_issues: list[str],
     image_service: ImageService,
 ) -> str:
@@ -103,8 +116,7 @@ async def _record(
         )
         if current != for_image_path:
             # Deleted, or given another main photo while the search ran.
-            if found is not None:
-                image_service.delete_images(stored_files(found.paths))
+            _delete_all(found, image_service)
             return "stale"
         suggestion = PhotoSuggestion(
             item_id=item_id,
@@ -112,21 +124,30 @@ async def _record(
             status=PhotoSuggestionStatus.pending if found else PhotoSuggestionStatus.failed,
             quality_issues=quality_issues,
         )
-        if found is not None:
-            suggestion.image_path = found.paths["image_path"]
-            suggestion.medium_path = found.paths.get("medium_path")
-            suggestion.thumbnail_path = found.paths.get("thumbnail_path")
-            suggestion.image_hash = found.paths.get("image_hash")
-            suggestion.source_url = found.source_url
-            suggestion.product_name = found.product_name or None
+        if found:
+            # found is already in the order of use: the first photo is the best front.
+            suggestion.source_url = found[0].source_url
+            suggestion.product_name = found[0].product_name or None
+            suggestion.images = [
+                PhotoSuggestionImage(
+                    image_path=photo.paths["image_path"],
+                    medium_path=photo.paths.get("medium_path"),
+                    thumbnail_path=photo.paths.get("thumbnail_path"),
+                    image_hash=photo.paths.get("image_hash"),
+                    view=photo.view,
+                    confidence=photo.confidence,
+                    source_url=photo.source_url,
+                    position=position,
+                )
+                for position, photo in enumerate(found)
+            ]
         db.add(suggestion)
         try:
             await db.commit()
         except IntegrityError:
             # Another run already recorded this photo.
             await db.rollback()
-            if found is not None:
-                image_service.delete_images(stored_files(found.paths))
+            _delete_all(found, image_service)
             return "duplicate"
         return suggestion.status
     finally:
@@ -136,7 +157,7 @@ async def _record(
 async def search_item_photo(
     ctx: dict, item_id: str, for_image_path: str, quality_issues: list[str] | None = None
 ) -> dict[str, Any]:
-    """Look online for a clearer photo of the item and store it as a pending suggestion.
+    """Look online for photos of the item and store them as one pending suggestion.
 
     Records "failed" when nothing confidently matching was found, so the photo is not searched
     again. Never raises.
@@ -158,7 +179,7 @@ async def search_item_photo(
             await db.close()
 
         image_service = ImageService()
-        found: FoundPhoto | None = None
+        found: list[FoundPhoto] = []
         try:
             found = await asyncio.wait_for(
                 find_clearer_photo(
@@ -177,8 +198,11 @@ async def search_item_photo(
             logger.warning(f"Photo search for item {item_id} could not reach the API")
         except Exception as e:
             logger.info(f"Photo search for item {item_id} found nothing usable: {e}")
-        if found is None:
+        if not found:
             logger.info(f"No confidently matching photo found online for item {item_id}")
+        else:
+            views = ", ".join(photo.view for photo in found)
+            logger.info(f"Found {len(found)} photo(s) of item {item_id} online: {views}")
         status = await _record(
             ctx, item_uuid, for_image_path, found, list(quality_issues or []), image_service
         )

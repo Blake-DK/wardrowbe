@@ -331,19 +331,25 @@
     },
     "washInterval": "Intervalle de lavage",
     "photoSuggestion": {
-      "title": "Photo plus nette trouvée en ligne",
-      "description": "Il semble s'agir du même article. Utiliser la photo plus nette comme photo principale ? Votre photo est conservée comme photo supplémentaire.",
+      "title": "{count, plural, =1 {Photo plus nette trouvée en ligne} other {Photos de cet article trouvées en ligne}}",
+      "description": "{count, plural, =1 {Il semble s'agir du même article. Utiliser la photo plus nette comme photo principale ? Votre photo est conservée comme photo supplémentaire.} other {Il semble s'agir du même article. Utiliser ces photos ? Le devant devient la photo principale, votre photo est conservée comme photo supplémentaire et les autres sont ajoutées tant qu'il reste de la place.}}",
       "yours": "Votre photo",
-      "found": "Trouvée en ligne",
-      "foundAlt": "Photo du même article trouvée en ligne",
+      "foundAlt": "Photo du même article trouvée en ligne : {view}",
       "viewSource": "Voir la page source",
       "viewSourceAt": "Voir sur {site}",
-      "accept": "Utiliser cette photo",
+      "accept": "{count, plural, =1 {Utiliser cette photo} other {Utiliser ces photos}}",
       "decline": "Garder ma photo",
-      "accepted": "Photo mise à jour. La vôtre est conservée comme photo supplémentaire.",
+      "accepted": "{count, plural, =1 {Photo mise à jour. La vôtre est conservée comme photo supplémentaire.} other {Photos ajoutées. La vôtre est conservée comme photo supplémentaire.}}",
       "declined": "Votre photo a été conservée.",
       "acceptError": "Impossible d'utiliser cette photo.",
-      "declineError": "Impossible d'enregistrer votre choix."
+      "declineError": "Impossible d'enregistrer votre choix.",
+      "views": {
+        "front": "Devant",
+        "back": "Dos",
+        "side": "Côté",
+        "detail": "Détail",
+        "worn": "Porté"
+      }
     }
   },
   "lightbox": {

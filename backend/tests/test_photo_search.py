@@ -4,6 +4,7 @@ The Anthropic client is always a fake here; nothing reaches the network.
 """
 
 import json
+import random
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -13,12 +14,16 @@ import httpx
 import pytest
 from httpx import AsyncClient
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.items import MAX_ADDITIONAL_IMAGES
 from app.config import get_settings
 from app.models.item import ClothingItem, ItemImage, ItemStatus
-from app.models.photo_suggestion import PhotoSuggestion, PhotoSuggestionStatus
+from app.models.photo_suggestion import (
+    PhotoSuggestion,
+    PhotoSuggestionImage,
+    PhotoSuggestionStatus,
+)
 from app.services import photo_search
 from app.services.ai_service import AIService, ClothingTags
 from app.services.image_service import ImageService
@@ -27,6 +32,7 @@ from app.services.photo_search import (
     DownloadRefused,
     FoundPhoto,
     PhotoSearchError,
+    arrange,
     download_image,
     extract_image_urls,
     fetch_page,
@@ -34,12 +40,14 @@ from app.services.photo_search import (
     find_clearer_photo,
     is_public_address,
     parse_candidates,
+    parse_view,
 )
 from app.workers import photo_search as photo_search_job
 from app.workers import tagging
 from app.workers.photo_search import photo_search_job_id, search_item_photo
 from app.workers.queues import TAGGING_QUEUE
 from app.workers.tagging import tag_item_image, tags_to_item_fields
+from tests.migration_helpers import migration_downgrade
 from tests.test_api_keys import _create_key
 
 
@@ -221,6 +229,33 @@ class TestQueueingFromTagging:
             await tag_item_image({"redis": redis}, str(item.id), __file__)
 
         enqueue.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_with_only_poor_off_every_photo_is_searched(
+        self, db_session, test_user, monkeypatch
+    ):
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+
+        item = await self._tag(
+            db_session,
+            test_user,
+            monkeypatch,
+            quality="good",
+            settings=_active_settings(photo_search_only_poor=False),
+            redis=redis,
+        )
+
+        redis.enqueue_job.assert_awaited_once()
+        assert redis.enqueue_job.call_args.args[:3] == (
+            "search_item_photo",
+            str(item.id),
+            item.image_path,
+        )
+
+    def test_only_poor_is_the_default(self):
+        from app.config import Settings
+
+        assert Settings.model_fields["photo_search_only_poor"].default is True
 
     @pytest.mark.asyncio
     async def test_queue_failure_never_fails_tagging(self, db_session, test_user, monkeypatch):
@@ -440,12 +475,103 @@ class TestDownloadImage:
         assert not is_public_address("not-an-ip")
 
 
+def _photo(seed: int) -> bytes:
+    """A JPEG of random blocks: each seed gives a picture with its own perceptual hash."""
+    rng = random.Random(seed)
+    small = Image.new("RGB", (8, 8))
+    small.putdata([(rng.randrange(256),) * 3 for _ in range(64)])
+    buffer = BytesIO()
+    small.resize((300, 400), Image.Resampling.NEAREST).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def _distinct_downloads():
+    seeds = iter(range(100, 200))
+    return lambda url: (_photo(next(seeds)), ".jpg")
+
+
+def _verdict(view, confidence=0.9, same_item=True):
+    return {"same_item": same_item, "confidence": confidence, "reason": "r", "view": view}
+
+
+class TestViews:
+    @pytest.mark.parametrize(
+        ("raw", "view"),
+        [
+            ("front", "front"),
+            (" Back ", "back"),
+            ("WORN", "worn"),
+            ("top", "detail"),
+            (None, "detail"),
+            (3, "detail"),
+        ],
+    )
+    def test_parse_view(self, raw, view):
+        assert parse_view(raw) == view
+
+    def test_front_first_then_back_then_worn_side_detail(self):
+        photos = [
+            SimpleNamespace(view=v, confidence=c)
+            for v, c in [
+                ("detail", 0.99),
+                ("back", 0.9),
+                ("front", 0.8),
+                ("side", 0.95),
+                ("front", 0.85),
+                ("worn", 0.81),
+                ("back", 0.95),
+            ]
+        ]
+        assert [(p.view, p.confidence) for p in arrange(photos)] == [
+            ("front", 0.85),
+            ("front", 0.8),
+            ("back", 0.95),
+            ("back", 0.9),
+            ("worn", 0.81),
+            ("side", 0.95),
+            ("detail", 0.99),
+        ]
+
+    def test_without_a_front_the_best_photo_leads(self):
+        photos = [
+            SimpleNamespace(view=v, confidence=c)
+            for v, c in [("back", 0.9), ("detail", 0.97), ("back", 0.8)]
+        ]
+        assert [(p.view, p.confidence) for p in arrange(photos)] == [
+            ("detail", 0.97),
+            ("back", 0.9),
+            ("back", 0.8),
+        ]
+
+    def test_repeat_detection(self):
+        kept = [FoundPhoto({"image_hash": "0000000000000000"}, "u", "n", 0.9, "front")]
+        # Distance 1: the same picture, whatever the view (checked before verifying).
+        assert photo_search._is_repeat(kept, "0000000000000001", None) == 0
+        # Distance 4: a repeat only within the same view.
+        assert photo_search._is_repeat(kept, "000000000000000f", "front") == 0
+        assert photo_search._is_repeat(kept, "000000000000000f", "back") is None
+        assert photo_search._is_repeat(kept, "000000000000000f", None) is None
+        assert photo_search._is_repeat(kept, "00000000000000ff", "front") is None
+        assert photo_search._is_repeat(kept, None, "front") is None
+
+    @pytest.mark.asyncio
+    async def test_verdict_reads_the_view(self):
+        client, create = _client(_reply(_verdict("back", 0.93)))
+
+        verdict = await photo_search.verify_same_item(client, _active_settings(), "QQ", "QQ")
+
+        assert (verdict.same_item, verdict.confidence, verdict.view) == (True, 0.93, "back")
+        schema = create.await_args.kwargs["output_config"]["format"]["schema"]
+        assert schema["properties"]["view"]["enum"] == ["front", "back", "side", "detail", "worn"]
+        assert "view" in schema["required"]
+
+
 class TestFindClearerPhoto:
     async def _run(
         self, monkeypatch, tmp_path, verdicts, downloads=None, candidates=None, pages=None
     ):
         owner = ImageService(storage_path=str(tmp_path))
-        owner_paths = await owner.process_and_store(uuid4(), _jpeg(), "owner.jpg")
+        owner_paths = await owner.process_and_store(uuid4(), _photo(1), "owner.jpg")
         if candidates is None:
             candidates = [
                 CANDIDATE,
@@ -458,7 +584,7 @@ class TestFindClearerPhoto:
             ]
         replies = [_reply({"candidates": candidates}), *[_reply(v) for v in verdicts]]
         client, create = _client(*replies)
-        fetch = AsyncMock(side_effect=downloads or (lambda url: _jpeg_download()))
+        fetch = AsyncMock(side_effect=downloads or _distinct_downloads())
         monkeypatch.setattr(photo_search, "download_image", fetch)
         page = AsyncMock(side_effect=pages or DownloadRefused("no page in this test"))
         monkeypatch.setattr(photo_search, "fetch_page", page)
@@ -473,19 +599,23 @@ class TestFindClearerPhoto:
         return found, create, fetch
 
     @pytest.mark.asyncio
-    async def test_keeps_the_most_confident_same_item_match(self, monkeypatch, tmp_path):
+    async def test_collects_every_confirmed_view_front_first(self, monkeypatch, tmp_path):
         found, create, _ = await self._run(
             monkeypatch,
             tmp_path,
-            [
-                {"same_item": True, "confidence": 0.85, "reason": "same print"},
-                {"same_item": True, "confidence": 0.95, "reason": "same logo and colour"},
-            ],
+            [_verdict("back", 0.9), _verdict("front", 0.85), _verdict("worn", 0.95)],
         )
 
-        assert found is not None
-        assert found.confidence == 0.95
-        assert found.source_url == "https://other.example.com/p"
+        assert [(p.view, p.confidence) for p in found] == [
+            ("front", 0.85),
+            ("back", 0.9),
+            ("worn", 0.95),
+        ]
+        assert [p.source_url for p in found] == [
+            CANDIDATE["product_page_url"],
+            CANDIDATE["product_page_url"],
+            "https://other.example.com/p",
+        ]
         verify = create.await_args_list[1].kwargs
         assert [block["type"] for block in verify["messages"][0]["content"]] == [
             "text",
@@ -494,40 +624,81 @@ class TestFindClearerPhoto:
             "image",
             "text",
         ]
-        stored = {p.name for p in tmp_path.rglob("*.jpg")}
-        assert found.paths["image_path"].rsplit("/", 1)[1] in stored
-        # The owner's three sizes and the winner's three sizes; the loser's were deleted.
-        assert len(stored) == 6
+        # The owner's three sizes and three sizes for each of the three found photos.
+        assert len(list(tmp_path.rglob("*.jpg"))) == 12
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "verdict",
-        [
-            {"same_item": False, "confidence": 0.99, "reason": "different print"},
-            {"same_item": True, "confidence": 0.79, "reason": "probably"},
-        ],
+        [_verdict("front", 0.99, same_item=False), _verdict("front", 0.79)],
     )
     async def test_not_confidently_the_same_item_is_dropped(self, monkeypatch, tmp_path, verdict):
         found, _, _ = await self._run(monkeypatch, tmp_path, [verdict, verdict, verdict])
 
-        assert found is None
+        assert found == []
         assert len(list(tmp_path.rglob("*.jpg"))) == 3
 
     @pytest.mark.asyncio
-    async def test_a_page_without_image_urls_is_read_for_its_photos(self, monkeypatch, tmp_path):
-        page_html = '<meta property="og:image" content="/img/front.jpg">'
+    async def test_the_same_picture_twice_is_verified_once(self, monkeypatch, tmp_path):
         found, create, fetch = await self._run(
             monkeypatch,
             tmp_path,
-            [{"same_item": True, "confidence": 0.9, "reason": "same print"}],
+            [_verdict("front")],
+            downloads=lambda url: (_photo(7), ".jpg"),
+        )
+
+        assert fetch.await_count == 3
+        assert create.await_count == 2
+        assert len(found) == 1
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
+
+    @pytest.mark.asyncio
+    async def test_a_repeat_in_the_same_view_keeps_the_more_confident(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(photo_search, "SAME_PICTURE_DISTANCE", -1)
+        found, create, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [_verdict("front", 0.85), _verdict("front", 0.95), _verdict("back", 0.9)],
+            downloads=[(_photo(7), ".jpg"), (_photo(7), ".jpg"), (_photo(8), ".jpg")],
+        )
+
+        assert create.await_count == 4
+        assert [(p.view, p.confidence) for p in found] == [("front", 0.95), ("back", 0.9)]
+        assert len(list(tmp_path.rglob("*.jpg"))) == 9
+
+    @pytest.mark.asyncio
+    async def test_verifications_and_kept_photos_are_capped(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(photo_search, "MAX_VERIFICATIONS", 2)
+        monkeypatch.setattr(photo_search, "MAX_FOUND_PHOTOS", 1)
+        found, create, fetch = await self._run(
+            monkeypatch, tmp_path, [_verdict("back", 0.9), _verdict("front", 0.85)]
+        )
+
+        assert create.await_count == 3
+        assert fetch.await_count == 2
+        assert [p.view for p in found] == ["front"]
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
+
+    @pytest.mark.asyncio
+    async def test_a_page_without_image_urls_is_read_for_its_photos(self, monkeypatch, tmp_path):
+        page_html = (
+            '<meta property="og:image" content="/img/front.jpg">'
+            '<script type="application/ld+json">{"@type": "Product", '
+            '"image": ["/img/front.jpg", "/img/back.jpg"]}</script>'
+        )
+        found, _, fetch = await self._run(
+            monkeypatch,
+            tmp_path,
+            [_verdict("front"), _verdict("back")],
             candidates=[{**CANDIDATE, "image_urls": []}],
             pages=[(page_html, "https://shop.example.com/acme-logo-tee")],
         )
 
-        assert found is not None
-        assert found.source_url == "https://shop.example.com/acme-logo-tee"
+        assert [p.view for p in found] == ["front", "back"]
+        assert {p.source_url for p in found} == {"https://shop.example.com/acme-logo-tee"}
         assert [call.args[0] for call in fetch.await_args_list] == [
-            "https://shop.example.com/img/front.jpg"
+            "https://shop.example.com/img/front.jpg",
+            "https://shop.example.com/img/back.jpg",
         ]
         assert photo_search.fetch_page.await_args.args[0] == CANDIDATE["product_page_url"]
 
@@ -535,7 +706,7 @@ class TestFindClearerPhoto:
     async def test_page_photos_come_after_the_models_and_are_not_repeated(
         self, monkeypatch, tmp_path
     ):
-        reject = {"same_item": False, "confidence": 0.9, "reason": "different"}
+        reject = _verdict("front", 0.9, same_item=False)
         page_html = (
             '<meta property="og:image" content="https://cdn.example.com/tee-front.jpg">'
             '<meta name="twitter:image" content="https://cdn.example.com/page-only.jpg">'
@@ -548,7 +719,7 @@ class TestFindClearerPhoto:
             pages=[(page_html, CANDIDATE["product_page_url"])],
         )
 
-        assert found is None
+        assert found == []
         assert [call.args[0] for call in fetch.await_args_list] == [
             *CANDIDATE["image_urls"],
             "https://cdn.example.com/page-only.jpg",
@@ -558,15 +729,12 @@ class TestFindClearerPhoto:
     async def test_refused_downloads_are_skipped(self, monkeypatch, tmp_path):
         downloads = [DownloadRefused("private"), DownloadRefused("text/html"), _jpeg_download()]
         found, create, fetch = await self._run(
-            monkeypatch,
-            tmp_path,
-            [{"same_item": True, "confidence": 0.9, "reason": "same"}],
-            downloads=downloads,
+            monkeypatch, tmp_path, [_verdict("front")], downloads=downloads
         )
 
         assert fetch.await_count == 3
         assert create.await_count == 2
-        assert found is not None and found.source_url == "https://other.example.com/p"
+        assert [p.source_url for p in found] == ["https://other.example.com/p"]
 
 
 class TestProductPageImages:
@@ -594,15 +762,21 @@ class TestProductPageImages:
     def test_reads_og_twitter_and_json_ld_product_images(self):
         urls = extract_image_urls(self.PAGE, "https://shop.example.com/en/tops/tee.html")
 
-        assert (
-            urls
-            == [
-                "https://shop.example.com/media/tee-front.jpg?w=1200",
-                "https://cdn.example.com/tee-front.jpg",
-                "https://cdn.example.com/tee-twitter.webp",
-                "https://shop.example.com/en/tops/img/tee-side.jpg",
-            ][: photo_search.MAX_PAGE_IMAGES]
-        )
+        assert urls == [
+            "https://shop.example.com/media/tee-front.jpg?w=1200",
+            "https://cdn.example.com/tee-front.jpg",
+            "https://cdn.example.com/tee-twitter.webp",
+            "https://shop.example.com/en/tops/img/tee-side.jpg",
+            "https://cdn.example.com/tee-back.jpg",
+        ]
+
+    def test_keeps_up_to_eight_gallery_images(self):
+        gallery = json.dumps({"@type": "Product", "image": [f"/g/{n}.jpg" for n in range(12)]})
+        page = f'<script type="application/ld+json">{gallery}</script>'
+
+        urls = extract_image_urls(page, "https://shop.example.com/p")
+
+        assert urls == [f"https://shop.example.com/g/{n}.jpg" for n in range(8)]
 
     def test_json_ld_list_and_image_object(self):
         page = """<script type="application/ld+json">[
@@ -666,7 +840,17 @@ class TestProductPageImages:
 
 
 def _jpeg_download():
-    return (_jpeg(color=(20, 20, 200)), ".jpg")
+    return (_photo(42), ".jpg")
+
+
+def _found(user, name, view, confidence):
+    paths = {
+        "image_path": f"{user.id}/{name}.jpg",
+        "medium_path": f"{user.id}/{name}_medium.jpg",
+        "thumbnail_path": f"{user.id}/{name}_thumb.jpg",
+        "image_hash": "abcd",
+    }
+    return FoundPhoto(paths, f"https://shop.example.com/{name}", "Tee", confidence, view)
 
 
 class TestSearchJob:
@@ -698,15 +882,15 @@ class TestSearchJob:
         return result.scalars().all()
 
     @pytest.mark.asyncio
-    async def test_a_match_is_stored_as_pending(self, db_session, test_user, monkeypatch):
+    async def test_every_found_photo_is_stored_in_one_pending_suggestion(
+        self, db_session, test_user, monkeypatch
+    ):
         item = await self._item(db_session, test_user)
-        paths = {
-            "image_path": f"{test_user.id}/found.jpg",
-            "medium_path": f"{test_user.id}/found_medium.jpg",
-            "thumbnail_path": f"{test_user.id}/found_thumb.jpg",
-            "image_hash": "abcd",
-        }
-        finder = AsyncMock(return_value=FoundPhoto(paths, "https://shop.example.com/p", "Tee", 0.9))
+        found = [
+            _found(test_user, "front", "front", 0.9),
+            _found(test_user, "back", "back", 0.95),
+        ]
+        finder = AsyncMock(return_value=found)
 
         result = await self._search(db_session, monkeypatch, item, finder)
 
@@ -714,16 +898,20 @@ class TestSearchJob:
         (suggestion,) = await self._suggestions(db_session, item)
         assert suggestion.status == PhotoSuggestionStatus.pending
         assert suggestion.for_image_path == item.image_path
-        assert suggestion.image_path == paths["image_path"]
-        assert suggestion.source_url == "https://shop.example.com/p"
+        assert suggestion.source_url == "https://shop.example.com/front"
         assert suggestion.quality_issues == ["blurry"]
+        assert [(i.view, i.confidence, i.position, i.image_path) for i in suggestion.images] == [
+            ("front", 0.9, 0, f"{test_user.id}/front.jpg"),
+            ("back", 0.95, 1, f"{test_user.id}/back.jpg"),
+        ]
+        assert suggestion.images[1].source_url == "https://shop.example.com/back"
         assert "Acme" in finder.await_args.args[2]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "finder",
         [
-            AsyncMock(return_value=None),
+            AsyncMock(return_value=[]),
             AsyncMock(side_effect=PhotoSearchError("declined")),
             AsyncMock(side_effect=RuntimeError("api down")),
         ],
@@ -738,7 +926,7 @@ class TestSearchJob:
         assert result["status"] == PhotoSuggestionStatus.failed
         (suggestion,) = await self._suggestions(db_session, item)
         assert suggestion.status == PhotoSuggestionStatus.failed
-        assert suggestion.image_path is None
+        assert suggestion.images == []
 
         # The same photo is never searched twice.
         again = await self._search(db_session, monkeypatch, item, finder)
@@ -748,7 +936,7 @@ class TestSearchJob:
     @pytest.mark.asyncio
     async def test_a_replaced_photo_is_not_searched(self, db_session, test_user, monkeypatch):
         item = await self._item(db_session, test_user)
-        finder = AsyncMock(return_value=None)
+        finder = AsyncMock(return_value=[])
         monkeypatch.setattr(photo_search_job, "get_settings", _active_settings)
         monkeypatch.setattr(photo_search_job, "find_clearer_photo", finder)
         with (
@@ -776,7 +964,9 @@ def photo_search_on(monkeypatch):
     return settings
 
 
-async def _pending_suggestion(db_session, user, *, extras=0, **item_fields):
+async def _pending_suggestion(
+    db_session, user, *, extras=0, views=(("front", 0.9),), files=False, **item_fields
+):
     item = ClothingItem(
         user_id=user.id,
         type="t-shirt",
@@ -799,25 +989,46 @@ async def _pending_suggestion(db_session, user, *, extras=0, **item_fields):
         item_id=item.id,
         for_image_path=item.image_path,
         status=PhotoSuggestionStatus.pending,
-        image_path=f"{user.id}/found.jpg",
-        medium_path=f"{user.id}/found_medium.jpg",
-        thumbnail_path=f"{user.id}/found_thumb.jpg",
-        image_hash="aaaabbbbccccdddd",
         source_url="https://shop.example.com/p",
         product_name="Acme Logo Tee",
         quality_issues=["blurry"],
+        images=[
+            PhotoSuggestionImage(
+                image_path=f"{user.id}/found-{view}-{index}.jpg",
+                medium_path=f"{user.id}/found-{view}-{index}_medium.jpg",
+                thumbnail_path=f"{user.id}/found-{view}-{index}_thumb.jpg",
+                image_hash=f"{index:016x}",
+                view=view,
+                confidence=confidence,
+                position=index,
+            )
+            for index, (view, confidence) in enumerate(views)
+        ],
     )
     db_session.add(suggestion)
     await db_session.commit()
+    if files:
+        storage = ImageService()
+        for image in suggestion.images:
+            for path in (image.image_path, image.medium_path, image.thumbnail_path):
+                full = storage.get_image_path(path)
+                full.parent.mkdir(parents=True, exist_ok=True)
+                full.write_bytes(b"x")
     return item, suggestion
+
+
+def _exists(path):
+    return ImageService().get_image_path(path).exists()
 
 
 class TestPhotoSuggestionApi:
     @pytest.mark.asyncio
-    async def test_get_returns_the_pending_suggestion_with_signed_urls(
+    async def test_get_returns_every_photo_front_first_with_views_and_signed_urls(
         self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
     ):
-        item, suggestion = await _pending_suggestion(db_session, test_user)
+        item, suggestion = await _pending_suggestion(
+            db_session, test_user, views=[("back", 0.9), ("detail", 0.95), ("front", 0.85)]
+        )
 
         response = await client.get(
             f"/api/v1/items/{item.id}/photo-suggestion", headers=auth_headers
@@ -828,7 +1039,12 @@ class TestPhotoSuggestionApi:
         assert body["id"] == str(suggestion.id)
         assert body["source_url"] == "https://shop.example.com/p"
         assert body["product_name"] == "Acme Logo Tee"
-        assert "sig=" in body["image_url"] and "sig=" in body["medium_url"]
+        assert [(i["view"], i["confidence"]) for i in body["images"]] == [
+            ("front", 0.85),
+            ("back", 0.9),
+            ("detail", 0.95),
+        ]
+        assert all("sig=" in i["image_url"] and "sig=" in i["medium_url"] for i in body["images"])
 
     @pytest.mark.asyncio
     async def test_get_is_null_when_the_feature_is_off_or_nothing_pending(
@@ -838,25 +1054,26 @@ class TestPhotoSuggestionApi:
         off = _active_settings(photo_search_enabled=False)
         monkeypatch.setattr("app.api.photo_suggestions.get_settings", lambda: off)
 
-        response = await client.get(
-            f"/api/v1/items/{item.id}/photo-suggestion", headers=auth_headers
-        )
+        url = f"/api/v1/items/{item.id}/photo-suggestion"
+        response = await client.get(url, headers=auth_headers)
         assert response.status_code == 200 and response.json() is None
 
         on = _active_settings()
         monkeypatch.setattr("app.api.photo_suggestions.get_settings", lambda: on)
         suggestion.status = PhotoSuggestionStatus.declined
         await db_session.commit()
-        response = await client.get(
-            f"/api/v1/items/{item.id}/photo-suggestion", headers=auth_headers
-        )
+        response = await client.get(url, headers=auth_headers)
         assert response.status_code == 200 and response.json() is None
 
     @pytest.mark.asyncio
-    async def test_accept_swaps_in_the_found_photo_and_keeps_the_owners(
+    async def test_accept_uses_the_front_then_the_owners_photo_then_back_and_others(
         self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
     ):
-        item, suggestion = await _pending_suggestion(db_session, test_user, extras=1)
+        item, suggestion = await _pending_suggestion(
+            db_session,
+            test_user,
+            views=[("back", 0.9), ("front", 0.85), ("detail", 0.95), ("worn", 0.8)],
+        )
 
         response = await client.post(
             f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
@@ -864,30 +1081,89 @@ class TestPhotoSuggestionApi:
 
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["image_path"] == f"{test_user.id}/found.jpg"
-        assert body["medium_path"] == f"{test_user.id}/found_medium.jpg"
-        assert body["thumbnail_path"] == f"{test_user.id}/found_thumb.jpg"
-        extras = [img["image_path"] for img in body["additional_images"]]
-        assert extras == [f"{test_user.id}/extra0.jpg", f"{test_user.id}/mine.jpg"]
+        uid = test_user.id
+        assert body["image_path"] == f"{uid}/found-front-1.jpg"
+        assert body["medium_path"] == f"{uid}/found-front-1_medium.jpg"
+        assert body["thumbnail_path"] == f"{uid}/found-front-1_thumb.jpg"
+        assert [img["image_path"] for img in body["additional_images"]] == [
+            f"{uid}/mine.jpg",
+            f"{uid}/found-back-0.jpg",
+            f"{uid}/found-worn-3.jpg",
+            f"{uid}/found-detail-2.jpg",
+        ]
 
         await db_session.refresh(suggestion)
         await db_session.refresh(item)
         assert suggestion.status == PhotoSuggestionStatus.accepted
         assert suggestion.decided_at is not None
-        assert item.image_hash == "aaaabbbbccccdddd"
+        assert item.image_hash == f"{1:016x}"
         kept = await db_session.scalar(
             select(ItemImage).where(
-                ItemImage.item_id == item.id, ItemImage.image_path == f"{test_user.id}/mine.jpg"
+                ItemImage.item_id == item.id, ItemImage.image_path == f"{uid}/mine.jpg"
             )
         )
-        assert kept.medium_path == f"{test_user.id}/mine_medium.jpg"
-        assert kept.thumbnail_path == f"{test_user.id}/mine_thumb.jpg"
+        assert kept.medium_path == f"{uid}/mine_medium.jpg"
+        assert kept.thumbnail_path == f"{uid}/mine_thumb.jpg"
 
         again = await client.post(
             f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
         )
         assert again.status_code == 404
         assert again.json()["error_code"] == "PHOTO_SUGGESTION_NOT_FOUND"
+
+    @pytest.mark.asyncio
+    async def test_photos_that_do_not_fit_are_left_out_and_deleted(
+        self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
+    ):
+        item, suggestion = await _pending_suggestion(
+            db_session,
+            test_user,
+            extras=MAX_ADDITIONAL_IMAGES - 2,
+            views=[("detail", 0.95), ("back", 0.9), ("front", 0.85), ("worn", 0.8)],
+            files=True,
+        )
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
+        )
+
+        assert response.status_code == 200, response.text
+        uid = test_user.id
+        body = response.json()
+        assert body["image_path"] == f"{uid}/found-front-2.jpg"
+        assert [img["image_path"] for img in body["additional_images"]][-2:] == [
+            f"{uid}/mine.jpg",
+            f"{uid}/found-back-1.jpg",
+        ]
+        assert len(body["additional_images"]) == MAX_ADDITIONAL_IMAGES
+        for used in ("found-front-2", "found-back-1"):
+            assert _exists(f"{uid}/{used}.jpg")
+        for unused in ("found-worn-3", "found-detail-0"):
+            assert not _exists(f"{uid}/{unused}.jpg")
+            assert not _exists(f"{uid}/{unused}_thumb.jpg")
+        await db_session.refresh(suggestion, attribute_names=["images"])
+        assert sorted(i.view for i in suggestion.images) == ["back", "front"]
+
+    @pytest.mark.asyncio
+    async def test_with_only_room_for_the_owners_photo_just_the_front_is_used(
+        self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
+    ):
+        item, _ = await _pending_suggestion(
+            db_session,
+            test_user,
+            extras=MAX_ADDITIONAL_IMAGES - 1,
+            views=[("back", 0.9), ("front", 0.85)],
+        )
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["image_path"] == f"{test_user.id}/found-front-1.jpg"
+        assert body["additional_images"][-1]["image_path"] == f"{test_user.id}/mine.jpg"
+        assert len(body["additional_images"]) == MAX_ADDITIONAL_IMAGES
 
     @pytest.mark.asyncio
     async def test_accept_with_every_extra_slot_taken_is_a_coded_409(
@@ -911,14 +1187,13 @@ class TestPhotoSuggestionApi:
         assert suggestion.status == PhotoSuggestionStatus.pending
 
     @pytest.mark.asyncio
-    async def test_decline_keeps_the_photo_and_deletes_the_found_one(
+    async def test_decline_keeps_the_photo_and_deletes_every_found_one(
         self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
     ):
-        item, suggestion = await _pending_suggestion(db_session, test_user)
-        storage = ImageService()
-        found = storage.get_image_path(suggestion.image_path)
-        found.parent.mkdir(parents=True, exist_ok=True)
-        found.write_bytes(_jpeg())
+        item, suggestion = await _pending_suggestion(
+            db_session, test_user, views=[("front", 0.9), ("back", 0.9)], files=True
+        )
+        paths = [i.image_path for i in suggestion.images]
 
         response = await client.post(
             f"/api/v1/items/{item.id}/photo-suggestion/decline", headers=auth_headers
@@ -930,7 +1205,7 @@ class TestPhotoSuggestionApi:
         assert suggestion.status == PhotoSuggestionStatus.declined
         assert suggestion.decided_at is not None
         assert item.image_path == f"{test_user.id}/mine.jpg"
-        assert not found.exists()
+        assert not any(_exists(path) for path in paths)
         listed = await client.get(f"/api/v1/items/{item.id}/photo-suggestion", headers=auth_headers)
         assert listed.json() is None
 
@@ -968,10 +1243,61 @@ class TestPhotoSuggestionApi:
 
         items_only = await _create_key(client, auth_headers, ["items:read"])
         headers = {"Authorization": f"Bearer {items_only['token']}"}
-        body = (await client.get(url, headers=headers)).json()
-        assert body["image_url"] is None and body["medium_url"] is None
+        (image,) = (await client.get(url, headers=headers)).json()["images"]
+        assert image["image_url"] is None and image["medium_url"] is None
+        assert image["view"] == "front"
         assert (await client.post(f"{url}/accept", headers=headers)).status_code == 401
 
         with_images = await _create_key(client, auth_headers, ["items:read", "images:read"])
         headers = {"Authorization": f"Bearer {with_images['token']}"}
-        assert "sig=" in (await client.get(url, headers=headers)).json()["image_url"]
+        (image,) = (await client.get(url, headers=headers)).json()["images"]
+        assert "sig=" in image["image_url"]
+
+
+class TestMigration:
+    @pytest.mark.asyncio
+    async def test_a_pending_single_photo_suggestion_becomes_its_front_photo(
+        self, db_session, test_user
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="t-shirt",
+            image_path=f"{test_user.id}/m.jpg",
+            status=ItemStatus.ready,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        async with migration_downgrade(db_session, "e7f8a9b0c1d2"):
+            await db_session.execute(
+                text(
+                    "INSERT INTO photo_suggestions (id, item_id, for_image_path, status, "
+                    "image_path, medium_path, thumbnail_path, image_hash, source_url) VALUES "
+                    "(:pending, :item, 'a.jpg', 'pending', 'u/found.jpg', 'u/found_medium.jpg', "
+                    "'u/found_thumb.jpg', 'abcd', 'https://shop.example.com/p'), "
+                    "(:failed, :item, 'b.jpg', 'failed', NULL, NULL, NULL, NULL, NULL)"
+                ),
+                {"pending": (pending := uuid4()), "failed": uuid4(), "item": item.id},
+            )
+            await db_session.commit()
+        rows = (
+            await db_session.execute(
+                text(
+                    "SELECT suggestion_id, image_path, medium_path, thumbnail_path, image_hash, "
+                    "view, source_url, position FROM photo_suggestion_images "
+                    "WHERE suggestion_id IN (SELECT id FROM photo_suggestions WHERE item_id = :i)"
+                ),
+                {"i": item.id},
+            )
+        ).all()
+        assert [tuple(row) for row in rows] == [
+            (
+                pending,
+                "u/found.jpg",
+                "u/found_medium.jpg",
+                "u/found_thumb.jpg",
+                "abcd",
+                "front",
+                "https://shop.example.com/p",
+                0,
+            )
+        ]

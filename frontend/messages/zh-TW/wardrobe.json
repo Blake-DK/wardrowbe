@@ -331,19 +331,25 @@
     },
     "washInterval": "洗滌間隔",
     "photoSuggestion": {
-      "title": "在網路上找到更清晰的照片",
-      "description": "看起來是同一件單品。要把更清晰的照片設為主照片嗎？你的照片會保留為額外照片。",
+      "title": "{count, plural, =1 {在網路上找到更清晰的照片} other {在網路上找到這件單品的照片}}",
+      "description": "{count, plural, =1 {看起來是同一件單品。要把更清晰的照片設為主照片嗎？你的照片會保留為額外照片。} other {看起來是同一件單品。要使用這些照片嗎？正面照會成為主照片，你的照片會保留為額外照片，其餘照片在有空位時加入。}}",
       "yours": "你的照片",
-      "found": "網路上找到",
-      "foundAlt": "在網路上找到的同一單品照片",
+      "foundAlt": "在網路上找到的同一單品照片：{view}",
       "viewSource": "查看來源頁面",
       "viewSourceAt": "在 {site} 上查看",
-      "accept": "使用這張照片",
+      "accept": "{count, plural, =1 {使用這張照片} other {使用這些照片}}",
       "decline": "保留我的照片",
-      "accepted": "照片已更新。你的照片已保留為額外照片。",
+      "accepted": "{count, plural, =1 {照片已更新。你的照片已保留為額外照片。} other {照片已新增。你的照片已保留為額外照片。}}",
       "declined": "已保留你的照片。",
       "acceptError": "無法使用這張照片。",
-      "declineError": "無法儲存你的選擇。"
+      "declineError": "無法儲存你的選擇。",
+      "views": {
+        "front": "正面",
+        "back": "背面",
+        "side": "側面",
+        "detail": "細節",
+        "worn": "上身"
+      }
     }
   },
   "lightbox": {

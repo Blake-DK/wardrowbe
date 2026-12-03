@@ -331,19 +331,25 @@
     },
     "washInterval": "Waschintervall",
     "photoSuggestion": {
-      "title": "Besseres Foto online gefunden",
-      "description": "Das sieht nach demselben Stück aus. Das klarere Foto als Hauptfoto verwenden? Dein Foto bleibt als zusätzliches Foto erhalten.",
+      "title": "{count, plural, =1 {Besseres Foto online gefunden} other {Fotos dieses Stücks online gefunden}}",
+      "description": "{count, plural, =1 {Das sieht nach demselben Stück aus. Das klarere Foto als Hauptfoto verwenden? Dein Foto bleibt als zusätzliches Foto erhalten.} other {Das sieht nach demselben Stück aus. Diese Fotos verwenden? Die Vorderseite wird zum Hauptfoto, dein Foto bleibt als zusätzliches Foto erhalten und die übrigen kommen hinzu, solange Platz ist.}}",
       "yours": "Dein Foto",
-      "found": "Online gefunden",
-      "foundAlt": "Online gefundenes Foto desselben Stücks",
+      "foundAlt": "Online gefundenes Foto desselben Stücks: {view}",
       "viewSource": "Quellseite ansehen",
       "viewSourceAt": "Auf {site} ansehen",
-      "accept": "Dieses Foto verwenden",
+      "accept": "{count, plural, =1 {Dieses Foto verwenden} other {Diese Fotos verwenden}}",
       "decline": "Mein Foto behalten",
-      "accepted": "Foto aktualisiert. Dein Foto bleibt als zusätzliches Foto erhalten.",
+      "accepted": "{count, plural, =1 {Foto aktualisiert. Dein Foto bleibt als zusätzliches Foto erhalten.} other {Fotos hinzugefügt. Dein Foto bleibt als zusätzliches Foto erhalten.}}",
       "declined": "Dein Foto wurde behalten.",
       "acceptError": "Dieses Foto konnte nicht übernommen werden.",
-      "declineError": "Deine Auswahl konnte nicht gespeichert werden."
+      "declineError": "Deine Auswahl konnte nicht gespeichert werden.",
+      "views": {
+        "front": "Vorderseite",
+        "back": "Rückseite",
+        "side": "Seite",
+        "detail": "Detail",
+        "worn": "Getragen"
+      }
     }
   },
   "lightbox": {

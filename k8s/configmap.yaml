@@ -53,6 +53,8 @@ data:
   PHOTO_SEARCH_MODEL: "claude-opus-5-5"
   PHOTO_SEARCH_MAX_SEARCHES: "3"
   PHOTO_SEARCH_MAX_FETCHES: "3"
+  # "false" searches every analysed photo, not only those rated poor.
+  PHOTO_SEARCH_ONLY_POOR: "true"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

@@ -331,19 +331,25 @@
     },
     "washInterval": "세탁 주기",
     "photoSuggestion": {
-      "title": "온라인에서 더 선명한 사진을 찾았어요",
-      "description": "같은 아이템으로 보여요. 더 선명한 사진을 대표 사진으로 쓸까요? 내 사진은 추가 사진으로 남아요.",
+      "title": "{count, plural, =1 {온라인에서 더 선명한 사진을 찾았어요} other {온라인에서 이 아이템 사진을 찾았어요}}",
+      "description": "{count, plural, =1 {같은 아이템으로 보여요. 더 선명한 사진을 대표 사진으로 쓸까요? 내 사진은 추가 사진으로 남아요.} other {같은 아이템으로 보여요. 이 사진들을 쓸까요? 앞면이 대표 사진이 되고, 내 사진은 추가 사진으로 남으며, 나머지는 자리가 있는 만큼 추가돼요.}}",
       "yours": "내 사진",
-      "found": "온라인에서 찾음",
-      "foundAlt": "온라인에서 찾은 같은 아이템 사진",
+      "foundAlt": "온라인에서 찾은 같은 아이템 사진: {view}",
       "viewSource": "출처 페이지 보기",
       "viewSourceAt": "{site}에서 보기",
-      "accept": "이 사진 사용",
+      "accept": "{count, plural, =1 {이 사진 사용} other {이 사진들 사용}}",
       "decline": "내 사진 유지",
-      "accepted": "사진을 바꿨어요. 내 사진은 추가 사진으로 남아 있어요.",
+      "accepted": "{count, plural, =1 {사진을 바꿨어요. 내 사진은 추가 사진으로 남아 있어요.} other {사진을 추가했어요. 내 사진은 추가 사진으로 남아 있어요.}}",
       "declined": "내 사진을 유지했어요.",
       "acceptError": "이 사진을 사용할 수 없었어요.",
-      "declineError": "선택을 저장할 수 없었어요."
+      "declineError": "선택을 저장할 수 없었어요.",
+      "views": {
+        "front": "앞면",
+        "back": "뒷면",
+        "side": "옆면",
+        "detail": "디테일",
+        "worn": "착용"
+      }
     }
   },
   "lightbox": {

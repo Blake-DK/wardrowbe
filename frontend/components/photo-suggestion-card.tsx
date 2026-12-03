@@ -11,6 +11,7 @@ import {
   useDeclinePhotoSuggestion,
   usePhotoSuggestion,
 } from '@/lib/hooks/use-items';
+import type { PhotoView } from '@/lib/types';
 
 interface PhotoSuggestionCardProps {
   itemId: string;
@@ -28,7 +29,7 @@ function siteName(url: string | null): string | null {
   }
 }
 
-// A clearer photo of the item found online. Nothing changes until the owner picks one.
+// Photos of the item found online. Nothing changes until the owner picks.
 export function PhotoSuggestionCard({
   itemId,
   currentImageUrl,
@@ -41,41 +42,63 @@ export function PhotoSuggestionCard({
   const accept = useAcceptPhotoSuggestion();
   const decline = useDeclinePhotoSuggestion();
 
-  const foundUrl = suggestion?.medium_url || suggestion?.image_url;
-  if (!enabled || !suggestion || !foundUrl) return null;
+  const photos = (suggestion?.images ?? []).filter((photo) => photo.medium_url || photo.image_url);
+  if (!enabled || !suggestion || photos.length === 0) return null;
 
+  const viewLabels: Record<PhotoView, string> = {
+    front: t('views.front'),
+    back: t('views.back'),
+    side: t('views.side'),
+    detail: t('views.detail'),
+    worn: t('views.worn'),
+  };
+  // The server only sends these five views; an unknown one shows as a detail.
+  const viewLabel = (view: PhotoView) => viewLabels[view] ?? viewLabels['detail'];
+  const count = photos.length;
   const site = siteName(suggestion.source_url);
   const busy = accept.isPending || decline.isPending;
 
   return (
     <section
       className="rounded-lg border bg-muted/40 p-3 space-y-3"
-      aria-label={t('title')}
+      aria-label={t('title', { count })}
       data-testid="photo-suggestion-card"
     >
       <div className="flex items-start gap-2">
         <Sparkles className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
         <div className="space-y-0.5 min-w-0">
-          <p className="text-sm font-medium">{t('title')}</p>
-          <p className="text-xs text-muted-foreground">{t('description')}</p>
+          <p className="text-sm font-medium">{t('title', { count })}</p>
+          <p className="text-xs text-muted-foreground">{t('description', { count })}</p>
+          {suggestion.product_name && (
+            <p className="text-xs text-muted-foreground truncate">{suggestion.product_name}</p>
+          )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <figure className="space-y-1">
-          <div className="relative aspect-square rounded-md overflow-hidden bg-muted">
-            <Image src={currentImageUrl} alt={t('yours')} fill className="object-cover" sizes="160px" />
+      <ul className="flex gap-2 overflow-x-auto pb-1" data-testid="photo-suggestion-strip">
+        <li className="flex-shrink-0 w-20 space-y-1">
+          <div className="relative aspect-square rounded-md overflow-hidden bg-muted ring-1 ring-border">
+            <Image src={currentImageUrl} alt={t('yours')} fill className="object-cover" sizes="80px" />
           </div>
-          <figcaption className="text-xs text-muted-foreground text-center">{t('yours')}</figcaption>
-        </figure>
-        <figure className="space-y-1">
-          <div className="relative aspect-square rounded-md overflow-hidden bg-muted">
-            <Image src={foundUrl} alt={t('foundAlt')} fill className="object-contain bg-white" sizes="160px" />
-          </div>
-          <figcaption className="text-xs text-muted-foreground text-center truncate">
-            {suggestion.product_name || t('found')}
-          </figcaption>
-        </figure>
-      </div>
+          <p className="text-[11px] text-muted-foreground text-center truncate">{t('yours')}</p>
+        </li>
+        {photos.map((photo) => {
+          const label = viewLabel(photo.view);
+          return (
+            <li key={photo.id} className="flex-shrink-0 w-20 space-y-1">
+              <div className="relative aspect-square rounded-md overflow-hidden bg-white">
+                <Image
+                  src={(photo.medium_url || photo.image_url) as string}
+                  alt={t('foundAlt', { view: label })}
+                  fill
+                  className="object-contain"
+                  sizes="80px"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground text-center truncate">{label}</p>
+            </li>
+          );
+        })}
+      </ul>
       {suggestion.source_url && (
         <a
           href={suggestion.source_url}
@@ -94,7 +117,7 @@ export function PhotoSuggestionCard({
           onClick={() =>
             accept.mutate(itemId, {
               onSuccess: () => {
-                toast.success(t('accepted'));
+                toast.success(t('accepted', { count }));
                 onAccepted?.();
               },
               onError: (error) => toast.error(describeError(error, t('acceptError'))),
@@ -102,7 +125,7 @@ export function PhotoSuggestionCard({
           }
         >
           {accept.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-          {t('accept')}
+          {t('accept', { count })}
         </Button>
         <Button
           size="sm"

@@ -243,16 +243,27 @@ export interface JoinFamilyResponse {
 }
 
 // Multi-image types
-export interface PhotoSuggestion {
+export type PhotoView = 'front' | 'back' | 'side' | 'detail' | 'worn';
+
+export interface PhotoSuggestionImage {
   id: string;
-  item_id: string;
+  view: PhotoView;
+  confidence: number | null;
+  source_url: string | null;
   image_url: string | null;
   medium_url: string | null;
   thumbnail_url: string | null;
+}
+
+export interface PhotoSuggestion {
+  id: string;
+  item_id: string;
   source_url: string | null;
   product_name: string | null;
   quality_issues: string[];
   created_at: string;
+  // In the order accepting uses them: the first becomes the main photo.
+  images: PhotoSuggestionImage[];
 }
 
 export interface ItemImage {

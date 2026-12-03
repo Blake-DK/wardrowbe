@@ -331,19 +331,25 @@
     },
     "washInterval": "Intervallo lavaggio",
     "photoSuggestion": {
-      "title": "Trovata online una foto più nitida",
-      "description": "Sembra lo stesso capo. Usare la foto più nitida come foto principale? La tua foto resta come foto extra.",
+      "title": "{count, plural, =1 {Trovata online una foto più nitida} other {Trovate online foto di questo capo}}",
+      "description": "{count, plural, =1 {Sembra lo stesso capo. Usare la foto più nitida come foto principale? La tua foto resta come foto extra.} other {Sembra lo stesso capo. Usare queste foto? Il davanti diventa la foto principale, la tua foto resta come foto extra e le altre vengono aggiunte finché c'è spazio.}}",
       "yours": "La tua foto",
-      "found": "Trovata online",
-      "foundAlt": "Foto dello stesso capo trovata online",
+      "foundAlt": "Foto dello stesso capo trovata online: {view}",
       "viewSource": "Vedi la pagina di origine",
       "viewSourceAt": "Vedi su {site}",
-      "accept": "Usa questa foto",
+      "accept": "{count, plural, =1 {Usa questa foto} other {Usa queste foto}}",
       "decline": "Tieni la mia foto",
-      "accepted": "Foto aggiornata. La tua resta come foto extra.",
+      "accepted": "{count, plural, =1 {Foto aggiornata. La tua resta come foto extra.} other {Foto aggiunte. La tua resta come foto extra.}}",
       "declined": "Hai tenuto la tua foto.",
       "acceptError": "Impossibile usare questa foto.",
-      "declineError": "Impossibile salvare la tua scelta."
+      "declineError": "Impossibile salvare la tua scelta.",
+      "views": {
+        "front": "Davanti",
+        "back": "Retro",
+        "side": "Lato",
+        "detail": "Dettaglio",
+        "worn": "Indossato"
+      }
     }
   },
   "lightbox": {

@@ -331,19 +331,25 @@
     },
     "washInterval": "Wash Interval",
     "photoSuggestion": {
-      "title": "Clearer photo found online",
-      "description": "This looks like the same item. Use the clearer photo as the main one? Your photo stays as an extra photo.",
+      "title": "{count, plural, =1 {Clearer photo found online} other {Photos of this item found online}}",
+      "description": "{count, plural, =1 {This looks like the same item. Use the clearer photo as the main one? Your photo stays as an extra photo.} other {These look like the same item. Use them? The front becomes the main photo, your photo stays as an extra photo, and the others are added while there is room.}}",
       "yours": "Your photo",
-      "found": "Found online",
-      "foundAlt": "Photo of the same item found online",
+      "foundAlt": "Photo of the same item found online: {view}",
       "viewSource": "View the source page",
       "viewSourceAt": "View on {site}",
-      "accept": "Use this photo",
+      "accept": "{count, plural, =1 {Use this photo} other {Use these photos}}",
       "decline": "Keep my photo",
-      "accepted": "Photo updated. Yours is kept as an extra photo.",
+      "accepted": "{count, plural, =1 {Photo updated. Yours is kept as an extra photo.} other {Photos added. Yours is kept as an extra photo.}}",
       "declined": "Kept your photo.",
       "acceptError": "Couldn't use this photo.",
-      "declineError": "Couldn't save your choice."
+      "declineError": "Couldn't save your choice.",
+      "views": {
+        "front": "Front",
+        "back": "Back",
+        "side": "Side",
+        "detail": "Detail",
+        "worn": "Worn"
+      }
     }
   },
   "lightbox": {

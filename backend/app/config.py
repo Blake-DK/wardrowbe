@@ -129,6 +129,9 @@ class Settings(BaseSettings):
     photo_search_model: str = Field(default="claude-opus-5-5")
     photo_search_max_searches: int = Field(default=3, ge=1, le=10)
     photo_search_max_fetches: int = Field(default=3, ge=1, le=10)
+    # True searches only photos tagging rated poor; false searches every analysed main photo
+    # (still once per photo).
+    photo_search_only_poor: bool = Field(default=True)
 
     @property
     def photo_search_active(self) -> bool:
