@@ -87,6 +87,22 @@ def test_two_hoodies_still_clash():
     assert deduplicate_by_body_slot([first, second, pants], item_type_map) == [first, pants]
 
 
+@pytest.mark.parametrize(
+    ("base", "jumper", "outer"),
+    [("shirt", "sweater", "coat"), ("t-shirt", "sweatshirt", "jacket")],
+)
+def test_a_jumper_goes_over_a_base_top_and_under_a_coat(base, jumper, outer):
+    # Issue #370: an oxford shirt under a crewneck, or a turtleneck tee under a sweatshirt.
+    ids, item_type_map = _typed(base, jumper, outer, "pants", "boots")
+    assert deduplicate_by_body_slot(ids, item_type_map) == ids
+
+
+@pytest.mark.parametrize("jumper", ["sweater", "sweatshirt"])
+def test_two_jumpers_of_one_type_still_clash(jumper):
+    (first, second, pants), item_type_map = _typed(jumper, jumper, "jeans")
+    assert deduplicate_by_body_slot([first, second, pants], item_type_map) == [first, pants]
+
+
 def test_keeps_first_item_per_slot():
     jeans_id, skirt_id = _ids(2)
     item_type_map = {jeans_id: "jeans", skirt_id: "skirt"}
@@ -409,7 +425,7 @@ def test_count_composition_buckets_by_role():
 def test_count_composition_covers_every_role_in_item_role():
     c = count_composition([(t, 1) for t in ITEM_ROLE])
     roles = list(ITEM_ROLE.values())
-    assert c.base_tops == roles.count("base_top")
+    assert c.base_tops == roles.count("base_top") + len(WORN_ALONE_TYPES)
     assert c.layers == sum(
         role == "mid_layer" and t not in WORN_ALONE_TYPES for t, role in ITEM_ROLE.items()
     )
@@ -447,6 +463,7 @@ def _typed(*types):
         (("dress", "sandals"), ("shirt", "jeans"), []),
         (("suit", "shoes"), ("shirt", "pants"), ["upper"]),
         (("hoodie", "jeans", "sneakers"), ("shirt",), []),
+        (("sweater", "jeans", "sneakers"), ("shirt",), []),
         (("cardigan", "skirt", "tights", "boots"), ("blouse",), ["upper"]),
         (("coat", "jeans", "boots"), ("shirt",), ["upper"]),
         (("coat", "jeans", "boots"), ("blazer",), []),
@@ -464,6 +481,7 @@ def _typed(*types):
         "dress",
         "suit",
         "hoodie-as-top",
+        "sweater-as-top",
         "cardigan-alone-is-not-a-top",
         "coat-alone-is-not-a-top",
         "wardrobe-has-only-layers-for-the-top",

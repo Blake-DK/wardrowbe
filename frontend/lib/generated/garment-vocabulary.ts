@@ -9,7 +9,7 @@ export const SEASON_VALUES = ['spring', 'summer', 'fall', 'winter', 'all-season'
 export const FIT_VALUES = ['slim', 'regular', 'relaxed', 'oversized', 'tailored', 'cropped'] as const;
 export const OCCASION_VALUES = ['casual', 'office', 'work', 'formal', 'smart-casual', 'business-casual', 'date', 'party', 'sporty', 'sport', 'outdoor', 'travel', 'lounge', 'beach', 'interview', 'wedding', 'dinner', 'brunch', 'gym', 'running', 'hiking', 'weekend'] as const;
 export const ROLE_VALUES = ['full_body', 'base_top', 'mid_layer', 'suit', 'outer_layer', 'bottom', 'legwear', 'footwear', 'socks', 'neckwear', 'accessory'] as const;
-export const WORN_ALONE_TYPES: readonly string[] = ['hoodie'] as const;
+export const WORN_ALONE_TYPES: readonly string[] = ['sweater', 'hoodie', 'sweatshirt'] as const;
 
 export const ITEM_ROLE: Record<string, string> = {
   shirt: 'base_top',
@@ -23,7 +23,7 @@ export const ITEM_ROLE: Record<string, string> = {
   skirt: 'bottom',
   jacket: 'outer_layer',
   coat: 'outer_layer',
-  sweater: 'base_top',
+  sweater: 'mid_layer',
   hoodie: 'mid_layer',
   blazer: 'outer_layer',
   suit: 'suit',
@@ -47,7 +47,7 @@ export const ITEM_ROLE: Record<string, string> = {
   leggings: 'bottom',
   camisole: 'base_top',
   bodysuit: 'base_top',
-  sweatshirt: 'base_top',
+  sweatshirt: 'mid_layer',
   heels: 'footwear',
   flats: 'footwear',
   overalls: 'bottom',

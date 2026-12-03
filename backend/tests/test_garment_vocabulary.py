@@ -151,7 +151,8 @@ def test_type_lists_agree():
         ("leggings", "bottom"),
         ("camisole", "base_top"),
         ("bodysuit", "base_top"),
-        ("sweatshirt", "base_top"),
+        ("sweater", "mid_layer"),
+        ("sweatshirt", "mid_layer"),
         ("heels", "footwear"),
         ("flats", "footwear"),
         ("overalls", "bottom"),
@@ -187,6 +188,13 @@ def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name
         assert f"({', '.join(types_for_role(role))})" in prompt, (
             f"{role} missing from {prompt_name}"
         )
+
+
+@pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
+def test_outfit_prompts_offer_a_mid_layer_and_a_jumper_as_a_top(prompt_name):
+    prompt = render_outfit_prompt(load_prompt(prompt_name))
+    assert f"({', '.join(types_for_role('mid_layer'))})" in prompt
+    assert "or a layer worn on its own (sweater, hoodie, sweatshirt)" in prompt
 
 
 @pytest.mark.parametrize(

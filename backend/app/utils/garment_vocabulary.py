@@ -106,4 +106,5 @@ def render_outfit_prompt(template: str) -> str:
     # ITEM_ROLE so separates, one-piece and legwear lists stay in step with the vocabulary.
     for role in ROLES:
         template = template.replace(f"<<{role.upper()}_TYPES>>", ", ".join(types_for_role(role)))
-    return template
+    worn_alone = ", ".join(t for t in TYPES if t in WORN_ALONE_TYPES)
+    return template.replace("<<WORN_ALONE_TYPES>>", worn_alone)
