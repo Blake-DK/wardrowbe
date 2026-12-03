@@ -6,7 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound, Loader2, Plus, ShieldOff, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { api, setAccessToken } from '@/lib/api';
+import { api } from '@/lib/api';
+import { queryKeys } from '@/lib/hooks/query-keys';
+import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,12 +48,10 @@ export function ApiKeysCard() {
   const [expiresAt, setExpiresAt] = useState('');
   const [createdToken, setCreatedToken] = useState<ApiKeyCreated | null>(null);
 
-  const prepareAuth = () => {
-    if (session?.accessToken) setAccessToken(session.accessToken as string);
-  };
+  const prepareAuth = () => applySessionToken(session);
 
   const keysQuery = useQuery({
-    queryKey: ['api-keys'],
+    queryKey: queryKeys.apiKeys,
     queryFn: () => {
       prepareAuth();
       return api.get<ApiKeyRecord[]>('/auth/api-keys');
@@ -74,7 +74,7 @@ export function ApiKeysCard() {
       setName('');
       setScopes(['items:read']);
       setExpiresAt('');
-      void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
     },
   });
 
@@ -84,7 +84,7 @@ export function ApiKeysCard() {
       return api.post<ApiKeyRecord>(`/auth/api-keys/${keyId}/revoke`);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
     },
     onError: () => {
       toast.error(t('apiKeys.revokeError'));
@@ -97,7 +97,7 @@ export function ApiKeysCard() {
       return api.delete<void>(`/auth/api-keys/${keyId}`);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
     },
     onError: () => {
       toast.error(t('apiKeys.deleteError'));

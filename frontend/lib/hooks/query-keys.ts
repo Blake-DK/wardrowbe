@@ -25,6 +25,7 @@ export const queryKeys = {
   weather: ['weather'] as const,
   preferences: ['preferences'] as const,
   family: ['family'] as const,
+  apiKeys: ['api-keys'] as const,
 
   items: {
     all: ITEMS,
