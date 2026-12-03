@@ -1,0 +1,10 @@
+OUTPUT ONLY JSON. NO TEXT. NO EXPLANATIONS.
+
+Look at the clothing in this photo. It may lie flat, hang, or be worn by a person.
+
+ROTATION (required, pick one):
+0, 90, 180, 270
+How many degrees CLOCKWISE the photo must be turned so the garment appears upright, the way it is worn or shown in a shop (collar or waistband at the top). When a person is wearing it, upright means the person is upright, head at the top. Use 0 when it is already upright or you cannot tell.
+
+Output this exact JSON structure:
+{"rotation":0}

@@ -6,7 +6,7 @@ import logging
 import math
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from PIL import Image, ImageOps
@@ -91,6 +91,7 @@ class ClothingTags(BaseModel):
 
 TAGGING_PROMPT = render_tagging_prompt(load_prompt("clothing_analysis"))
 DESCRIPTION_PROMPT = load_prompt("clothing_description")
+ORIENTATION_PROMPT = load_prompt("photo_orientation")
 DETECTION_PROMPT = render_tagging_prompt(load_prompt("garment_detection")).replace(
     "<<EXAMPLE>>", json.dumps(DETECTION_EXAMPLE)
 )
@@ -137,6 +138,37 @@ def _parse_rotation(value: object) -> int:
         value = value.strip()
         value = int(value) if value.isdigit() else 0
     return int(value) if value in (90, 180, 270) else 0
+
+
+def _extract_json(text: str) -> Any:
+    """The JSON in a model's reply: bare, fenced, or the first {...} in prose."""
+    try:
+        return json.loads(text.strip())
+    except json.JSONDecodeError:
+        pass
+
+    json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
+    if json_match:
+        try:
+            return json.loads(json_match.group(1))
+        except json.JSONDecodeError:
+            pass
+
+    start_idx = text.find("{")
+    if start_idx != -1:
+        brace_count = 0
+        for i, char in enumerate(text[start_idx:], start_idx):
+            if char == "{":
+                brace_count += 1
+            elif char == "}":
+                brace_count -= 1
+                if brace_count == 0:
+                    json_str = text[start_idx : i + 1]
+                    try:
+                        return json.loads(json_str)
+                    except json.JSONDecodeError:
+                        break
+    return None
 
 
 def _message_rejects_logprobs(message: str) -> bool:
@@ -418,35 +450,6 @@ class AIService:
             return base64.b64encode(buffer.read()).decode("utf-8")
 
     def _parse_tags_from_response(self, response_text: str) -> ClothingTags:
-        def extract_json(text: str) -> dict | None:
-            try:
-                return json.loads(text.strip())
-            except json.JSONDecodeError:
-                pass
-
-            json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
-            if json_match:
-                try:
-                    return json.loads(json_match.group(1))
-                except json.JSONDecodeError:
-                    pass
-
-            start_idx = text.find("{")
-            if start_idx != -1:
-                brace_count = 0
-                for i, char in enumerate(text[start_idx:], start_idx):
-                    if char == "{":
-                        brace_count += 1
-                    elif char == "}":
-                        brace_count -= 1
-                        if brace_count == 0:
-                            json_str = text[start_idx : i + 1]
-                            try:
-                                return json.loads(json_str)
-                            except json.JSONDecodeError:
-                                break
-            return None
-
         def validate_value(value: str | None, valid_set: set) -> str | None:
             if value is None:
                 return None
@@ -466,7 +469,7 @@ class AIService:
                 return []
             return [v.lower().strip() for v in values if v and v.lower().strip() in valid_set]
 
-        data = extract_json(response_text)
+        data = _extract_json(response_text)
         if not data:
             logger.warning(f"Could not parse JSON from AI response: {response_text[:200]}")
             return ClothingTags(raw_response=response_text)
@@ -765,6 +768,35 @@ class AIService:
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return parse_detection(content)
+
+    async def detect_rotation(self, image_path: str | Path) -> int:
+        """Degrees clockwise (0, 90, 180 or 270) the photo must turn to be upright.
+
+        Asks only about orientation, never for tags. Any failure counts as 0.
+        """
+        try:
+            image_base64 = await asyncio.to_thread(self._preprocess_image, image_path)
+            messages = [
+                {"role": "system", "content": ORIENTATION_PROMPT},
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
+                        },
+                    ],
+                },
+            ]
+            content, error, _ = await self._call_with_fallback(messages, "orientation")
+            if content is None:
+                logger.warning(f"Orientation check got no answer: {error}")
+                return 0
+            data = _extract_json(content)
+            return _parse_rotation(data.get("rotation") if isinstance(data, dict) else data)
+        except Exception as e:
+            logger.warning(f"Orientation check failed: {e}")
+            return 0
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""

@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.services.ai_service import (
+    ORIENTATION_PROMPT,
     AIResponseTruncatedError,
     AIService,
     AIUnusableResponseError,
@@ -330,6 +331,46 @@ class TestTagParsing:
         fields = tagging.tags_to_item_fields(tags)
         assert "rotation" not in fields
         assert "rotation" not in fields["tags"]
+
+
+class TestDetectRotation:
+    async def _detect(self, call: AsyncMock) -> int:
+        service = AIService()
+        with (
+            patch.object(service, "_preprocess_image", return_value="image-data"),
+            patch.object(service, "_call_with_fallback", call),
+        ):
+            return await service.detect_rotation("/fake/extra.jpg")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("reply", "expected"),
+        [
+            ('{"rotation": 0}', 0),
+            ('{"rotation": 90}', 90),
+            ('```json\n{"rotation": 180}\n```', 180),
+            ('{"rotation": "270"}', 270),
+            ("270", 270),
+        ],
+    )
+    async def test_parses_the_turn(self, reply, expected):
+        call = AsyncMock(return_value=(reply, None, None))
+        assert await self._detect(call) == expected
+        messages, _ = call.call_args.args
+        assert messages[0]["content"] == ORIENTATION_PROMPT
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "reply", ['{"rotation": 45}', '{"rotation": true}', '{"type": "shirt"}', "sideways", ""]
+    )
+    async def test_bad_or_missing_answer_is_zero(self, reply):
+        assert await self._detect(AsyncMock(return_value=(reply, None, None))) == 0
+
+    @pytest.mark.asyncio
+    async def test_provider_error_is_zero(self):
+        error = AIUnusableResponseError("no endpoint answered")
+        assert await self._detect(AsyncMock(return_value=(None, error, None))) == 0
+        assert await self._detect(AsyncMock(side_effect=httpx.ConnectError("down"))) == 0
 
 
 class TestClothingTags:
