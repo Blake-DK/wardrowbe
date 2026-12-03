@@ -85,6 +85,8 @@ export function useWearToday(templateId: string) {
 export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
+  // An empty string clears the notes.
+  notes?: string;
 }
 
 export function usePatchOutfit() {
@@ -93,7 +95,9 @@ export function usePatchOutfit() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: PatchOutfitPayload }) =>
       api.patch<Outfit>(`/outfits/${id}`, payload),
-    onSuccess: (_, { id }) => {
+    onSuccess: (updated, { id }) => {
+      // Show the saved outfit at once rather than the old one until the refetch lands.
+      qc.setQueryData(queryKeys.outfit(id), updated);
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
     },

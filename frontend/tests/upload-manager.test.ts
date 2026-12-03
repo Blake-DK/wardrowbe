@@ -209,6 +209,55 @@ describe('startDrain', () => {
     expect(fetch).toHaveBeenCalledTimes(3)
   })
 
+  it('sends an in-memory copy of each photo, made before its record is rewritten (#361)', async () => {
+    await enqueueFiles([makeSizedFile('a.jpg', 3), makeSizedFile('b.jpg', 5)], false)
+    // Safari sends a Blob read back from IndexedDB as an empty body, and
+    // Firefox cannot read one once its record is written again, so the
+    // manager must read each stored Blob before markUploading() puts the
+    // record back, and append a new Blob rather than the stored one.
+    const events: string[] = []
+    const readBlobs: Blob[] = []
+    const realArrayBuffer = Blob.prototype.arrayBuffer
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementation(function (this: Blob) {
+      events.push('read')
+      readBlobs.push(this)
+      return realArrayBuffer.call(this)
+    })
+    const realPut = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['put']>
+    ) {
+      events.push('put')
+      return realPut.apply(this, args)
+    })
+    const appendSpy = vi.spyOn(FormData.prototype, 'append')
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse({
+        total: 2,
+        successful: 2,
+        failed: 0,
+        results: [
+          { filename: 'a.jpg', success: true },
+          { filename: 'b.jpg', success: true },
+        ],
+      })
+    )
+
+    await manager.startDrain()
+
+    expect(events.slice(0, 2)).toEqual(['read', 'read'])
+    expect(events).toContain('put')
+    const sent = appendSpy.mock.calls.filter(([name]) => name === 'images').map(([, value]) => value as Blob)
+    expect(sent).toHaveLength(2)
+    for (const blob of sent) {
+      expect(readBlobs).not.toContain(blob)
+      expect(blob.type).toBe('image/jpeg')
+    }
+    expect(sent.map((blob) => blob.size).sort()).toEqual([3, 5])
+    expect(await getPendingUploads()).toHaveLength(0)
+  })
+
   it('is idempotent - a concurrent call while draining does not start a second loop', async () => {
     // isDraining is set synchronously before startDrain's first await, so
     // the guard doesn't depend on fetch timing - no need to hand-pause the

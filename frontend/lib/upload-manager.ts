@@ -232,12 +232,21 @@ async function drainOnce(): Promise<boolean> {
     chunkBytes += record.size;
   }
 
-  for (const record of chunk) {
-    await markUploading(record.id);
-  }
-  await emit();
-
   try {
+    // Send an in-memory copy of each photo, not the Blob read back from
+    // IndexedDB: Safari sends such a Blob as an empty body, and Firefox can no
+    // longer read it once markUploading() rewrites its record (#361). A read
+    // that fails lands in the catch below, like a failed upload.
+    for (const record of chunk) {
+      record.file = new Blob([await record.file.arrayBuffer()], {
+        type: record.file.type || 'application/octet-stream',
+      });
+    }
+    for (const record of chunk) {
+      await markUploading(record.id);
+    }
+    await emit();
+
     const response = await uploadChunkWithinServerLimit(chunk);
     await Promise.all(
       response.results.map(async (result, idx) => {

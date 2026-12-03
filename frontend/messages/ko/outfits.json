@@ -68,7 +68,14 @@
     "undated": "날짜 없음",
     "wearToday": "오늘 입기",
     "wearTodayError": "오늘 입기 기록 실패",
-    "wornCount": "{count, plural, other {#회 착용}}"
+    "wornCount": "{count, plural, other {#회 착용}}",
+    "wornOn": "착용 날짜",
+    "logWorn": "착용 기록",
+    "wornLogged": "착용을 기록했어요",
+    "notes": "메모",
+    "notesPlaceholder": "착용 방법 (예: 하프 윈저 매듭, 소매 한 번 걷기)",
+    "notesSaved": "메모를 저장했어요",
+    "notesSaveError": "메모를 저장하지 못했어요"
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",

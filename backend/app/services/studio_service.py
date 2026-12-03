@@ -356,6 +356,7 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        notes: str | None = None,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -371,6 +372,10 @@ class StudioService:
 
         if name is not None:
             outfit.name = name
+
+        # Notes stay editable on a worn outfit: they describe it, they don't change it.
+        if notes is not None:
+            outfit.notes = notes if notes.strip() else None
 
         if items is not None:
             if outfit.feedback is not None and outfit.feedback.worn_at is not None:
