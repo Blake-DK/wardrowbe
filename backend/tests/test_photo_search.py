@@ -494,6 +494,10 @@ def _verdict(view, confidence=0.9, same_item=True):
     return {"same_item": same_item, "confidence": confidence, "reason": "r", "view": view}
 
 
+def _gallery(view, confidence=0.9, same_product=True):
+    return {"same_product": same_product, "confidence": confidence, "reason": "r", "view": view}
+
+
 class TestViews:
     @pytest.mark.parametrize(
         ("raw", "view"),
@@ -603,7 +607,7 @@ class TestFindClearerPhoto:
         found, create, _ = await self._run(
             monkeypatch,
             tmp_path,
-            [_verdict("back", 0.9), _verdict("front", 0.85), _verdict("worn", 0.95)],
+            [_verdict("back", 0.9), _gallery("front", 0.85), _verdict("worn", 0.95)],
         )
 
         assert [(p.view, p.confidence) for p in found] == [
@@ -658,7 +662,7 @@ class TestFindClearerPhoto:
         found, create, _ = await self._run(
             monkeypatch,
             tmp_path,
-            [_verdict("front", 0.85), _verdict("front", 0.95), _verdict("back", 0.9)],
+            [_verdict("front", 0.85), _gallery("front", 0.95), _verdict("back", 0.9)],
             downloads=[(_photo(7), ".jpg"), (_photo(7), ".jpg"), (_photo(8), ".jpg")],
         )
 
@@ -671,7 +675,7 @@ class TestFindClearerPhoto:
         monkeypatch.setattr(photo_search, "MAX_VERIFICATIONS", 2)
         monkeypatch.setattr(photo_search, "MAX_FOUND_PHOTOS", 1)
         found, create, fetch = await self._run(
-            monkeypatch, tmp_path, [_verdict("back", 0.9), _verdict("front", 0.85)]
+            monkeypatch, tmp_path, [_verdict("back", 0.9), _gallery("front", 0.85)]
         )
 
         assert create.await_count == 3
@@ -689,7 +693,7 @@ class TestFindClearerPhoto:
         found, _, fetch = await self._run(
             monkeypatch,
             tmp_path,
-            [_verdict("front"), _verdict("back")],
+            [_verdict("front"), _gallery("back")],
             candidates=[{**CANDIDATE, "image_urls": []}],
             pages=[(page_html, "https://shop.example.com/acme-logo-tee")],
         )
@@ -724,6 +728,83 @@ class TestFindClearerPhoto:
             *CANDIDATE["image_urls"],
             "https://cdn.example.com/page-only.jpg",
         ]
+
+    @pytest.mark.asyncio
+    async def test_a_back_is_accepted_once_the_front_of_its_product_is_confirmed(
+        self, monkeypatch, tmp_path
+    ):
+        found, create, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [_verdict("front", 0.9), _gallery("back", 0.8)],
+            candidates=[CANDIDATE],
+        )
+
+        assert [(p.view, p.confidence) for p in found] == [("front", 0.9), ("back", 0.8)]
+        strict, gallery = (call.kwargs for call in create.await_args_list[1:])
+        assert "very same item" in strict["system"]
+        assert "crumpled" in strict["system"] and "crumpled" in gallery["system"]
+        assert "print on the back can legitimately differ" in gallery["system"]
+        schema = gallery["output_config"]["format"]["schema"]
+        assert schema["required"] == ["same_product", "confidence", "reason", "view"]
+        content = gallery["messages"][0]["content"]
+        assert [block["type"] for block in content].count("image") == 3
+        # Photo B is the confirmed front, not the owner's photo again.
+        assert content[1]["source"]["data"] != content[3]["source"]["data"]
+        assert content[3]["source"]["data"] == strict["messages"][0]["content"][3]["source"]["data"]
+
+    @pytest.mark.asyncio
+    async def test_an_unsure_other_side_is_checked_again_after_the_front_is_confirmed(
+        self, monkeypatch, tmp_path
+    ):
+        back_first = {**CANDIDATE, "image_urls": CANDIDATE["image_urls"][::-1]}
+        found, create, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [_verdict("back", 0.6), _verdict("front", 0.9), _gallery("back", 0.85)],
+            candidates=[back_first],
+        )
+
+        assert [(p.view, p.confidence) for p in found] == [("front", 0.9), ("back", 0.85)]
+        assert create.await_count == 4
+        assert len(list(tmp_path.rglob("*.jpg"))) == 9
+
+    @pytest.mark.asyncio
+    async def test_another_side_needs_a_confirmed_photo_of_its_own_product(
+        self, monkeypatch, tmp_path
+    ):
+        back_only = {**CANDIDATE, "image_urls": ["https://cdn.example.com/back.jpg"]}
+        other_front = {
+            **CANDIDATE,
+            "product_page_url": "https://other.example.com/p",
+            "image_urls": ["https://cdn.example.com/other-front.jpg"],
+            "confidence": 0.8,
+        }
+        found, create, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [_verdict("back", 0.6), _verdict("front", 0.9)],
+            candidates=[back_only, other_front],
+        )
+
+        assert create.await_count == 3
+        assert [(p.view, p.source_url) for p in found] == [("front", "https://other.example.com/p")]
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "gallery",
+        [_gallery("back", 0.95, same_product=False), _gallery("back", 0.7)],
+    )
+    async def test_a_gallery_photo_in_another_colourway_or_too_unsure_is_rejected(
+        self, monkeypatch, tmp_path, gallery
+    ):
+        found, _, _ = await self._run(
+            monkeypatch, tmp_path, [_verdict("front", 0.9), gallery], candidates=[CANDIDATE]
+        )
+
+        assert [p.view for p in found] == ["front"]
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
 
     @pytest.mark.asyncio
     async def test_refused_downloads_are_skipped(self, monkeypatch, tmp_path):
