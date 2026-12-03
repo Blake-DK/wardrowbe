@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "이미지 읽기",
       "itemsRead": "항목 읽기",
+      "itemsWear": "착용 및 세탁 기록",
       "itemsWrite": "항목 업데이트",
       "mcp": "MCP 서버 사용 (옷장 전체 접근)"
     },

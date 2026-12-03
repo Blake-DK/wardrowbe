@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "讀取圖片",
       "itemsRead": "讀取項目",
+      "itemsWear": "記錄穿著和洗滌",
       "itemsWrite": "更新項目",
       "mcp": "使用 MCP 伺服器（完整衣櫥存取權限）"
     },

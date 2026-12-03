@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "读取图片",
       "itemsRead": "读取物品",
+      "itemsWear": "记录穿着和洗涤",
       "itemsWrite": "更新物品",
       "mcp": "使用 MCP 服务器（完整衣橱访问权限）"
     },

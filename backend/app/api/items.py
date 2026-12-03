@@ -1443,6 +1443,7 @@ async def restore_item(
 async def log_item_wear(
     item_id: UUID,
     request: LogWearRequest,
+    http_request: Request,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ItemResponse:
@@ -1467,7 +1468,9 @@ async def log_item_wear(
 
     # Refresh to get updated wear_count
     await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    # refresh() unloads additional_images; load it here, as a lazy load can't run in async.
+    await db.refresh(item, ["additional_images"])
+    return _item_response(item, http_request)
 
 
 @router.get("/{item_id}/history")
@@ -1549,6 +1552,7 @@ async def get_item_wear_stats(
 async def log_item_wash(
     item_id: UUID,
     request: LogWashRequest,
+    http_request: Request,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ItemResponse:
@@ -1579,7 +1583,9 @@ async def log_item_wash(
     )
 
     await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    # refresh() unloads additional_images; load it here, as a lazy load can't run in async.
+    await db.refresh(item, ["additional_images"])
+    return _item_response(item, http_request)
 
 
 @router.get("/{item_id}/wash-history", response_model=list[WashHistoryResponse])

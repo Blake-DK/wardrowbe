@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "Read images",
       "itemsRead": "Read items",
+      "itemsWear": "Log wears and washes",
       "itemsWrite": "Update items",
       "mcp": "Use the MCP server (full wardrobe access)"
     },

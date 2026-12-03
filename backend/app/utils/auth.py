@@ -58,15 +58,18 @@ def _required_api_key_scope(request: Request) -> str | None:
         if path.startswith("/api/v1/images/"):
             return "images:read"
         return None
-    if request.method == "PATCH" and path.startswith("/api/v1/items/"):
-        parts = path.removeprefix("/api/v1/items/").split("/")
-        if len(parts) != 1:
-            return None
-        try:
-            UUID(parts[0])
-        except ValueError:
-            return None
+    if not path.startswith("/api/v1/items/"):
+        return None
+    parts = path.removeprefix("/api/v1/items/").split("/")
+    try:
+        UUID(parts[0])
+    except ValueError:
+        return None
+    if request.method == "PATCH" and len(parts) == 1:
         return "items:write"
+    # Logging a wear or a wash, e.g. from a home-automation button.
+    if request.method == "POST" and len(parts) == 2 and parts[1] in ("wear", "wash"):
+        return "items:wear"
     return None
 
 

@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "画像を読み取る",
       "itemsRead": "アイテムを読み取る",
+      "itemsWear": "着用と洗濯を記録",
       "itemsWrite": "アイテムを更新する",
       "mcp": "MCPサーバーを使用（ワードローブ全体へのアクセス）"
     },

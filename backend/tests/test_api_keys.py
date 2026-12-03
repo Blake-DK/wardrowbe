@@ -94,6 +94,33 @@ class TestApiKeyAuthorization:
         assert denied.status_code == 401
 
     @pytest.mark.asyncio
+    async def test_items_wear_scope_allows_only_wear_and_wash(
+        self, client: AsyncClient, auth_headers: dict[str, str]
+    ):
+        wear_key = await _create_key(client, auth_headers, ["items:wear"])
+        wear_headers = {"Authorization": f"Bearer {wear_key['token']}"}
+        item_id = uuid4()
+
+        for action in ("wear", "wash"):
+            allowed = await client.post(
+                f"/api/v1/items/{item_id}/{action}", json={}, headers=wear_headers
+            )
+            assert allowed.status_code == 404, action
+
+        for method, path in (
+            ("GET", f"/api/v1/items/{item_id}"),
+            ("PATCH", f"/api/v1/items/{item_id}"),
+            ("POST", f"/api/v1/items/{item_id}/archive"),
+        ):
+            denied = await client.request(method, path, json={}, headers=wear_headers)
+            assert denied.status_code == 401, (method, path)
+
+        read_key = await _create_key(client, auth_headers, ["items:read", "items:write"])
+        read_headers = {"Authorization": f"Bearer {read_key['token']}"}
+        denied = await client.post(f"/api/v1/items/{item_id}/wear", json={}, headers=read_headers)
+        assert denied.status_code == 401
+
+    @pytest.mark.asyncio
     async def test_images_scope_authenticates_image_reads_only(
         self, client: AsyncClient, auth_headers: dict[str, str], test_user
     ):
@@ -356,3 +383,33 @@ async def test_successful_use_never_moves_last_used_at_backwards(
 
     await db_session.refresh(stored)
     assert stored.last_used_at == newer_timestamp
+
+
+@pytest.mark.asyncio
+async def test_wear_key_logs_wear_and_wash_without_image_urls(
+    client: AsyncClient, auth_headers: dict[str, str], test_user, db_session: AsyncSession
+):
+    item = ClothingItem(
+        user_id=test_user.id,
+        image_path=f"{test_user.id}/original.jpg",
+        thumbnail_path=f"{test_user.id}/thumb.jpg",
+        medium_path=f"{test_user.id}/medium.jpg",
+        type="shirt",
+        status=ItemStatus.ready,
+    )
+    db_session.add(item)
+    await db_session.commit()
+    await db_session.refresh(item)
+
+    key = await _create_key(client, auth_headers, ["items:wear"])
+    headers = {"Authorization": f"Bearer {key['token']}"}
+
+    worn = await client.post(f"/api/v1/items/{item.id}/wear", json={}, headers=headers)
+    assert worn.status_code == 200, worn.text
+    assert worn.json()["wear_count"] == 1
+    assert worn.json()["image_url"] is None
+
+    washed = await client.post(f"/api/v1/items/{item.id}/wash", json={}, headers=headers)
+    assert washed.status_code == 200, washed.text
+    assert washed.json()["wears_since_wash"] == 0
+    assert washed.json()["thumbnail_url"] is None

@@ -75,6 +75,7 @@
     "scopes": {
       "imagesRead": "Lire les images",
       "itemsRead": "Lire les articles",
+      "itemsWear": "Enregistrer les ports et les lavages",
       "itemsWrite": "Modifier les articles",
       "mcp": "Utiliser le serveur MCP (accès complet à la garde-robe)"
     },

@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type ApiKeyScope = 'items:read' | 'items:write' | 'images:read' | 'mcp';
+type ApiKeyScope = 'items:read' | 'items:write' | 'items:wear' | 'images:read' | 'mcp';
 
 interface ApiKeyRecord {
   id: string;
@@ -34,6 +34,7 @@ interface ApiKeyCreated extends ApiKeyRecord {
 const SCOPE_OPTIONS: Array<{ value: ApiKeyScope; messageKey: string }> = [
   { value: 'items:read', messageKey: 'itemsRead' },
   { value: 'items:write', messageKey: 'itemsWrite' },
+  { value: 'items:wear', messageKey: 'itemsWear' },
   { value: 'images:read', messageKey: 'imagesRead' },
   { value: 'mcp', messageKey: 'mcp' },
 ];
