@@ -68,7 +68,10 @@
     "undated": "Non daté",
     "wearToday": "Porter aujourd'hui",
     "wearTodayError": "Échec du marquage comme portée aujourd’hui",
-    "wornCount": "Portée {count, plural, one {# fois} other {# fois}}"
+    "wornCount": "Portée {count, plural, one {# fois} other {# fois}}",
+    "wornOn": "Date du port",
+    "logWorn": "Noter comme portée",
+    "wornLogged": "Notée comme portée"
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

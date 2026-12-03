@@ -240,7 +240,8 @@
       "logWear": "Tragen erfassen",
       "wearLogged": "Tragen erfasst",
       "wearLogError": "Tragen konnte nicht erfasst werden",
-      "washed": "Stück als gewaschen markiert"
+      "washed": "Stück als gewaschen markiert",
+      "wornOn": "Tragedatum"
     },
     "brand": "Marke",
     "name": "Name",

@@ -100,6 +100,7 @@ import {
   type TagDraft,
 } from '@/lib/tag-edits';
 import { useAiUiEnabled, useFeatures } from '@/lib/hooks/use-features';
+import { useUserToday } from '@/lib/hooks/use-user';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
 
@@ -190,6 +191,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showSplit, setShowSplit] = useState(false);
   const [showWearHistory, setShowWearHistory] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  // null means today; a past date logs a wear that was not logged on the day (#289).
+  const [wornOn, setWornOn] = useState<string | null>(null);
 
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
@@ -202,6 +205,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const { data: features } = useFeatures();
   const aiUiEnabled = useAiUiEnabled();
   const logWear = useLogWear();
+  const getUserToday = useUserToday();
   const logWash = useLogWash();
   const { data: washHistory } = useWashHistory(item?.id || '');
   const { data: wearStats } = useItemWearStats(item?.id || '');
@@ -242,10 +246,13 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       setEditBase(item);
       setIsEditing(false);
       setActiveImageIndex(0);
+      setWornOn(null);
     }
   }, [item?.id]);
 
   if (!item) return null;
+
+  const today = getUserToday();
 
   const handleSave = async () => {
     const base = editBase ?? item;
@@ -288,7 +295,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
   const handleLogWear = async () => {
     try {
-      await logWear.mutateAsync({ id: item.id });
+      await logWear.mutateAsync({ id: item.id, worn_at: wornOn ?? undefined });
       toast.success(t('actions.wearLogged'));
     } catch (error) {
       console.error('Failed to log wear:', error);
@@ -985,12 +992,20 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         {t('view.washStatus')}
                       </div>
                       <div className="flex flex-wrap justify-end gap-2">
+                        <Input
+                          type="date"
+                          aria-label={t('actions.wornOn')}
+                          className="h-7 w-auto px-2 py-0 text-xs"
+                          value={wornOn ?? today}
+                          max={today}
+                          onChange={(e) => setWornOn(e.target.value && e.target.value !== today ? e.target.value : null)}
+                        />
                         <Button
                           variant="outline"
                           size="sm"
                           className="h-7 text-xs"
                           onClick={handleLogWear}
-                          disabled={logWear.isPending}
+                          disabled={logWear.isPending || (wornOn !== null && wornOn > today)}
                         >
                           {logWear.isPending ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />

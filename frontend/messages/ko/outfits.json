@@ -68,7 +68,10 @@
     "undated": "날짜 없음",
     "wearToday": "오늘 입기",
     "wearTodayError": "오늘 입기 기록 실패",
-    "wornCount": "{count, plural, other {#회 착용}}"
+    "wornCount": "{count, plural, other {#회 착용}}",
+    "wornOn": "착용 날짜",
+    "logWorn": "착용 기록",
+    "wornLogged": "착용을 기록했어요"
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",

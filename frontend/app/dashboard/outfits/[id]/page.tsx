@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
@@ -50,6 +51,8 @@ export default function OutfitDetailPage() {
   const getUserToday = useUserToday();
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  // null means today; a past date logs a wear that was not logged on the day (#289).
+  const [wornOn, setWornOn] = useState<string | null>(null);
 
   const isTemplate =
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
@@ -70,10 +73,12 @@ export default function OutfitDetailPage() {
     );
   }
 
+  const today = getUserToday();
+
   const handleWearToday = async () => {
     try {
-      const result = await wearTodayMutation.mutateAsync({ scheduled_for: getUserToday() });
-      toast.success(t('detail.addedToToday'));
+      const result = await wearTodayMutation.mutateAsync({ scheduled_for: wornOn ?? today });
+      toast.success(wornOn ? t('detail.wornLogged') : t('detail.addedToToday'));
       router.push(`/dashboard/outfits/${result.id}`);
     } catch (error) {
       toast.error(describeError(error, t('detail.wearTodayError')));
@@ -192,14 +197,29 @@ export default function OutfitDetailPage() {
 
       <div className="flex flex-wrap gap-2">
         {isTemplate && (
-          <Button onClick={handleWearToday} disabled={wearTodayMutation.isPending}>
-            {wearTodayMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <CalendarPlus className="h-4 w-4 mr-2" />
-            )}
-            {t('detail.wearToday')}
-          </Button>
+          <div className="flex gap-2">
+            <Input
+              type="date"
+              aria-label={t('detail.wornOn')}
+              className="w-auto"
+              value={wornOn ?? today}
+              max={today}
+              onChange={(e) =>
+                setWornOn(e.target.value && e.target.value !== today ? e.target.value : null)
+              }
+            />
+            <Button
+              onClick={handleWearToday}
+              disabled={wearTodayMutation.isPending || (wornOn !== null && wornOn > today)}
+            >
+              {wearTodayMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <CalendarPlus className="h-4 w-4 mr-2" />
+              )}
+              {wornOn ? t('detail.logWorn') : t('detail.wearToday')}
+            </Button>
+          </div>
         )}
         {!isTemplate && (
           <Button variant="outline" onClick={() => setCloneDialogOpen(true)}>

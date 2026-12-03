@@ -68,7 +68,10 @@
     "undated": "Undated",
     "wearToday": "Wear today",
     "wearTodayError": "Failed to wear today",
-    "wornCount": "Worn {count, plural, one {# time} other {# times}}"
+    "wornCount": "Worn {count, plural, one {# time} other {# times}}",
+    "wornOn": "Date worn",
+    "logWorn": "Log as worn",
+    "wornLogged": "Logged as worn"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",
