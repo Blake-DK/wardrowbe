@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "이미지 읽기",
       "itemsRead": "항목 읽기",
-      "itemsWrite": "항목 업데이트"
+      "itemsWrite": "항목 업데이트",
+      "mcp": "MCP 서버 사용 (옷장 전체 접근)"
     },
     "scopesLabel": "권한",
     "title": "API 키",

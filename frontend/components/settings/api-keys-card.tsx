@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type ApiKeyScope = 'items:read' | 'items:write' | 'images:read';
+type ApiKeyScope = 'items:read' | 'items:write' | 'images:read' | 'mcp';
 
 interface ApiKeyRecord {
   id: string;
@@ -33,6 +33,7 @@ const SCOPE_OPTIONS: Array<{ value: ApiKeyScope; label: string }> = [
   { value: 'items:read', label: 'itemsRead' },
   { value: 'items:write', label: 'itemsWrite' },
   { value: 'images:read', label: 'imagesRead' },
+  { value: 'mcp', label: 'mcp' },
 ];
 
 export function ApiKeysCard() {

@@ -6,7 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-ApiKeyScope = Literal["items:read", "items:write", "images:read"]
+# "mcp" authenticates the built-in MCP server, whose tools act on the whole wardrobe.
+ApiKeyScope = Literal["items:read", "items:write", "images:read", "mcp"]
 
 
 class ApiKeyCreateRequest(BaseModel):

@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "Lire les images",
       "itemsRead": "Lire les articles",
-      "itemsWrite": "Modifier les articles"
+      "itemsWrite": "Modifier les articles",
+      "mcp": "Utiliser le serveur MCP (accès complet à la garde-robe)"
     },
     "scopesLabel": "Autorisations",
     "title": "Clés API",

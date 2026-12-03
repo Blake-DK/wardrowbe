@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "Read images",
       "itemsRead": "Read items",
-      "itemsWrite": "Update items"
+      "itemsWrite": "Update items",
+      "mcp": "Use the MCP server (full wardrobe access)"
     },
     "scopesLabel": "Permissions",
     "title": "API Keys",

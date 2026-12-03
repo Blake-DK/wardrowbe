@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "画像を読み取る",
       "itemsRead": "アイテムを読み取る",
-      "itemsWrite": "アイテムを更新する"
+      "itemsWrite": "アイテムを更新する",
+      "mcp": "MCPサーバーを使用（ワードローブ全体へのアクセス）"
     },
     "scopesLabel": "権限",
     "title": "APIキー",

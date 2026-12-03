@@ -220,6 +220,7 @@ async def mcp_asgi_client(session_maker, monkeypatch) -> AsyncGenerator[AsyncCli
     from app.mcp.server import build_mcp_asgi, build_mcp_server
 
     monkeypatch.setattr(runtime, "async_session_maker", session_maker)
+    monkeypatch.setattr("app.mcp.auth.async_session_maker", session_maker)
     monkeypatch.setattr("app.mcp.auth.get_settings", lambda: Settings(mcp_enabled=True))
 
     server = build_mcp_server()

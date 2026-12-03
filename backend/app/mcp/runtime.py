@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session_maker
-from app.mcp.auth import current_token
+from app.mcp.auth import current_api_key_user, current_token
 from app.models.user import User
 from app.services.user_service import UserService
 
@@ -44,10 +44,14 @@ def _detail_message(exc: HTTPException) -> str:
 @asynccontextmanager
 async def tool_context():
     token = current_token.get()
-    if token is None:
+    api_key_user_id = current_api_key_user.get()
+    if token is None and api_key_user_id is None:
         raise ToolError("Not authenticated")
     async with async_session_maker() as session:
-        user = await UserService(session).get_by_token(token)
+        if token is not None:
+            user = await UserService(session).get_by_token(token)
+        else:
+            user = await session.get(User, api_key_user_id)
         if user is None or not user.is_active:
             raise ToolError("Unknown or inactive user")
         try:

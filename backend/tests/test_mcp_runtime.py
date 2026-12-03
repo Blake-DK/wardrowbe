@@ -7,7 +7,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy import select
 
 from app.mcp import runtime
-from app.mcp.auth import current_token
+from app.mcp.auth import current_api_key_user, current_token
 from app.models.user import User
 from app.schemas.auth import IDENTITY_TOKEN, TokenPayload
 
@@ -69,3 +69,28 @@ async def test_http_exception_becomes_tool_error_and_rolls_back(
     async with session_maker() as check:
         row = await check.execute(select(User).where(User.id == test_user.id))
         assert row.scalar_one().display_name == "Test User"
+
+
+@pytest.mark.asyncio
+async def test_resolves_api_key_user(test_user):
+    reset = current_api_key_user.set(test_user.id)
+    try:
+        async with runtime.tool_context() as ctx:
+            assert ctx.user.id == test_user.id
+    finally:
+        current_api_key_user.reset(reset)
+
+
+@pytest.mark.asyncio
+async def test_api_key_user_must_be_active(session_maker, test_user):
+    async with session_maker() as session:
+        user = await session.get(User, test_user.id)
+        user.is_active = False
+        await session.commit()
+    reset = current_api_key_user.set(test_user.id)
+    try:
+        with pytest.raises(ToolError, match="Unknown or inactive user"):
+            async with runtime.tool_context():
+                pass
+    finally:
+        current_api_key_user.reset(reset)

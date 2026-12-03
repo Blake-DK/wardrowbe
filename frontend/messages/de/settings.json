@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "Bilder lesen",
       "itemsRead": "Artikel lesen",
-      "itemsWrite": "Artikel aktualisieren"
+      "itemsWrite": "Artikel aktualisieren",
+      "mcp": "MCP-Server nutzen (voller Zugriff auf die Garderobe)"
     },
     "scopesLabel": "Berechtigungen",
     "title": "API-Schlüssel",

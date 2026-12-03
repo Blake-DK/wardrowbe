@@ -75,7 +75,8 @@
     "scopes": {
       "imagesRead": "Leggi immagini",
       "itemsRead": "Leggi elementi",
-      "itemsWrite": "Aggiorna elementi"
+      "itemsWrite": "Aggiorna elementi",
+      "mcp": "Usare il server MCP (accesso completo al guardaroba)"
     },
     "scopesLabel": "Autorizzazioni",
     "title": "Chiavi API",
