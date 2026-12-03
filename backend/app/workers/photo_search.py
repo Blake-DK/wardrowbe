@@ -26,6 +26,7 @@ from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
     FoundPhoto,
+    PhotoSearchError,
     find_clearer_photo,
     item_context,
     stored_files,
@@ -154,13 +155,35 @@ async def _record(
         await db.close()
 
 
+MAX_LOGGED_MESSAGE = 300
+
+
+def describe_failure(exc: BaseException) -> str:
+    """A log line for an interrupted search: the API status, error type and message, never the
+    request (which holds the photo) or the key."""
+    if isinstance(exc, anthropic.APIStatusError):
+        body = exc.body if isinstance(exc.body, dict) else {}
+        error = body.get("error") if isinstance(body.get("error"), dict) else {}
+        kind = error.get("type") or type(exc).__name__
+        message = error.get("message") or exc.message or ""
+        return f"HTTP {exc.status_code} {kind}: {str(message)[:MAX_LOGGED_MESSAGE]}"
+    if isinstance(exc, anthropic.APITimeoutError):
+        return "the API request timed out"
+    if isinstance(exc, anthropic.APIConnectionError):
+        return "could not reach the API"
+    if isinstance(exc, TimeoutError):
+        return f"the search took longer than {PHOTO_SEARCH_BUDGET_SECONDS}s"
+    return f"{type(exc).__name__}: {str(exc)[:MAX_LOGGED_MESSAGE]}"
+
+
 async def search_item_photo(
     ctx: dict, item_id: str, for_image_path: str, quality_issues: list[str] | None = None
 ) -> dict[str, Any]:
     """Look online for photos of the item and store them as one pending suggestion.
 
-    Records "failed" when nothing confidently matching was found, so the photo is not searched
-    again. Never raises.
+    Records "failed" when a finished search found nothing confidently matching (or was
+    refused), so the photo is not searched again. When the API, the network or the time budget
+    fails instead, nothing is recorded and the photo can be searched again. Never raises.
     """
     if not get_settings().photo_search_active:
         return {"status": "skipped", "item_id": item_id}
@@ -190,14 +213,15 @@ async def search_item_photo(
                 ),
                 timeout=PHOTO_SEARCH_BUDGET_SECONDS,
             )
-        except anthropic.RateLimitError:
-            logger.warning(f"Photo search for item {item_id} was rate limited")
-        except anthropic.APIStatusError as e:
-            logger.warning(f"Photo search for item {item_id} failed: HTTP {e.status_code}")
-        except anthropic.APIConnectionError:
-            logger.warning(f"Photo search for item {item_id} could not reach the API")
-        except Exception as e:
+        except PhotoSearchError as e:
+            # A finished search with no usable answer (a refusal, an unusable reply): recorded,
+            # so the photo is not searched again.
             logger.info(f"Photo search for item {item_id} found nothing usable: {e}")
+        except Exception as e:
+            # The API or the network failed, or the time ran out: nothing is recorded, so the
+            # photo can be searched again later. find_clearer_photo deleted what it stored.
+            logger.warning(f"Photo search for item {item_id} did not finish: {describe_failure(e)}")
+            return {"status": "not_finished", "item_id": item_id}
         if not found:
             logger.info(f"No confidently matching photo found online for item {item_id}")
         else:

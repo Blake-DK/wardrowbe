@@ -1,7 +1,7 @@
 import logging
 from datetime import UTC, datetime, timedelta
 
-from arq import cron
+from arq import cron, func
 from arq.jobs import Job, JobStatus
 from sqlalchemy import and_, or_, select, update
 
@@ -132,7 +132,10 @@ class WorkerSettings:
     functions = [
         tag_item_image,
         orient_item_image,
-        search_item_photo,
+        # Its job id dedupes a search already queued or running; keeping no result means a
+        # finished job never blocks a later search of the same photo (an interrupted search
+        # records nothing, so the photo can be searched again).
+        func(search_item_photo, keep_result=0, keep_result_forever=False),
         retry_failed_notifications,
         check_scheduled_notifications,
         process_scheduled_notification,

@@ -348,7 +348,8 @@
         "back": "뒷면",
         "side": "옆면",
         "detail": "디테일",
-        "worn": "착용"
+        "worn_front": "착용 앞면",
+        "worn_back": "착용 뒷면"
       }
     }
   },

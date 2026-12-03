@@ -348,7 +348,8 @@
         "back": "Dos",
         "side": "Côté",
         "detail": "Détail",
-        "worn": "Porté"
+        "worn_front": "Porté, devant",
+        "worn_back": "Porté, dos"
       }
     }
   },

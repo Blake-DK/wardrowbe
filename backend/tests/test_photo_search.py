@@ -3,13 +3,16 @@
 The Anthropic client is always a fake here; nothing reaches the network.
 """
 
+import asyncio
 import json
+import logging
 import random
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import anthropic
 import httpx
 import pytest
 from httpx import AsyncClient
@@ -74,6 +77,8 @@ def _client(*replies):
     create = AsyncMock(side_effect=list(replies))
     return SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create))), create
 
+
+API_REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
 
 CANDIDATE = {
     "product_name": "Acme Logo Tee",
@@ -504,7 +509,9 @@ class TestViews:
         [
             ("front", "front"),
             (" Back ", "back"),
-            ("WORN", "worn"),
+            ("WORN", "worn_front"),
+            (" Worn_Back", "worn_back"),
+            ("worn_front", "worn_front"),
             ("top", "detail"),
             (None, "detail"),
             (3, "detail"),
@@ -513,7 +520,7 @@ class TestViews:
     def test_parse_view(self, raw, view):
         assert parse_view(raw) == view
 
-    def test_front_first_then_back_then_worn_side_detail(self):
+    def test_front_leads_then_backs_then_the_rest_by_confidence(self):
         photos = [
             SimpleNamespace(view=v, confidence=c)
             for v, c in [
@@ -522,18 +529,39 @@ class TestViews:
                 ("front", 0.8),
                 ("side", 0.95),
                 ("front", 0.85),
-                ("worn", 0.81),
+                ("worn_back", 0.7),
+                ("worn_front", 0.81),
                 ("back", 0.95),
             ]
         ]
         assert [(p.view, p.confidence) for p in arrange(photos)] == [
             ("front", 0.85),
-            ("front", 0.8),
             ("back", 0.95),
             ("back", 0.9),
-            ("worn", 0.81),
-            ("side", 0.95),
+            ("worn_back", 0.7),
             ("detail", 0.99),
+            ("side", 0.95),
+            ("worn_front", 0.81),
+            ("front", 0.8),
+        ]
+
+    def test_without_a_front_the_best_worn_front_leads(self):
+        photos = [
+            SimpleNamespace(view=v, confidence=c)
+            for v, c in [
+                ("back", 0.99),
+                ("worn_front", 0.8),
+                ("worn", 0.9),
+                ("detail", 0.95),
+                ("worn_back", 0.97),
+            ]
+        ]
+        assert [(p.view, p.confidence) for p in arrange(photos)] == [
+            ("worn", 0.9),
+            ("back", 0.99),
+            ("worn_back", 0.97),
+            ("detail", 0.95),
+            ("worn_front", 0.8),
         ]
 
     def test_without_a_front_the_best_photo_leads(self):
@@ -566,7 +594,16 @@ class TestViews:
 
         assert (verdict.same_item, verdict.confidence, verdict.view) == (True, 0.93, "back")
         schema = create.await_args.kwargs["output_config"]["format"]["schema"]
-        assert schema["properties"]["view"]["enum"] == ["front", "back", "side", "detail", "worn"]
+        assert schema["properties"]["view"]["enum"] == [
+            "front",
+            "back",
+            "side",
+            "detail",
+            "worn_front",
+            "worn_back",
+        ]
+        system = create.await_args.kwargs["system"]
+        assert "seen from the front" in system and "seen from behind" in system
         assert "view" in schema["required"]
 
 
@@ -613,7 +650,7 @@ class TestFindClearerPhoto:
         assert [(p.view, p.confidence) for p in found] == [
             ("front", 0.85),
             ("back", 0.9),
-            ("worn", 0.95),
+            ("worn_front", 0.95),
         ]
         assert [p.source_url for p in found] == [
             CANDIDATE["product_page_url"],
@@ -994,10 +1031,9 @@ class TestSearchJob:
         [
             AsyncMock(return_value=[]),
             AsyncMock(side_effect=PhotoSearchError("declined")),
-            AsyncMock(side_effect=RuntimeError("api down")),
         ],
     )
-    async def test_nothing_found_or_any_failure_is_recorded_as_failed(
+    async def test_nothing_found_or_a_refusal_is_recorded_as_failed(
         self, db_session, test_user, monkeypatch, finder
     ):
         item = await self._item(db_session, test_user)
@@ -1013,6 +1049,95 @@ class TestSearchJob:
         again = await self._search(db_session, monkeypatch, item, finder)
         assert again["status"] == "done"
         assert finder.await_count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("error", "logged"),
+        [
+            (
+                anthropic.BadRequestError(
+                    "usage limit",
+                    response=httpx.Response(400, request=API_REQUEST),
+                    body={
+                        "type": "error",
+                        "error": {
+                            "type": "invalid_request_error",
+                            "message": "You have reached your specified API usage limits.",
+                        },
+                    },
+                ),
+                "HTTP 400 invalid_request_error: You have reached your specified API usage limits.",
+            ),
+            (
+                anthropic.AuthenticationError(
+                    "bad key",
+                    response=httpx.Response(401, request=API_REQUEST),
+                    body={
+                        "error": {"type": "authentication_error", "message": "invalid x-api-key"}
+                    },
+                ),
+                "HTTP 401 authentication_error: invalid x-api-key",
+            ),
+            (
+                anthropic.RateLimitError(
+                    "slow down", response=httpx.Response(429, request=API_REQUEST), body=None
+                ),
+                "HTTP 429 RateLimitError: slow down",
+            ),
+            (
+                anthropic.InternalServerError(
+                    "overloaded", response=httpx.Response(529, request=API_REQUEST), body=None
+                ),
+                "HTTP 529",
+            ),
+            (anthropic.APIConnectionError(request=API_REQUEST), "could not reach the API"),
+            (anthropic.APITimeoutError(request=API_REQUEST), "timed out"),
+            (TimeoutError(), "took longer than"),
+            (RuntimeError("disk full"), "RuntimeError: disk full"),
+        ],
+    )
+    async def test_an_interrupted_search_records_nothing_and_can_run_again(
+        self, db_session, test_user, monkeypatch, caplog, error, logged
+    ):
+        item = await self._item(db_session, test_user)
+        finder = AsyncMock(side_effect=error)
+
+        with caplog.at_level(logging.WARNING, logger="app.workers.photo_search"):
+            result = await self._search(db_session, monkeypatch, item, finder)
+
+        assert result["status"] == "not_finished"
+        assert await self._suggestions(db_session, item) == []
+        assert logged in caplog.text
+        assert "test-key" not in caplog.text
+
+        finder.side_effect = None
+        finder.return_value = [_found(test_user, "front", "front", 0.9)]
+        again = await self._search(db_session, monkeypatch, item, finder)
+        assert again["status"] == PhotoSuggestionStatus.pending
+        assert finder.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_running_out_of_time_records_nothing(self, db_session, test_user, monkeypatch):
+        item = await self._item(db_session, test_user)
+
+        async def slow(*args, **kwargs):
+            await asyncio.sleep(5)
+            return []
+
+        monkeypatch.setattr(photo_search_job, "PHOTO_SEARCH_BUDGET_SECONDS", 0.05)
+        result = await self._search(db_session, monkeypatch, item, slow)
+
+        assert result["status"] == "not_finished"
+        assert await self._suggestions(db_session, item) == []
+
+    def test_a_finished_job_keeps_no_result_so_the_photo_can_be_queued_again(self):
+        from app.workers.worker import WorkerSettings
+
+        (job,) = [
+            f for f in WorkerSettings.functions if getattr(f, "name", None) == "search_item_photo"
+        ]
+        assert job.keep_result_s == 0
+        assert job.keep_result_forever is False
 
     @pytest.mark.asyncio
     async def test_a_replaced_photo_is_not_searched(self, db_session, test_user, monkeypatch):
@@ -1153,7 +1278,7 @@ class TestPhotoSuggestionApi:
         item, suggestion = await _pending_suggestion(
             db_session,
             test_user,
-            views=[("back", 0.9), ("front", 0.85), ("detail", 0.95), ("worn", 0.8)],
+            views=[("back", 0.9), ("front", 0.85), ("detail", 0.95), ("worn_front", 0.8)],
         )
 
         response = await client.post(
@@ -1169,8 +1294,8 @@ class TestPhotoSuggestionApi:
         assert [img["image_path"] for img in body["additional_images"]] == [
             f"{uid}/mine.jpg",
             f"{uid}/found-back-0.jpg",
-            f"{uid}/found-worn-3.jpg",
             f"{uid}/found-detail-2.jpg",
+            f"{uid}/found-worn_front-3.jpg",
         ]
 
         await db_session.refresh(suggestion)
@@ -1200,7 +1325,7 @@ class TestPhotoSuggestionApi:
             db_session,
             test_user,
             extras=MAX_ADDITIONAL_IMAGES - 2,
-            views=[("detail", 0.95), ("back", 0.9), ("front", 0.85), ("worn", 0.8)],
+            views=[("detail", 0.95), ("back", 0.9), ("front", 0.85), ("worn_front", 0.8)],
             files=True,
         )
 
@@ -1219,11 +1344,47 @@ class TestPhotoSuggestionApi:
         assert len(body["additional_images"]) == MAX_ADDITIONAL_IMAGES
         for used in ("found-front-2", "found-back-1"):
             assert _exists(f"{uid}/{used}.jpg")
-        for unused in ("found-worn-3", "found-detail-0"):
+        for unused in ("found-worn_front-3", "found-detail-0"):
             assert not _exists(f"{uid}/{unused}.jpg")
             assert not _exists(f"{uid}/{unused}_thumb.jpg")
         await db_session.refresh(suggestion, attribute_names=["images"])
         assert sorted(i.view for i in suggestion.images) == ["back", "front"]
+
+    @pytest.mark.asyncio
+    async def test_without_a_front_a_worn_front_leads_and_a_worn_back_follows_the_owners(
+        self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
+    ):
+        item, _ = await _pending_suggestion(
+            db_session,
+            test_user,
+            views=[("detail", 0.99), ("worn_back", 0.9), ("worn_front", 0.85)],
+        )
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
+        )
+
+        assert response.status_code == 200, response.text
+        uid = test_user.id
+        body = response.json()
+        assert body["image_path"] == f"{uid}/found-worn_front-2.jpg"
+        assert [img["image_path"] for img in body["additional_images"]] == [
+            f"{uid}/mine.jpg",
+            f"{uid}/found-worn_back-1.jpg",
+            f"{uid}/found-detail-0.jpg",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_a_stored_worn_view_reads_as_worn_front(
+        self, client: AsyncClient, auth_headers, test_user, db_session, photo_search_on
+    ):
+        item, _ = await _pending_suggestion(db_session, test_user, views=[("worn", 0.9)])
+
+        response = await client.get(
+            f"/api/v1/items/{item.id}/photo-suggestion", headers=auth_headers
+        )
+
+        assert [image["view"] for image in response.json()["images"]] == ["worn_front"]
 
     @pytest.mark.asyncio
     async def test_with_only_room_for_the_owners_photo_just_the_front_is_used(
@@ -1336,6 +1497,21 @@ class TestPhotoSuggestionApi:
 
 
 class TestMigration:
+    @pytest.mark.asyncio
+    async def test_a_worn_view_becomes_worn_front(self, db_session, test_user):
+        item, suggestion = await _pending_suggestion(db_session, test_user, views=[("front", 0.9)])
+        async with migration_downgrade(db_session, "f8a9b0c1d2e3"):
+            await db_session.execute(
+                text("UPDATE photo_suggestion_images SET view = 'worn' WHERE suggestion_id = :s"),
+                {"s": suggestion.id},
+            )
+            await db_session.commit()
+        view = await db_session.scalar(
+            text("SELECT view FROM photo_suggestion_images WHERE suggestion_id = :s"),
+            {"s": suggestion.id},
+        )
+        assert view == "worn_front"
+
     @pytest.mark.asyncio
     async def test_a_pending_single_photo_suggestion_becomes_its_front_photo(
         self, db_session, test_user

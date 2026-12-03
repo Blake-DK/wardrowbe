@@ -348,7 +348,8 @@
         "back": "Back",
         "side": "Side",
         "detail": "Detail",
-        "worn": "Worn"
+        "worn_front": "Worn, front",
+        "worn_back": "Worn, back"
       }
     }
   },

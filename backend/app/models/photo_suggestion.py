@@ -23,7 +23,8 @@ class PhotoView(enum.StrEnum):
     back = "back"
     side = "side"
     detail = "detail"
-    worn = "worn"  # on a person, any angle
+    worn_front = "worn_front"  # a person wearing it, seen from the front
+    worn_back = "worn_back"  # a person wearing it, seen from behind
 
 
 class PhotoSuggestion(Base):

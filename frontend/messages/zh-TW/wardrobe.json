@@ -348,7 +348,8 @@
         "back": "背面",
         "side": "側面",
         "detail": "細節",
-        "worn": "上身"
+        "worn_front": "上身正面",
+        "worn_back": "上身背面"
       }
     }
   },

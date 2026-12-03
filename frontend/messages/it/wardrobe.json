@@ -348,7 +348,8 @@
         "back": "Retro",
         "side": "Lato",
         "detail": "Dettaglio",
-        "worn": "Indossato"
+        "worn_front": "Indossato, davanti",
+        "worn_back": "Indossato, retro"
       }
     }
   },

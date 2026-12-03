@@ -23,7 +23,7 @@ from app.models.user import User
 from app.schemas.item import ItemResponse
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
-from app.services.photo_search import arrange
+from app.services.photo_search import arrange, parse_view
 from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.rate_limit import rate_limit_by_user
@@ -134,6 +134,7 @@ async def get_photo_suggestion(
     images = []
     for image in arrange(list(suggestion.images)):
         shown = PhotoSuggestionImageResponse.model_validate(image)
+        shown.view = parse_view(image.view)
         shown._image_urls_enabled = urls_enabled
         images.append(shown)
     return PhotoSuggestionResponse(

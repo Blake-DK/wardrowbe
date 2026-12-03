@@ -50,7 +50,8 @@ export function PhotoSuggestionCard({
     back: t('views.back'),
     side: t('views.side'),
     detail: t('views.detail'),
-    worn: t('views.worn'),
+    worn_front: t('views.worn_front'),
+    worn_back: t('views.worn_back'),
   };
   // The server only sends these five views; an unknown one shows as a detail.
   const viewLabel = (view: PhotoView) => viewLabels[view] ?? viewLabels['detail'];

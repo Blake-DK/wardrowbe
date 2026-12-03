@@ -243,7 +243,7 @@ export interface JoinFamilyResponse {
 }
 
 // Multi-image types
-export type PhotoView = 'front' | 'back' | 'side' | 'detail' | 'worn';
+export type PhotoView = 'front' | 'back' | 'side' | 'detail' | 'worn_front' | 'worn_back';
 
 export interface PhotoSuggestionImage {
   id: string;

@@ -77,7 +77,7 @@ describe('PhotoSuggestionCard', () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(
       response({
         ...suggestion,
-        images: [photo('f', 'front'), photo('b', 'back'), photo('w', 'worn'), photo('d', 'detail')],
+        images: [photo('f', 'front'), photo('b', 'back'), photo('w', 'worn_back'), photo('d', 'detail')],
       })
     )
 
@@ -85,7 +85,7 @@ describe('PhotoSuggestionCard', () => {
 
     const strip = await screen.findByTestId('photo-suggestion-strip')
     const labels = Array.from(strip.querySelectorAll('li p')).map((p) => p.textContent)
-    expect(labels).toEqual(['yours', 'views.front', 'views.back', 'views.worn', 'views.detail'])
+    expect(labels).toEqual(['yours', 'views.front', 'views.back', 'views.worn_back', 'views.detail'])
     const sources = Array.from(strip.querySelectorAll('img')).map((img) => decodeURIComponent(img.getAttribute('src') ?? ''))
     expect(sources[0]).toContain('mine.jpg')
     expect(sources.slice(1).map((src) => src?.match(/u\/(\w)_medium/)?.[1])).toEqual([
