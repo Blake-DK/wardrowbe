@@ -463,6 +463,7 @@
       "cancel": "Cancel",
       "started": "Searching again. This can take a few minutes.",
       "error": "Couldn't start the search."
-    }
+    },
+    "viewLarger": "View larger"
   }
 }

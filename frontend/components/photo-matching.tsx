@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useDescribeError } from '@/lib/errors';
+import { useLightbox } from '@/lib/lightbox-context';
 import { usePhotoSearchEnabled } from '@/lib/hooks/use-features';
 import { useAcceptPhotoSuggestion, useDeclinePhotoSuggestion } from '@/lib/hooks/use-items';
 import {
@@ -58,12 +59,29 @@ function useViewLabel() {
   return (view: PhotoView) => labels[view] ?? labels['detail'];
 }
 
-function Thumb({ src, alt, caption }: { src: string | null; alt: string; caption: string }) {
+function Thumb({
+  src,
+  alt,
+  caption,
+  onOpen,
+}: {
+  src: string | null;
+  alt: string;
+  caption: string;
+  onOpen: () => void;
+}) {
+  const t = useTranslations('wardrobe.photoMatching');
   return (
     <li className="flex-shrink-0 w-20 space-y-1">
-      <div className="relative aspect-square rounded-md overflow-hidden bg-muted">
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={!src}
+        aria-label={`${t('viewLarger')}: ${caption}`}
+        className="relative block w-full aspect-square rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {src && <Image src={src} alt={alt} fill className="object-cover" sizes="80px" />}
-      </div>
+      </button>
       <p className="text-[11px] text-muted-foreground text-center truncate">{caption}</p>
     </li>
   );
@@ -98,24 +116,41 @@ function SourceLink({ url }: { url: string | null }) {
 
 function FoundStrip({
   first,
+  firstFull,
   firstCaption,
   photos,
 }: {
   first: string | null;
+  firstFull: string | null;
   firstCaption: string;
   photos: MatchedPhoto[];
 }) {
   const t = useTranslations('wardrobe.itemDetail.photoSuggestion');
   const viewLabel = useViewLabel();
+  const lightbox = useLightbox();
+  // Full-size images for the viewer, in strip order, so it can swipe through them all.
+  const slides = [
+    { uri: firstFull || first || '', itemName: firstCaption },
+    ...photos.map((photo) => ({
+      uri: photo.image_url || photo.medium_url || photo.thumbnail_url || '',
+      itemName: viewLabel(photo.view),
+    })),
+  ];
+  const openAt = (index: number) => {
+    const usable = slides.filter((slide) => slide.uri);
+    const target = usable.indexOf(slides[index]);
+    if (target >= 0) lightbox.open(usable, target);
+  };
   return (
     <ul className="flex gap-2 overflow-x-auto pb-1" data-testid="matching-strip">
-      <Thumb src={first} alt={firstCaption} caption={firstCaption} />
-      {photos.map((photo) => (
+      <Thumb src={first} alt={firstCaption} caption={firstCaption} onOpen={() => openAt(0)} />
+      {photos.map((photo, i) => (
         <Thumb
           key={photo.id}
           src={photo.thumbnail_url || photo.medium_url || photo.image_url}
           alt={t('foundAlt', { view: viewLabel(photo.view) })}
           caption={viewLabel(photo.view)}
+          onOpen={() => openAt(i + 1)}
         />
       ))}
     </ul>
@@ -137,6 +172,7 @@ function SwappedCard({ row }: { row: SwappedRow }) {
         )}
         <FoundStrip
           first={row.original?.thumbnail_url ?? row.original?.image_url ?? null}
+          firstFull={row.original?.image_url ?? row.original?.medium_url ?? null}
           firstCaption={t('yours')}
           photos={row.photos}
         />
@@ -192,6 +228,7 @@ function WaitingCard({ row }: { row: WaitingRow }) {
         )}
         <FoundStrip
           first={row.item.thumbnail_url ?? row.item.image_url}
+          firstFull={row.item.image_url ?? row.item.medium_url ?? null}
           firstCaption={t('yours')}
           photos={row.photos}
         />
@@ -231,6 +268,7 @@ function WaitingCard({ row }: { row: WaitingRow }) {
 }
 
 function NotFoundCard({ row }: { row: NotFoundRow }) {
+  const lightbox = useLightbox();
   const t = useTranslations('wardrobe.photoMatching');
   const describeError = useDescribeError();
   const search = useSearchAgain();
@@ -254,7 +292,18 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
     <Card data-testid="not-found-row">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center gap-3">
-          <div className="relative h-16 w-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
+          <button
+            type="button"
+            disabled={!(row.item.image_url || row.item.thumbnail_url)}
+            onClick={() =>
+              lightbox.open(
+                [{ uri: (row.item.image_url || row.item.medium_url || row.item.thumbnail_url) as string, itemName: row.item.name || t('yours') }],
+                0,
+              )
+            }
+            aria-label={`${t('viewLarger')}: ${row.item.name || t('yours')}`}
+            className="relative h-16 w-16 flex-shrink-0 rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {(row.item.thumbnail_url || row.item.image_url) && (
               <Image
                 src={(row.item.thumbnail_url || row.item.image_url) as string}
@@ -264,7 +313,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 sizes="64px"
               />
             )}
-          </div>
+          </button>
           <ItemHeading item={row.item} />
           <Badge variant={searching ? 'default' : 'secondary'} className="ml-auto flex-shrink-0">
             {searching && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}

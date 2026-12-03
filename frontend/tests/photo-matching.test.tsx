@@ -6,6 +6,11 @@ import { PhotoMatchingView } from '@/components/photo-matching'
 import { Sidebar } from '@/components/sidebar'
 import { MobileSidebar } from '@/components/mobile-sidebar'
 
+const openLightbox = vi.fn()
+vi.mock('@/lib/lightbox-context', () => ({
+  useLightbox: () => ({ open: openLightbox, close: vi.fn(), setIndex: vi.fn() }),
+}))
+
 function renderWithClient(node: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
@@ -117,6 +122,22 @@ describe('PhotoMatchingView', () => {
     const link = within(row).getByRole('link')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(link).toHaveAttribute('target', '_blank')
+  })
+
+  it('opens a tapped photo full size, with the whole strip to swipe through', async () => {
+    mockApi()
+    renderWithClient(<PhotoMatchingView />)
+
+    const row = await screen.findByTestId('swapped-row')
+    const buttons = within(row).getAllByRole('button', { name: /^viewLarger: / })
+    expect(buttons).toHaveLength(3)
+    fireEvent.click(buttons[2])
+
+    expect(openLightbox).toHaveBeenCalledTimes(1)
+    const [slides, index] = openLightbox.mock.calls[0]
+    expect(index).toBe(2)
+    expect(slides.map((s: { itemName: string }) => s.itemName)).toEqual(['yours', 'views.front', 'views.back'])
+    expect(slides[0].uri).toBe('/api/v1/images/u/mine.jpg?sig=a')
   })
 
   it('keeps and undoes swaps', async () => {

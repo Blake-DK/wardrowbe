@@ -463,6 +463,7 @@
       "cancel": "Annuler",
       "started": "Nouvelle recherche en cours. Cela peut prendre quelques minutes.",
       "error": "Impossible de lancer la recherche."
-    }
+    },
+    "viewLarger": "Agrandir"
   }
 }
