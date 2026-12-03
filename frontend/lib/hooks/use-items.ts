@@ -25,7 +25,7 @@ import {
   TaggingProgress,
 } from '@/lib/types';
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
-import { chunkArray } from '@/lib/utils';
+import { chunkArray, chunkFilesBySize } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
 import { startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -42,6 +42,9 @@ import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
 // Capped at the server's max_bulk_upload_count from /health/features, because a
 // chunk over that limit fails as a whole with a 400.
 const BULK_UPLOAD_CHUNK_SIZE = 20;
+// Also capped by size, like the upload manager's chunks: 20 phone photos easily pass
+// nginx's client_max_body_size, which rejects the whole request with a 413.
+const BULK_UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
 
 function itemListQuery(filters: ItemFilter, page: number, pageSize: number) {
   return {
@@ -1115,6 +1118,16 @@ export async function uploadFilesWithinServerLimit(
       }
       return mergeBulkUploadResponses(responses);
     }
+    // An uncoded 413 comes from the proxy (nginx client_max_body_size), not the app:
+    // halve the chunk and retry until it fits; a single file still too large fails
+    // on its own. The app's own coded 413 (IMAGE_TOO_LARGE) is a real answer.
+    if (error instanceof ApiError && error.status === 413 && !error.code && files.length > 1) {
+      const half = Math.ceil(files.length / 2);
+      return mergeBulkUploadResponses([
+        await uploadFilesWithinServerLimit(files.slice(0, half), skipAi, token, onProgress),
+        await uploadFilesWithinServerLimit(files.slice(half), skipAi, token, onProgress),
+      ]);
+    }
     throw error;
   }
 }
@@ -1242,7 +1255,7 @@ export function useBulkCreateItems() {
         const token = session?.accessToken || getAccessToken();
         const serverLimit = await fetchBulkUploadLimit(queryClient);
         const chunkSize = Math.min(BULK_UPLOAD_CHUNK_SIZE, serverLimit ?? BULK_UPLOAD_CHUNK_SIZE);
-        const chunks = chunkArray(unprotectedFiles, chunkSize);
+        const chunks = chunkFilesBySize(unprotectedFiles, chunkSize, BULK_UPLOAD_MAX_BYTES);
         const responses: BulkUploadResponse[] = [];
 
         for (let i = 0; i < chunks.length; i++) {

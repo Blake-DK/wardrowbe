@@ -11,6 +11,31 @@ export function isDeliverableEmail(email: string | null | undefined): email is s
   return !!email && !email.trim().toLowerCase().endsWith('.invalid');
 }
 
+// Groups files into chunks of at most maxCount files and maxBytes in total, keeping
+// order. A single file larger than maxBytes still gets a chunk of its own.
+export function chunkFilesBySize<T extends { size: number }>(
+  files: T[],
+  maxCount: number,
+  maxBytes: number
+): T[][] {
+  const chunks: T[][] = [];
+  let current: T[] = [];
+  let bytes = 0;
+  for (const file of files) {
+    const full = current.length >= Math.max(1, maxCount);
+    const tooBig = current.length > 0 && bytes + file.size > maxBytes;
+    if (full || tooBig) {
+      chunks.push(current);
+      current = [];
+      bytes = 0;
+    }
+    current.push(file);
+    bytes += file.size;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 export function chunkArray<T>(items: T[], size: number): T[][] {
   if (size <= 0) return [items];
   const chunks: T[][] = [];

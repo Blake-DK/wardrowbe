@@ -150,6 +150,38 @@ describe('uploadFilesWithinServerLimit', () => {
     expect(result.results.map((r) => r.filename)).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
   })
 
+  it('halves a chunk the proxy rejects as too large (413) until it fits', async () => {
+    const files = ['a', 'b', 'c'].map((n) => new File([n], `${n}.jpg`))
+    const ok = (names: string[]) => ({
+      status: 201,
+      body: {
+        total: names.length,
+        successful: names.length,
+        failed: 0,
+        results: names.map((filename) => ({ filename, success: true })),
+      },
+    })
+    FakeXhr.queue.push(
+      { status: 413, body: {} },
+      ok(['a.jpg', 'b.jpg']),
+      ok(['c.jpg'])
+    )
+
+    const result = await uploadFilesWithinServerLimit(files, false, 'token', vi.fn())
+
+    expect(FakeXhr.sentImageCounts).toEqual([3, 2, 1])
+    expect(result.successful).toBe(3)
+    expect(result.results.map((r) => r.filename)).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
+  })
+
+  it('lets a single file that is still too large fail on its own', async () => {
+    FakeXhr.queue.push({ status: 413, body: {} })
+    await expect(
+      uploadFilesWithinServerLimit([new File(['a'], 'a.jpg')], false, 'token', vi.fn())
+    ).rejects.toThrow()
+    expect(FakeXhr.sentImageCounts).toEqual([1])
+  })
+
   it('does not read the limit out of English text without the code', async () => {
     const files = [new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg'), new File(['c'], 'c.jpg')]
     FakeXhr.queue.push({ status: 400, body: { detail: 'Maximum 2 images per bulk upload' } })

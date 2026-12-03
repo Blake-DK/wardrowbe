@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   cn,
   chunkArray,
+  chunkFilesBySize,
   formatDate,
   formatDateKey,
   formatRelativeDate,
@@ -149,6 +150,35 @@ describe('chunkArray utility', () => {
       items.slice(40, 45),
     ])
     expect(result.flat()).toEqual(items)
+  })
+})
+
+describe('chunkFilesBySize', () => {
+  const f = (size: number) => ({ size })
+  const MB = 1024 * 1024
+
+  it('caps each chunk by total bytes', () => {
+    const files = Array.from({ length: 20 }, () => f(3.4 * MB))
+    const chunks = chunkFilesBySize(files, 20, 15 * MB)
+    expect(chunks.map((c) => c.length)).toEqual([4, 4, 4, 4, 4])
+    for (const chunk of chunks) {
+      expect(chunk.reduce((sum, x) => sum + x.size, 0)).toBeLessThanOrEqual(15 * MB)
+    }
+  })
+
+  it('caps each chunk by file count', () => {
+    expect(chunkFilesBySize([f(1), f(1), f(1)], 2, 15 * MB).map((c) => c.length)).toEqual([2, 1])
+  })
+
+  it('gives a single oversized file a chunk of its own', () => {
+    const chunks = chunkFilesBySize([f(1), f(40 * MB), f(1)], 20, 15 * MB)
+    expect(chunks.map((c) => c.map((x) => x.size))).toEqual([[1], [40 * MB], [1]])
+  })
+
+  it('keeps order and returns nothing for no files', () => {
+    expect(chunkFilesBySize([], 20, 15 * MB)).toEqual([])
+    const files = [f(1), f(2), f(3)]
+    expect(chunkFilesBySize(files, 20, 15 * MB).flat()).toEqual(files)
   })
 })
 
