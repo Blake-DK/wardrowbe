@@ -43,7 +43,9 @@ async def revoke_api_key(
 ) -> ApiKeyResponse:
     api_key = await ApiKeyService(db).revoke(current_user.id, key_id)
     if api_key is None:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "API_KEY_NOT_FOUND", "API key not found")
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "API_KEY_NOT_FOUND", "API key not found"
+        )
     return ApiKeyResponse.model_validate(api_key)
 
 
@@ -55,7 +57,9 @@ async def delete_api_key(
 ) -> Response:
     result = await ApiKeyService(db).delete(current_user.id, key_id)
     if result == "not_found":
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "API_KEY_NOT_FOUND", "API key not found")
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "API_KEY_NOT_FOUND", "API key not found"
+        )
     if result == "active":
         raise CodedHTTPException(
             status.HTTP_409_CONFLICT, "API_KEY_ACTIVE", "Revoke API key before deleting it"
