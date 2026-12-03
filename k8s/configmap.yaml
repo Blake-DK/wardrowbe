@@ -57,6 +57,11 @@ data:
   PHOTO_SEARCH_ONLY_POOR: "true"
   # "true" uses found photos straight away instead of asking the owner first.
   PHOTO_SEARCH_AUTO_APPLY: "false"
+  PHOTO_SEARCH_AUTO_APPLY_MIN_CONFIDENCE: "0.9"
+  PHOTO_SEARCH_VERIFY_MODEL: ""
+  PHOTO_SEARCH_SCREEN_MODEL: ""
+  PHOTO_SEARCH_EFFORT: ""
+  PHOTO_SEARCH_VERIFY_EFFORT: ""
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

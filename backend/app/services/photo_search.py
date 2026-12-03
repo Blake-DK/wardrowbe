@@ -16,8 +16,10 @@ import ipaddress
 import json
 import logging
 import socket
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
@@ -188,6 +190,93 @@ class PhotoSearchError(Exception):
     """The search ended without a usable answer (a refusal, a truncated or unparsable reply)."""
 
 
+# List prices in USD per million tokens (input, output, cache read), December 2026. Only used to
+# log what a search cost; a model missing here is logged by tokens alone.
+MODEL_PRICES = {
+    "claude-opus-5-5": (4.0, 20.0, 0.20),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01),
+}
+CACHE_WRITE_FACTOR = 1.25
+WEB_SEARCH_PRICE = 0.01
+
+
+@dataclass
+class Spend:
+    """Tokens, web searches and estimated cost of the API calls made while it is active."""
+
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    web_searches: int = 0
+    web_fetches: int = 0
+    usd: float = 0.0
+    by_step: dict[str, float] = field(default_factory=dict)
+
+    def summary(self) -> str:
+        steps = ", ".join(f"{k} ${v:.3f}" for k, v in sorted(self.by_step.items()))
+        return (
+            f"${self.usd:.3f} over {self.calls} call(s) ({steps}); tokens in {self.input_tokens}, "
+            f"out {self.output_tokens}, cache read {self.cache_read_tokens}, cache write "
+            f"{self.cache_write_tokens}; {self.web_searches} search(es), "
+            f"{self.web_fetches} fetch(es)"
+        )
+
+
+_spend: ContextVar[Spend | None] = ContextVar("photo_search_spend", default=None)
+
+
+@contextmanager
+def track_spend() -> Iterator[Spend]:
+    """Collect the cost of every photo-search API call made inside the block."""
+    spend = Spend()
+    token = _spend.set(spend)
+    try:
+        yield spend
+    finally:
+        _spend.reset(token)
+
+
+def _record_usage(step: str, model: str, response: Any) -> None:
+    spend = _spend.get()
+    usage = getattr(response, "usage", None)
+    if spend is None or usage is None:
+        return
+
+    def count(obj: Any, name: str) -> int:
+        value = getattr(obj, name, 0) if obj is not None else 0
+        return value if isinstance(value, int) else 0
+
+    tokens_in = count(usage, "input_tokens")
+    tokens_out = count(usage, "output_tokens")
+    cache_read = count(usage, "cache_read_input_tokens")
+    cache_write = count(usage, "cache_creation_input_tokens")
+    tools = getattr(usage, "server_tool_use", None)
+    searches = count(tools, "web_search_requests")
+    fetches = count(tools, "web_fetch_requests")
+    served = getattr(response, "model", None)
+    price_in, price_out, price_read = MODEL_PRICES.get(
+        served if isinstance(served, str) and served in MODEL_PRICES else model, (0.0, 0.0, 0.0)
+    )
+    usd = (
+        tokens_in * price_in
+        + cache_write * price_in * CACHE_WRITE_FACTOR
+        + cache_read * price_read
+        + tokens_out * price_out
+    ) / 1_000_000 + searches * WEB_SEARCH_PRICE
+    spend.calls += 1
+    spend.input_tokens += tokens_in
+    spend.output_tokens += tokens_out
+    spend.cache_read_tokens += cache_read
+    spend.cache_write_tokens += cache_write
+    spend.web_searches += searches
+    spend.web_fetches += fetches
+    spend.usd += usd
+    spend.by_step[step] = spend.by_step.get(step, 0.0) + usd
+
+
 class DownloadRefused(Exception):
     """A candidate URL that this server will not fetch, or whose content is not a usable image."""
 
@@ -328,9 +417,10 @@ def _final_json(response: Any) -> Any:
     raise PhotoSearchError("The answer is not JSON")
 
 
-def _request_options(settings: Settings) -> dict[str, Any]:
-    options: dict[str, Any] = {"model": settings.photo_search_model, "max_tokens": MAX_TOKENS}
-    if settings.photo_search_model in SERVER_FALLBACK_MODELS:
+def _request_options(settings: Settings, model: str | None = None) -> dict[str, Any]:
+    model = model or settings.photo_search_model
+    options: dict[str, Any] = {"model": model, "max_tokens": MAX_TOKENS}
+    if model in SERVER_FALLBACK_MODELS:
         # A refused request is re-run server side on the model Anthropic recommends for
         # that refusal category, instead of just ending.
         options["betas"] = [SERVER_FALLBACK_BETA]
@@ -338,15 +428,26 @@ def _request_options(settings: Settings) -> dict[str, Any]:
     return options
 
 
-def _json_format(schema: dict) -> dict:
-    return {"format": {"type": "json_schema", "schema": schema}}
+def _json_format(schema: dict, effort: str = "") -> dict:
+    config: dict[str, Any] = {"format": {"type": "json_schema", "schema": schema}}
+    if effort:
+        config["effort"] = effort
+    return config
 
 
-def _image_block(data_b64: str) -> dict:
-    return {
+def _image_block(data_b64: str, *, cache: bool = False) -> dict:
+    block: dict[str, Any] = {
         "type": "image",
         "source": {"type": "base64", "media_type": "image/jpeg", "data": data_b64},
     }
+    if cache:
+        # Everything up to the owner's photo is the same for every check of one item.
+        block["cache_control"] = {"type": "ephemeral"}
+    return block
+
+
+def _verify_model(settings: Settings) -> str:
+    return settings.photo_search_verify_model or settings.photo_search_model
 
 
 def model_jpeg_b64(path: Path, image_service: ImageService) -> str:
@@ -435,8 +536,9 @@ async def find_candidates(
             system=SEARCH_SYSTEM,
             messages=messages,
             tools=tools,
-            output_config=_json_format(CANDIDATES_SCHEMA),
+            output_config=_json_format(CANDIDATES_SCHEMA, settings.photo_search_effort),
         )
+        _record_usage("search", settings.photo_search_model, response)
         if response.stop_reason == "refusal":
             category = getattr(response.stop_details, "category", None)
             raise PhotoSearchError(f"The search was declined (category: {category})")
@@ -452,34 +554,104 @@ async def find_candidates(
     return parse_candidates(_final_json(response))
 
 
+async def _check(
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    step: str,
+    model: str,
+    effort: str,
+    system: str,
+    content: list[dict],
+    schema: dict,
+) -> Any:
+    """One structured photo check; None when the model gave no usable answer."""
+    response = await client.beta.messages.create(
+        **_request_options(settings, model),
+        system=system,
+        messages=[{"role": "user", "content": content}],
+        output_config=_json_format(schema, effort),
+    )
+    _record_usage(step, model, response)
+    if response.stop_reason != "end_turn":
+        return response.stop_reason
+    try:
+        return _final_json(response)
+    except PhotoSearchError:
+        return None
+
+
+async def _screened(
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    step: str,
+    system: str,
+    content: list[dict],
+    schema: dict,
+    model_in: type[BaseModel],
+    match_field: str,
+) -> Verdict:
+    """The verify model's verdict; with a screen model set, a photo the screen model calls no
+    match is rejected without asking the verify model."""
+    if settings.photo_search_screen_model:
+        answer = await _check(
+            client,
+            settings,
+            f"{step}-screen",
+            settings.photo_search_screen_model,
+            "low",
+            system,
+            content,
+            schema,
+        )
+        try:
+            screened = model_in.model_validate(answer) if isinstance(answer, dict) else None
+        except ValidationError:
+            screened = None
+        # No usable answer from the screen: the verify model decides.
+        if screened is not None and not getattr(screened, match_field):
+            return Verdict(False, _clamp(screened.confidence), f"screen: {screened.reason[:280]}")
+    answer = await _check(
+        client,
+        settings,
+        step,
+        _verify_model(settings),
+        settings.photo_search_verify_effort,
+        system,
+        content,
+        schema,
+    )
+    if isinstance(answer, str):
+        return Verdict(False, 0.0, f"no verdict ({answer})")
+    try:
+        parsed = model_in.model_validate(answer)
+    except ValidationError:
+        return Verdict(False, 0.0, "unparsable verdict")
+    return Verdict(
+        getattr(parsed, match_field),
+        _clamp(parsed.confidence),
+        parsed.reason[:300],
+        parse_view(parsed.view),
+    )
+
+
 async def verify_same_item(
     client: anthropic.AsyncAnthropic, settings: Settings, owner_b64: str, candidate_b64: str
 ) -> Verdict:
-    response = await client.beta.messages.create(
-        **_request_options(settings),
-        system=VERIFY_SYSTEM,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": "Photo A (the owner's photo):"},
-                    _image_block(owner_b64),
-                    {"type": "text", "text": "Photo B (found online):"},
-                    _image_block(candidate_b64),
-                    {"type": "text", "text": "Do A and B show the very same item?"},
-                ],
-            }
+    return await _screened(
+        client,
+        settings,
+        "verify",
+        VERIFY_SYSTEM,
+        [
+            {"type": "text", "text": "Photo A (the owner's photo):"},
+            _image_block(owner_b64, cache=True),
+            {"type": "text", "text": "Photo B (found online):"},
+            _image_block(candidate_b64),
+            {"type": "text", "text": "Do A and B show the very same item?"},
         ],
-        output_config=_json_format(VERDICT_SCHEMA),
-    )
-    if response.stop_reason != "end_turn":
-        return Verdict(False, 0.0, f"no verdict ({response.stop_reason})")
-    try:
-        parsed = _VerdictIn.model_validate(_final_json(response))
-    except (PhotoSearchError, ValidationError):
-        return Verdict(False, 0.0, "unparsable verdict")
-    return Verdict(
-        parsed.same_item, _clamp(parsed.confidence), parsed.reason[:300], parse_view(parsed.view)
+        VERDICT_SCHEMA,
+        _VerdictIn,
+        "same_item",
     )
 
 
@@ -491,36 +663,23 @@ async def verify_gallery_photo(
     gallery_b64: str,
 ) -> Verdict:
     """Whether another photo of a confirmed product shows that same product (any side)."""
-    response = await client.beta.messages.create(
-        **_request_options(settings),
-        system=GALLERY_SYSTEM,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": "Photo A (the owner's photo):"},
-                    _image_block(owner_b64),
-                    {"type": "text", "text": "Photo B (confirmed to show the owner's item):"},
-                    _image_block(confirmed_b64),
-                    {"type": "text", "text": "Photo C (another photo of the same listing):"},
-                    _image_block(gallery_b64),
-                    {"type": "text", "text": "Does C show the same product as B?"},
-                ],
-            }
+    return await _screened(
+        client,
+        settings,
+        "gallery",
+        GALLERY_SYSTEM,
+        [
+            {"type": "text", "text": "Photo A (the owner's photo):"},
+            _image_block(owner_b64, cache=True),
+            {"type": "text", "text": "Photo B (confirmed to show the owner's item):"},
+            _image_block(confirmed_b64),
+            {"type": "text", "text": "Photo C (another photo of the same listing):"},
+            _image_block(gallery_b64),
+            {"type": "text", "text": "Does C show the same product as B?"},
         ],
-        output_config=_json_format(GALLERY_SCHEMA),
-    )
-    if response.stop_reason != "end_turn":
-        return Verdict(False, 0.0, f"no verdict ({response.stop_reason})")
-    try:
-        parsed = _GalleryVerdictIn.model_validate(_final_json(response))
-    except (PhotoSearchError, ValidationError):
-        return Verdict(False, 0.0, "unparsable verdict")
-    return Verdict(
-        parsed.same_product,
-        _clamp(parsed.confidence),
-        parsed.reason[:300],
-        parse_view(parsed.view),
+        GALLERY_SCHEMA,
+        _GalleryVerdictIn,
+        "same_product",
     )
 
 

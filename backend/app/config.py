@@ -135,6 +135,17 @@ class Settings(BaseSettings):
     # True applies found photos straight away (the owner's photo is kept as an extra one);
     # false leaves them for the owner to accept or decline in the item dialog.
     photo_search_auto_apply: bool = Field(default=False)
+    # Auto-apply only when the best found photo was matched at least this sure; anything less
+    # waits on the Photo matching page for the owner.
+    photo_search_auto_apply_min_confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    # The model that checks found photos against the owner's (empty: photo_search_model).
+    photo_search_verify_model: str = Field(default="")
+    # A cheaper model that looks at each found photo first; only photos it calls a match are
+    # checked by the verify model (empty: no screening).
+    photo_search_screen_model: str = Field(default="")
+    # Effort per step (empty: the model's default).
+    photo_search_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
+    photo_search_verify_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
 
     @property
     def photo_search_active(self) -> bool:

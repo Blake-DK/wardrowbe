@@ -1558,6 +1558,26 @@ class TestAutoApply:
         ]
 
     @pytest.mark.asyncio
+    async def test_an_unsure_match_waits_for_the_owner(self, db_session, test_user, monkeypatch):
+        item = await self._item(db_session, test_user)
+        item_id, uid = item.id, test_user.id
+        found = [_found(test_user, "front", "front", 0.85), _found(test_user, "back", "back", 0.8)]
+
+        result = await TestSearchJob()._search(
+            db_session,
+            monkeypatch,
+            item,
+            AsyncMock(return_value=arrange(found)),
+            photo_search_auto_apply=True,
+            photo_search_auto_apply_min_confidence=0.9,
+        )
+
+        assert result["status"] == PhotoSuggestionStatus.pending
+        item, suggestion = await self._state(db_session, item_id)
+        assert suggestion.status == PhotoSuggestionStatus.pending
+        assert item.image_path == f"{uid}/mine.jpg"
+
+    @pytest.mark.asyncio
     async def test_off_by_default_the_owner_decides(self, db_session, test_user, monkeypatch):
         from app.config import Settings
 
@@ -1713,3 +1733,100 @@ class TestMigration:
                 0,
             )
         ]
+
+
+def _usage(model, tokens_in, tokens_out, searches=0, cache_read=0):
+    return SimpleNamespace(
+        input_tokens=tokens_in,
+        output_tokens=tokens_out,
+        cache_read_input_tokens=cache_read,
+        cache_creation_input_tokens=0,
+        server_tool_use=SimpleNamespace(web_search_requests=searches, web_fetch_requests=0),
+    )
+
+
+def _billed(payload, model, tokens_in, tokens_out, **kwargs):
+    reply = _reply(payload)
+    reply.usage = _usage(model, tokens_in, tokens_out, **kwargs)
+    reply.model = model
+    return reply
+
+
+class TestCheaperChecks:
+    @pytest.mark.asyncio
+    async def test_a_screen_no_rejects_without_asking_the_verify_model(self):
+        client, create = _client(_reply(_verdict("front", 0.95, same_item=False)))
+        settings = _active_settings(photo_search_screen_model="claude-haiku-5-5")
+
+        verdict = await photo_search.verify_same_item(client, settings, "QQ", "QQ")
+
+        assert verdict.same_item is False
+        assert verdict.reason.startswith("screen:")
+        assert create.await_count == 1
+        kwargs = create.await_args.kwargs
+        assert kwargs["model"] == "claude-haiku-5-5"
+        assert kwargs["output_config"]["effort"] == "low"
+        assert "fallbacks" not in kwargs
+
+    @pytest.mark.asyncio
+    async def test_a_screen_yes_is_confirmed_by_the_verify_model(self):
+        client, create = _client(_reply(_verdict("front", 0.7)), _reply(_verdict("back", 0.93)))
+        settings = _active_settings(
+            photo_search_screen_model="claude-haiku-5-5",
+            photo_search_verify_model="claude-sonnet-5-5",
+            photo_search_verify_effort="low",
+        )
+
+        verdict = await photo_search.verify_same_item(client, settings, "QQ", "QQ")
+
+        assert (verdict.same_item, verdict.confidence, verdict.view) == (True, 0.93, "back")
+        models = [call.kwargs["model"] for call in create.await_args_list]
+        assert models == ["claude-haiku-5-5", "claude-sonnet-5-5"]
+        assert create.await_args.kwargs["output_config"]["effort"] == "low"
+
+    @pytest.mark.asyncio
+    async def test_an_unusable_screen_answer_leaves_it_to_the_verify_model(self):
+        client, create = _client(_reply(None), _reply(_gallery("back", 0.9)))
+        settings = _active_settings(photo_search_screen_model="claude-haiku-5-5")
+
+        verdict = await photo_search.verify_gallery_photo(client, settings, "QQ", "QQ", "QQ")
+
+        assert verdict.same_item is True
+        assert create.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_without_settings_one_call_on_the_search_model_and_owner_photo_cached(self):
+        client, create = _client(_reply(_verdict("front")))
+
+        await photo_search.verify_same_item(client, _active_settings(), "QQ", "QQ")
+
+        kwargs = create.await_args.kwargs
+        assert create.await_count == 1
+        assert kwargs["model"] == _active_settings().photo_search_model
+        assert "effort" not in kwargs["output_config"]
+        images = [b for b in kwargs["messages"][0]["content"] if b["type"] == "image"]
+        assert images[0]["cache_control"] == {"type": "ephemeral"}
+        assert "cache_control" not in images[1]
+
+    @pytest.mark.asyncio
+    async def test_spend_adds_up_tokens_searches_and_steps(self):
+        client, _ = _client(
+            _billed(_verdict("front", same_item=False), "claude-haiku-5-5", 2_000_000, 0),
+            _billed(_verdict("front"), "claude-opus-5-5", 1_000_000, 100_000, searches=3),
+        )
+        settings = _active_settings(photo_search_screen_model="claude-haiku-5-5")
+
+        with photo_search.track_spend() as spend:
+            await photo_search.verify_same_item(client, settings, "QQ", "QQ")
+            await photo_search.verify_same_item(client, _active_settings(), "QQ", "QQ")
+
+        assert spend.calls == 2
+        assert spend.web_searches == 3
+        # Haiku: 2M in x $0.10; Opus: 1M in x $4 + 0.1M out x $20 + 3 searches x $0.01.
+        assert spend.by_step["verify-screen"] == pytest.approx(0.20)
+        assert spend.by_step["verify"] == pytest.approx(6.03)
+        assert spend.usd == pytest.approx(6.23)
+        assert "2 call(s)" in spend.summary()
+
+    def test_spend_is_ignored_outside_a_tracker(self):
+        photo_search._record_usage("verify", "claude-opus-5-5", _billed({}, "x", 1, 1))

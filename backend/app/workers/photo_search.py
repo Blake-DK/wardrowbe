@@ -32,6 +32,7 @@ from app.services.photo_search import (
     find_clearer_photo,
     item_context,
     stored_files,
+    track_spend,
 )
 from app.services.photo_suggestion_service import ApplyOutcome, apply_pending_for_item
 from app.workers.db import get_db_session
@@ -258,32 +259,37 @@ async def _search(
 
         image_service = ImageService()
         found: list[FoundPhoto] = []
-        try:
-            found = await asyncio.wait_for(
-                find_clearer_photo(
-                    user_id,
-                    image_service.get_image_path(for_image_path),
-                    context,
-                    label_photo=(
-                        image_service.get_image_path(hint.label_image_path)
-                        if hint is not None and hint.label_image_path
-                        else None
+        with track_spend() as spend:
+            try:
+                found = await asyncio.wait_for(
+                    find_clearer_photo(
+                        user_id,
+                        image_service.get_image_path(for_image_path),
+                        context,
+                        label_photo=(
+                            image_service.get_image_path(hint.label_image_path)
+                            if hint is not None and hint.label_image_path
+                            else None
+                        ),
+                        product_url=hint.product_url if hint is not None else None,
+                        product_name=hint.product_name if hint is not None else None,
+                        image_service=image_service,
                     ),
-                    product_url=hint.product_url if hint is not None else None,
-                    product_name=hint.product_name if hint is not None else None,
-                    image_service=image_service,
-                ),
-                timeout=PHOTO_SEARCH_BUDGET_SECONDS,
-            )
-        except PhotoSearchError as e:
-            # A finished search with no usable answer (a refusal, an unusable reply): recorded,
-            # so the photo is not searched again.
-            logger.info(f"Photo search for item {item_id} found nothing usable: {e}")
-        except Exception as e:
-            # The API or the network failed, or the time ran out: nothing is recorded, so the
-            # photo can be searched again later. find_clearer_photo deleted what it stored.
-            logger.warning(f"Photo search for item {item_id} did not finish: {describe_failure(e)}")
-            return {"status": "not_finished", "item_id": item_id}
+                    timeout=PHOTO_SEARCH_BUDGET_SECONDS,
+                )
+            except PhotoSearchError as e:
+                # A finished search with no usable answer (a refusal, an unusable reply): recorded,
+                # so the photo is not searched again.
+                logger.info(f"Photo search for item {item_id} found nothing usable: {e}")
+            except Exception as e:
+                # The API or the network failed, or the time ran out: nothing is recorded, so the
+                # photo can be searched again later. find_clearer_photo deleted what it stored.
+                logger.warning(
+                    f"Photo search for item {item_id} did not finish: {describe_failure(e)}"
+                )
+                return {"status": "not_finished", "item_id": item_id}
+            finally:
+                logger.info(f"Photo search for item {item_id} cost {spend.summary()}")
         if not found:
             logger.info(f"No confidently matching photo found online for item {item_id}")
         else:
@@ -292,8 +298,16 @@ async def _search(
         status = await _record(
             ctx, item_uuid, for_image_path, found, list(quality_issues or []), image_service
         )
-        if status == PhotoSuggestionStatus.pending and get_settings().photo_search_auto_apply:
-            status = await _auto_apply(ctx, item_uuid)
+        settings = get_settings()
+        if status == PhotoSuggestionStatus.pending and settings.photo_search_auto_apply:
+            best = max(photo.confidence for photo in found)
+            if best >= settings.photo_search_auto_apply_min_confidence:
+                status = await _auto_apply(ctx, item_uuid)
+            else:
+                logger.info(
+                    f"Photo search for item {item_id}: best match {best:.2f} is below "
+                    f"{settings.photo_search_auto_apply_min_confidence:.2f}, left for the owner"
+                )
         return {"status": status, "item_id": item_id}
     except Exception as e:
         logger.warning(f"Photo search for item {item_id} stopped: {e}")
