@@ -33,3 +33,15 @@ describe('BulkActionToolbar select-all label', () => {
     expect(screen.queryByText('bulkActions.selectAllMatching') !== null).toBe(offersMatching)
   })
 })
+
+describe('BulkActionToolbar position', () => {
+  // The mobile nav bar shows below the lg breakpoint (iPad portrait included), so the
+  // toolbar may only drop to the bottom edge where that bar is gone.
+  it('sits above the mobile nav bar until the desktop breakpoint', () => {
+    renderToolbar({ mode: 'some', selectedIds: ids(1), excludedIds: none } as BulkSelection, 5, 5)
+    const bar = screen.getByText('selectAll').closest('div.fixed')
+    expect(bar?.className).toContain('bottom-20')
+    expect(bar?.className).toContain('lg:bottom-6')
+    expect(bar?.className).not.toMatch(/\b(sm|md):bottom-/)
+  })
+})
