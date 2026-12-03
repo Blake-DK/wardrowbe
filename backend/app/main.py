@@ -13,8 +13,8 @@ from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.database import engine
 from app.logging_config import configure_logging
-from app.utils.errors import CodedHTTPException
 from app.mcp.server import MCPDispatchMiddleware, build_mcp_asgi, build_mcp_server
+from app.utils.errors import CodedHTTPException
 
 settings = get_settings()
 logger = logging.getLogger(__name__)

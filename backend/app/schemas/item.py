@@ -10,8 +10,8 @@ from app.schemas.color import ColorList, ColorName
 from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
 from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
-from app.utils.signed_urls import sign_image_url, sign_optional
 from app.utils.item_revision import item_revision
+from app.utils.signed_urls import sign_image_url, sign_optional
 
 
 class ItemTags(BaseModel):

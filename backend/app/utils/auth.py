@@ -1,6 +1,5 @@
-from uuid import UUID
-
 from typing import Annotated
+from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status

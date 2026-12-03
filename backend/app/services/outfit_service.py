@@ -19,10 +19,10 @@ from app.models.outfit import (
     UserFeedback,
 )
 from app.models.user import User
-from app.utils.errors import CodedHTTPException
 from app.schemas.outfit import FeedbackRequest
 from app.services.item_service import ItemService
 from app.services.studio_service import StudioService
+from app.utils.errors import CodedHTTPException
 from app.utils.timezone import get_user_today
 
 
