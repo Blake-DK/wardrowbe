@@ -3,6 +3,9 @@ fastapi>=0.165.0
 uvicorn[standard]>=0.54.0
 python-multipart>=0.0.34
 
+# MCP server
+mcp>=2.2
+
 # Database
 sqlalchemy[asyncio]>=2.1.9
 asyncpg>=0.32.0

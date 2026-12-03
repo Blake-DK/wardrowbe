@@ -1,6 +1,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import and_, case, func, literal, or_, select, text, update
@@ -13,6 +14,7 @@ from app.models.item import (
     ItemHistory,
     ItemStatus,
     ProcessingKind,
+    TaggedBy,
     TaggingStatus,
     WashHistory,
 )
@@ -104,6 +106,23 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
     if "subtype" in update_data and not update_data["subtype"] and "type" in edited:
         keys.add("subtype")
     return keys
+
+
+TAG_WRITEBACK_FIELDS = {"type", "subtype", "colors", "primary_color", "tags"}
+_EMPTY_TAG_VALUES = (None, "", [], {})
+
+
+def _has_tag_content(field: str, value: Any) -> bool:
+    if field == "tags" and isinstance(value, dict):
+        return any(v not in _EMPTY_TAG_VALUES for k, v in value.items() if k not in USER_TAG_KEYS)
+    return value not in _EMPTY_TAG_VALUES
+
+
+def stamp_manual_tag_writeback(item: ClothingItem, update_data: dict) -> None:
+    if any(_has_tag_content(f, update_data.get(f)) for f in TAG_WRITEBACK_FIELDS):
+        item.tagging_status = TaggingStatus.tagged
+        item.tagged_by = TaggedBy.manual
+        item.tagged_at = datetime.now(UTC)
 
 
 class ItemService:
@@ -803,6 +822,22 @@ class ItemService:
             "wear_by_day_of_week": wear_by_day,
             "most_common_occasion": most_common_occasion,
         }
+
+    async def get_queue_counts(self, user_id: UUID) -> dict[str, int]:
+        result = await self.db.execute(
+            select(
+                func.count(),
+                func.count().filter(ClothingItem.tagging_status == TaggingStatus.pending),
+                func.count().filter(ClothingItem.needs_wash.is_(True)),
+            ).where(
+                and_(
+                    ClothingItem.user_id == user_id,
+                    ClothingItem.is_archived == False,  # noqa: E712
+                )
+            )
+        )
+        total, pending, needs_wash = result.one()
+        return {"total": total, "pending_tagging": pending, "needs_wash": needs_wash}
 
     async def get_item_types(self, user_id: UUID) -> list[dict]:
         result = await self.db.execute(
