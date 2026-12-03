@@ -1,0 +1,187 @@
+"""Applying a found-photo suggestion to its item: used by the accept route, by the search job
+when PHOTO_SEARCH_AUTO_APPLY is on, and by apply_pending_suggestions for ones already waiting.
+
+The owner's own photo is never lost: it is kept as an extra photo, and when there is no room
+for it the suggestion is not applied.
+"""
+
+import enum
+import logging
+from collections import Counter
+from collections.abc import Callable
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem, ItemImage, ItemStatus
+from app.models.photo_suggestion import (
+    PhotoSuggestion,
+    PhotoSuggestionImage,
+    PhotoSuggestionStatus,
+)
+from app.services.image_service import ImageService
+from app.services.photo_search import arrange
+
+logger = logging.getLogger(__name__)
+
+
+class ApplyOutcome(enum.StrEnum):
+    applied = "applied"
+    not_found = "not_found"  # no pending suggestion for the item's current photo
+    busy = "busy"  # a rotate or background-removal job is changing the photo
+    extras_full = "extras_full"  # no room to keep the owner's photo as an extra one
+    error = "error"
+
+
+def suggestion_files(photo: PhotoSuggestion | PhotoSuggestionImage) -> dict[str, str | None]:
+    return {
+        "image_path": photo.image_path,
+        "medium_path": photo.medium_path,
+        "thumbnail_path": photo.thumbnail_path,
+    }
+
+
+async def pending_suggestion(
+    db: AsyncSession, item: ClothingItem, *, for_update: bool = False
+) -> PhotoSuggestion | None:
+    # Only a suggestion for the photo the item shows now: one found for a photo the owner
+    # has since replaced no longer applies.
+    query = select(PhotoSuggestion).where(
+        PhotoSuggestion.item_id == item.id,
+        PhotoSuggestion.for_image_path == item.image_path,
+        PhotoSuggestion.status == PhotoSuggestionStatus.pending,
+        PhotoSuggestion.images.any(),
+    )
+    if for_update:
+        query = query.with_for_update()
+    return await db.scalar(query)
+
+
+async def apply_suggestion(
+    db: AsyncSession, item: ClothingItem, suggestion: PhotoSuggestion
+) -> ApplyOutcome:
+    """Use the found photos and commit: the best front (else the best worn front, else the best
+    photo) becomes the main photo, the owner's photo is kept as the first extra one, and the
+    back and other views fill the extra slots that are left. Photos that do not fit are deleted.
+
+    The caller holds the item and the suggestion locked (SELECT ... FOR UPDATE) with
+    additional_images loaded. Nothing changes and nothing is committed when the outcome is
+    busy or extras_full.
+    """
+    if item.status == ItemStatus.processing and item.processing_kind is not None:
+        return ApplyOutcome.busy
+    room = MAX_ADDITIONAL_IMAGES - len(item.additional_images)
+    if room < 1:
+        return ApplyOutcome.extras_full
+
+    main, *others = arrange(list(suggestion.images))
+    # The owner's own photo always comes first among the extras; found photos fill what is left.
+    kept_extras = [
+        (item.image_path, item.thumbnail_path, item.medium_path),
+        *[(o.image_path, o.thumbnail_path, o.medium_path) for o in others[: room - 1]],
+    ]
+    unused = others[room - 1 :]
+    position = max((img.position for img in item.additional_images), default=-1) + 1
+    for offset, (image_path, thumbnail_path, medium_path) in enumerate(kept_extras):
+        item.additional_images.append(
+            ItemImage(
+                item_id=item.id,
+                image_path=image_path,
+                thumbnail_path=thumbnail_path,
+                medium_path=medium_path,
+                position=position + offset,
+            )
+        )
+
+    old_backup = item.original_image_path
+    item.image_path = main.image_path
+    item.thumbnail_path = main.thumbnail_path
+    item.medium_path = main.medium_path
+    item.image_hash = main.image_hash
+    # The background-removal backup belonged to the photo that is now an extra one, so
+    # "restore original" must not write it over the new main photo.
+    item.original_image_path = None
+    suggestion.status = PhotoSuggestionStatus.accepted
+    suggestion.decided_at = datetime.now(UTC)
+    unused_files = [suggestion_files(image) for image in unused]
+    for image in unused:
+        suggestion.images.remove(image)
+    await db.commit()
+    await db.refresh(
+        item,
+        attribute_names=[
+            "image_path",
+            "thumbnail_path",
+            "medium_path",
+            "image_hash",
+            "original_image_path",
+            "updated_at",
+            "additional_images",
+        ],
+    )
+
+    image_service = ImageService()
+    if old_backup:
+        image_service.delete_images({"original_backup_path": old_backup})
+    for files in unused_files:
+        image_service.delete_images(files)
+    return ApplyOutcome.applied
+
+
+async def apply_pending_for_item(db: AsyncSession, item_id: UUID) -> ApplyOutcome:
+    """Apply the item's pending suggestion, if any. Never raises; anything but applied leaves
+    the suggestion pending, so the item dialog still offers it."""
+    try:
+        item = await db.scalar(
+            select(ClothingItem)
+            .where(ClothingItem.id == item_id)
+            .with_for_update()
+            .options(selectinload(ClothingItem.additional_images))
+        )
+        suggestion = await pending_suggestion(db, item, for_update=True) if item else None
+        outcome = (
+            ApplyOutcome.not_found
+            if suggestion is None
+            else await apply_suggestion(db, item, suggestion)
+        )
+    except Exception as e:
+        logger.warning(f"Could not apply the photo suggestion for item {item_id}: {e}")
+        outcome = ApplyOutcome.error
+    if outcome != ApplyOutcome.applied:
+        await db.rollback()
+    if outcome in (ApplyOutcome.busy, ApplyOutcome.extras_full):
+        logger.info(f"Photo suggestion for item {item_id} kept pending: {outcome}")
+    elif outcome == ApplyOutcome.applied:
+        logger.info(f"Applied the photos found online to item {item_id}")
+    return outcome
+
+
+async def apply_pending_suggestions(
+    session_factory: Callable[[], AsyncSession], user_id: UUID | None = None
+) -> dict[str, int]:
+    """Apply every pending suggestion (of one user, or all), one item per transaction.
+
+    Returns how many items ended in each outcome (applied, busy, extras_full, not_found,
+    error); every outcome but applied leaves the suggestion pending.
+    """
+    async with session_factory() as db:
+        query = (
+            select(PhotoSuggestion.item_id)
+            .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
+            .where(
+                PhotoSuggestion.status == PhotoSuggestionStatus.pending,
+                PhotoSuggestion.for_image_path == ClothingItem.image_path,
+            )
+            .order_by(PhotoSuggestion.created_at)
+        )
+        if user_id is not None:
+            query = query.where(ClothingItem.user_id == user_id)
+        item_ids = list(dict.fromkeys((await db.scalars(query)).all()))
+    counts: Counter[str] = Counter()
+    for item_id in item_ids:
+        async with session_factory() as db:
+            counts[await apply_pending_for_item(db, item_id)] += 1
+    return {outcome.value: counts.get(outcome, 0) for outcome in ApplyOutcome}

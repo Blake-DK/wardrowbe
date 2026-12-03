@@ -18,6 +18,7 @@ import pytest
 from httpx import AsyncClient
 from PIL import Image
 from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
 
 from app.api.items import MAX_ADDITIONAL_IMAGES
 from app.config import get_settings
@@ -27,7 +28,7 @@ from app.models.photo_suggestion import (
     PhotoSuggestionImage,
     PhotoSuggestionStatus,
 )
-from app.services import photo_search
+from app.services import photo_search, photo_suggestion_service
 from app.services.ai_service import AIService, ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
@@ -45,6 +46,7 @@ from app.services.photo_search import (
     parse_candidates,
     parse_view,
 )
+from app.services.photo_suggestion_service import apply_pending_suggestions
 from app.workers import photo_search as photo_search_job
 from app.workers import tagging
 from app.workers.photo_search import photo_search_job_id, search_item_photo
@@ -984,8 +986,8 @@ class TestSearchJob:
         await db_session.commit()
         return item
 
-    async def _search(self, db_session, monkeypatch, item, finder):
-        monkeypatch.setattr(photo_search_job, "get_settings", _active_settings)
+    async def _search(self, db_session, monkeypatch, item, finder, **settings):
+        monkeypatch.setattr(photo_search_job, "get_settings", lambda: _active_settings(**settings))
         monkeypatch.setattr(photo_search_job, "find_clearer_photo", finder)
         with (
             patch("app.workers.photo_search.get_db_session", return_value=db_session),
@@ -1180,8 +1182,7 @@ async def _pending_suggestion(
         medium_path=f"{user.id}/mine_medium.jpg",
         thumbnail_path=f"{user.id}/mine_thumb.jpg",
         image_hash="1111222233334444",
-        status=ItemStatus.ready,
-        **item_fields,
+        **{"status": ItemStatus.ready, **item_fields},
     )
     db_session.add(item)
     await db_session.flush()
@@ -1494,6 +1495,160 @@ class TestPhotoSuggestionApi:
         headers = {"Authorization": f"Bearer {with_images['token']}"}
         (image,) = (await client.get(url, headers=headers)).json()["images"]
         assert "sig=" in image["image_url"]
+
+
+class TestAutoApply:
+    async def _item(self, db_session, user, *, extras=0, **fields):
+        item = ClothingItem(
+            user_id=user.id,
+            type="t-shirt",
+            image_path=f"{user.id}/mine.jpg",
+            medium_path=f"{user.id}/mine_medium.jpg",
+            thumbnail_path=f"{user.id}/mine_thumb.jpg",
+            **{"status": ItemStatus.ready, **fields},
+        )
+        db_session.add(item)
+        await db_session.flush()
+        for position in range(extras):
+            db_session.add(
+                ItemImage(
+                    item_id=item.id, image_path=f"{user.id}/extra{position}.jpg", position=position
+                )
+            )
+        await db_session.commit()
+        return item
+
+    async def _search(self, db_session, monkeypatch, item, user, *, auto_apply=True):
+        found = [_found(user, "back", "back", 0.95), _found(user, "front", "front", 0.9)]
+        return await TestSearchJob()._search(
+            db_session,
+            monkeypatch,
+            item,
+            AsyncMock(return_value=arrange(found)),
+            photo_search_auto_apply=auto_apply,
+        )
+
+    async def _state(self, db_session, item_id):
+        db_session.expire_all()
+        item = await db_session.scalar(
+            select(ClothingItem)
+            .where(ClothingItem.id == item_id)
+            .options(selectinload(ClothingItem.additional_images))
+        )
+        suggestion = await db_session.scalar(
+            select(PhotoSuggestion).where(PhotoSuggestion.item_id == item_id)
+        )
+        return item, suggestion
+
+    @pytest.mark.asyncio
+    async def test_found_photos_are_applied_straight_away(self, db_session, test_user, monkeypatch):
+        item = await self._item(db_session, test_user)
+        item_id, uid = item.id, test_user.id
+
+        result = await self._search(db_session, monkeypatch, item, test_user)
+
+        assert result["status"] == PhotoSuggestionStatus.accepted
+        item, suggestion = await self._state(db_session, item_id)
+        assert suggestion.status == PhotoSuggestionStatus.accepted
+        assert suggestion.decided_at is not None
+        assert item.image_path == f"{uid}/front.jpg"
+        assert [img.image_path for img in item.additional_images] == [
+            f"{uid}/mine.jpg",
+            f"{uid}/back.jpg",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_off_by_default_the_owner_decides(self, db_session, test_user, monkeypatch):
+        from app.config import Settings
+
+        assert Settings.model_fields["photo_search_auto_apply"].default is False
+        item = await self._item(db_session, test_user)
+        item_id, uid = item.id, test_user.id
+
+        result = await self._search(db_session, monkeypatch, item, test_user, auto_apply=False)
+
+        assert result["status"] == PhotoSuggestionStatus.pending
+        item, suggestion = await self._state(db_session, item_id)
+        assert suggestion.status == PhotoSuggestionStatus.pending
+        assert item.image_path == f"{uid}/mine.jpg"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("extras", "fields"),
+        [
+            (MAX_ADDITIONAL_IMAGES, {}),
+            (0, {"status": ItemStatus.processing, "processing_kind": "rotate"}),
+        ],
+    )
+    async def test_kept_pending_when_the_owners_photo_has_no_room_or_the_item_is_busy(
+        self, db_session, test_user, monkeypatch, extras, fields
+    ):
+        item = await self._item(db_session, test_user, extras=extras, **fields)
+        item_id, uid = item.id, test_user.id
+
+        result = await self._search(db_session, monkeypatch, item, test_user)
+
+        assert result["status"] == PhotoSuggestionStatus.pending
+        item, suggestion = await self._state(db_session, item_id)
+        assert suggestion.status == PhotoSuggestionStatus.pending
+        assert len(suggestion.images) == 2
+        assert item.image_path == f"{uid}/mine.jpg"
+        assert len(item.additional_images) == extras
+
+    @pytest.mark.asyncio
+    async def test_an_error_while_applying_keeps_it_pending_and_never_raises(
+        self, db_session, test_user, monkeypatch
+    ):
+        item = await self._item(db_session, test_user)
+        item_id, uid = item.id, test_user.id
+        monkeypatch.setattr(
+            photo_suggestion_service,
+            "apply_suggestion",
+            AsyncMock(side_effect=RuntimeError("disk full")),
+        )
+
+        result = await self._search(db_session, monkeypatch, item, test_user)
+
+        assert result["status"] == PhotoSuggestionStatus.pending
+        item, suggestion = await self._state(db_session, item_id)
+        assert suggestion.status == PhotoSuggestionStatus.pending
+        assert item.image_path == f"{uid}/mine.jpg"
+
+    @pytest.mark.asyncio
+    async def test_apply_pending_suggestions_reports_what_happened(
+        self, db_session, session_maker, test_user, other_user
+    ):
+        applied, _ = await _pending_suggestion(db_session, test_user)
+        full, _ = await _pending_suggestion(db_session, test_user, extras=MAX_ADDITIONAL_IMAGES)
+        busy, _ = await _pending_suggestion(
+            db_session, test_user, status=ItemStatus.processing, processing_kind="rotate"
+        )
+        replaced, _ = await _pending_suggestion(db_session, test_user)
+        replaced.image_path = f"{test_user.id}/replaced.jpg"
+        others, _ = await _pending_suggestion(db_session, other_user)
+        await db_session.commit()
+
+        counts = await apply_pending_suggestions(session_maker, user_id=test_user.id)
+
+        assert counts == {
+            "applied": 1,
+            "not_found": 0,
+            "busy": 1,
+            "extras_full": 1,
+            "error": 0,
+        }
+        statuses = dict(
+            (
+                await db_session.execute(
+                    select(PhotoSuggestion.item_id, PhotoSuggestion.status).execution_options(
+                        populate_existing=True
+                    )
+                )
+            ).all()
+        )
+        assert statuses[applied.id] == PhotoSuggestionStatus.accepted
+        for kept in (full, busy, replaced, others):
+            assert statuses[kept.id] == PhotoSuggestionStatus.pending
 
 
 class TestMigration:

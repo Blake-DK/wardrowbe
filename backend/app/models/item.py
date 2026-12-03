@@ -26,6 +26,9 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
+# Extra photos an item may have besides its main photo.
+MAX_ADDITIONAL_IMAGES = 4
+
 # Columns that mirror the tags JSONB key of the same name, so every writer of one must write both.
 TAG_COLUMNS = ("colors", "primary_color", "pattern", "material", "style", "season", "formality")
 

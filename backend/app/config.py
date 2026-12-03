@@ -132,6 +132,9 @@ class Settings(BaseSettings):
     # True searches only photos tagging rated poor; false searches every analysed main photo
     # (still once per photo).
     photo_search_only_poor: bool = Field(default=True)
+    # True applies found photos straight away (the owner's photo is kept as an extra one);
+    # false leaves them for the owner to accept or decline in the item dialog.
+    photo_search_auto_apply: bool = Field(default=False)
 
     @property
     def photo_search_active(self) -> bool:

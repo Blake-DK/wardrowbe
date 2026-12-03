@@ -28,6 +28,7 @@ from app.api.pagination import PaginationParams
 from app.config import get_settings
 from app.database import DbSession
 from app.models.item import (
+    MAX_ADDITIONAL_IMAGES,
     ClothingItem,
     ItemHistory,
     ItemImage,
@@ -94,7 +95,6 @@ from app.workers.settings import get_redis_settings
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-MAX_ADDITIONAL_IMAGES = 4
 
 router = APIRouter(prefix="/items", tags=["Items"])
 

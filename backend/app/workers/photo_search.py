@@ -31,6 +31,7 @@ from app.services.photo_search import (
     item_context,
     stored_files,
 )
+from app.services.photo_suggestion_service import ApplyOutcome, apply_pending_for_item
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
 
@@ -155,6 +156,19 @@ async def _record(
         await db.close()
 
 
+async def _auto_apply(ctx: dict, item_id: UUID) -> str:
+    """Apply the suggestion just stored. When it cannot be (no room for the owner's photo as an
+    extra one, the photo is being edited, any error), it stays pending for the owner to decide."""
+    db = get_db_session(ctx)
+    try:
+        outcome = await apply_pending_for_item(db, item_id)
+    finally:
+        await db.close()
+    if outcome == ApplyOutcome.applied:
+        return PhotoSuggestionStatus.accepted
+    return PhotoSuggestionStatus.pending
+
+
 MAX_LOGGED_MESSAGE = 300
 
 
@@ -230,6 +244,8 @@ async def search_item_photo(
         status = await _record(
             ctx, item_uuid, for_image_path, found, list(quality_issues or []), image_service
         )
+        if status == PhotoSuggestionStatus.pending and get_settings().photo_search_auto_apply:
+            status = await _auto_apply(ctx, item_uuid)
         return {"status": status, "item_id": item_id}
     except Exception as e:
         logger.warning(f"Photo search for item {item_id} stopped: {e}")
