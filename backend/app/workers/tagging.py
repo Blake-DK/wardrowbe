@@ -398,6 +398,7 @@ async def tag_item_image(
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
+        notes: str | None = None
         db = get_db_session(ctx)
         try:
             # Get the item to find user_id
@@ -408,6 +409,7 @@ async def tag_item_image(
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
+            notes = item.notes
 
             # Overwritten on every attempt (not set-once), so a retry's backoff wait
             # reads as "queued for retry," not "still analyzing."
@@ -434,7 +436,8 @@ async def tag_item_image(
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
         tags = await asyncio.wait_for(
-            ai_service.analyze_image(path, locale=locale), timeout=_tagging_call_budget(ai_service)
+            ai_service.analyze_image(path, locale=locale, notes=notes),
+            timeout=_tagging_call_budget(ai_service),
         )
 
         logger.info(

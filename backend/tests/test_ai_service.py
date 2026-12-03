@@ -1156,6 +1156,49 @@ class TestReasoningEffort:
         assert mock_post.call_count == 1
 
 
+class TestOwnerNotes:
+    """The item's notes travel with the photo in both analysis requests."""
+
+    @staticmethod
+    def _ok(content: str) -> httpx.Response:
+        return _mock_response(
+            {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+        )
+
+    async def _analyze(self, notes):
+        service = AIService()
+        replies = [
+            self._ok('{"type": "shirt", "primary_color": "navy"}'),
+            self._ok("A navy shirt."),
+        ]
+        with (
+            patch.object(AIService, "_preprocess_image", return_value="aGk="),
+            patch("httpx.AsyncClient.post", side_effect=replies) as post,
+        ):
+            await service.analyze_image("unused.jpg", locale="en", notes=notes)
+        return [call.kwargs["json"]["messages"][-1]["content"] for call in post.call_args_list]
+
+    @pytest.mark.asyncio
+    async def test_notes_are_sent_next_to_the_photo_in_both_requests(self):
+        contents = await self._analyze("100% linen, navy not black")
+        assert len(contents) == 2
+        for content in contents:
+            assert content[0]["type"] == "image_url"
+            assert content[1]["type"] == "text"
+            assert "100% linen, navy not black" in content[1]["text"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("notes", [None, "", "   "])
+    async def test_without_notes_only_the_photo_is_sent(self, notes):
+        contents = await self._analyze(notes)
+        assert all(len(content) == 1 and content[0]["type"] == "image_url" for content in contents)
+
+    @pytest.mark.asyncio
+    async def test_long_notes_are_cut_short(self):
+        contents = await self._analyze("x" * 5000)
+        assert contents[0][1]["text"].count("x") == 1000
+
+
 class TestTextTemperature:
     """AI_TEXT_TEMPERATURE: sent by default, left out when set to none."""
 

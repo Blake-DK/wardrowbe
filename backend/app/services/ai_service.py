@@ -199,6 +199,27 @@ def _http_error_detail(response: httpx.Response) -> str:
     return (_error_field(response, "message") or getattr(response, "text", "") or "")[:300]
 
 
+OWNER_NOTES_MAX_CHARS = 1000
+
+
+def _owner_notes_parts(notes: str | None) -> list[dict]:
+    # The owner's own notes on the item (e.g. "100% linen", "navy, not black"). They
+    # travel as user content next to the photo, never in the system prompt.
+    cleaned = (notes or "").strip()
+    if not cleaned:
+        return []
+    return [
+        {
+            "type": "text",
+            "text": (
+                "The owner's notes about this garment. Where they state a fact about it "
+                "(type, material, colour, pattern, fit, brand, season), trust them over "
+                "what the photo seems to show:\n" + cleaned[:OWNER_NOTES_MAX_CHARS]
+            ),
+        }
+    ]
+
+
 def _health_probe_model(endpoint: "AIEndpointConfig") -> str | None:
     # Model fields are comma-separated rotation lists and either may be unset (#355).
     for models in (endpoint.text_model, endpoint.vision_model):
@@ -663,10 +684,14 @@ class AIService:
             last_error.retryable = True
         return None, last_error, None
 
-    async def analyze_image(self, image_path: str | Path, *, locale: str) -> ClothingTags:
+    async def analyze_image(
+        self, image_path: str | Path, *, locale: str, notes: str | None = None
+    ) -> ClothingTags:
         # PIL preprocessing is CPU-bound and synchronous; run off the event loop so
         # concurrent tagging jobs don't stall each other's in-flight HTTP reads.
         image_base64 = await asyncio.to_thread(self._preprocess_image, image_path)
+
+        notes_parts = _owner_notes_parts(notes)
 
         # System/user separation for injection protection
         messages_tags = [
@@ -678,6 +703,7 @@ class AIService:
                         "type": "image_url",
                         "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
                     },
+                    *notes_parts,
                 ],
             },
         ]
@@ -694,6 +720,7 @@ class AIService:
                         "type": "image_url",
                         "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
                     },
+                    *notes_parts,
                 ],
             },
         ]

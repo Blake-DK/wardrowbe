@@ -202,7 +202,7 @@ class TestAutoRotation:
             def __init__(self, endpoints=None):
                 pass
 
-            async def analyze_image(self, path, locale="en"):
+            async def analyze_image(self, path, locale="en", notes=None):
                 return ClothingTags(type="pants", primary_color="blue", rotation=rotation)
 
         settings = get_settings().model_copy(update={"ai_auto_rotate": auto_rotate})

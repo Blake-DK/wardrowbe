@@ -290,7 +290,7 @@ class TestAiStartedAtLifecycle:
         monkeypatch.setattr(tagging_module, "_tagging_call_budget", lambda ai_service: 0.05)
         started = False
 
-        async def _hang(self, path, locale="en"):
+        async def _hang(self, path, locale="en", notes=None):
             nonlocal started
             started = True
             await asyncio.sleep(10)
@@ -982,3 +982,27 @@ class TestBatchProgress:
         body = (await client.get("/api/v1/items/tagging-progress", headers=auth_headers)).json()
         assert body["batch_total"] == 1
         assert body["batch_completed"] == 0
+
+
+@pytest.mark.asyncio
+async def test_the_items_notes_reach_the_analysis(db_session: AsyncSession, test_user):
+    item = ClothingItem(
+        user_id=test_user.id,
+        type="unknown",
+        image_path="t/x.jpg",
+        status=ItemStatus.processing,
+        notes="100% linen, navy not black",
+    )
+    db_session.add(item)
+    await db_session.commit()
+
+    with (
+        patch("app.workers.tagging.get_db_session", return_value=db_session),
+        patch.object(db_session, "close", new_callable=AsyncMock),
+        patch.object(AIService, "analyze_image", new_callable=AsyncMock) as analyze,
+    ):
+        analyze.side_effect = RuntimeError("stop after the call")
+        with pytest.raises(Retry):
+            await tag_item_image({"job_try": 1}, str(item.id), __file__)
+
+    assert analyze.await_args.kwargs["notes"] == "100% linen, navy not black"
