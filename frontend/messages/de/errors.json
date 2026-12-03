@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "Kombination nicht gefunden",
   "PAIRING_PARTNER_REQUIRED": "Eine Kombination braucht neben dem Ausgangsstück mindestens ein weiteres Stück.",
   "PATCH_EMPTY": "Es gibt nichts zu aktualisieren.",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "Dein aktuelles Foto wird als zusätzliches Foto behalten, aber dieses Stück hat bereits {limit}. Entferne zuerst ein zusätzliches Foto.",
+  "PHOTO_SUGGESTION_NOT_FOUND": "Dieses vorgeschlagene Foto ist nicht mehr verfügbar.",
   "PROXY_EMAIL_INVALID": "Der Auth-Proxy hat eine Remote-Email gesendet, die keine gültige E-Mail-Adresse ist.",
   "PROXY_HEADERS_MISSING": "Der Auth-Proxy muss die Header Remote-User und Remote-Email senden.",
   "PROXY_HEADER_REPEATED": "Der Auth-Proxy hat den Header {header} mehrfach gesendet.",

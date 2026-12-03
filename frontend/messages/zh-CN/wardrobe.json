@@ -329,7 +329,22 @@
       "wearsSinceWash": "清洗后穿着次数：{current}/{max}",
       "wornCount": "{count, plural, one {已穿着 # 次} other {已穿着 # 次}}"
     },
-    "washInterval": "清洗间隔"
+    "washInterval": "清洗间隔",
+    "photoSuggestion": {
+      "title": "在网上找到更清晰的照片",
+      "description": "看起来是同一件单品。要把更清晰的照片设为主照片吗？你的照片会保留为额外照片。",
+      "yours": "你的照片",
+      "found": "网上找到",
+      "foundAlt": "在网上找到的同一单品照片",
+      "viewSource": "查看来源页面",
+      "viewSourceAt": "在 {site} 上查看",
+      "accept": "使用这张照片",
+      "decline": "保留我的照片",
+      "accepted": "照片已更新。你的照片已保留为额外照片。",
+      "declined": "已保留你的照片。",
+      "acceptError": "无法使用这张照片。",
+      "declineError": "无法保存你的选择。"
+    }
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"

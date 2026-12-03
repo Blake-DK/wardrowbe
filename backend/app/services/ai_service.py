@@ -72,6 +72,10 @@ class ClothingTags(BaseModel):
     # Degrees clockwise the photo must turn for the garment to be upright (0, 90,
     # 180 or 270). Not a tag: the tagging worker may rotate the photo with it.
     rotation: int = 0
+    # How usable the photo itself is ("good" or "poor") and short reasons when poor.
+    # Not tags: the tagging worker may look for a clearer photo online with them.
+    photo_quality: str = "good"
+    photo_issues: list[str] = []
 
     def has_content(self) -> bool:
         return bool(
@@ -169,6 +173,21 @@ def _extract_json(text: str) -> Any:
                     except json.JSONDecodeError:
                         break
     return None
+
+
+def _parse_photo_quality(value: object) -> str:
+    return "poor" if isinstance(value, str) and value.strip().lower() == "poor" else "good"
+
+
+MAX_PHOTO_ISSUES = 3
+MAX_PHOTO_ISSUE_LENGTH = 40
+
+
+def _parse_photo_issues(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    issues = [v.strip().lower()[:MAX_PHOTO_ISSUE_LENGTH] for v in value if isinstance(v, str)]
+    return [issue for issue in issues if issue][:MAX_PHOTO_ISSUES]
 
 
 def _message_rejects_logprobs(message: str) -> bool:
@@ -524,6 +543,9 @@ class AIService:
         tags.fit = validate_value(data.get("fit"), VALID_FIT)
         tags.confidence = compute_tag_completeness(tags)
         tags.rotation = _parse_rotation(data.get("rotation"))
+        tags.photo_quality = _parse_photo_quality(data.get("photo_quality"))
+        if tags.photo_quality == "poor":
+            tags.photo_issues = _parse_photo_issues(data.get("photo_issues"))
 
         logger.info(
             f"Parsed tags: type={tags.type}, color={tags.primary_color}, pattern={tags.pattern}"

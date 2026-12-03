@@ -329,7 +329,22 @@
       "wearsSinceWash": "洗濯後の着用：{current}/{max}",
       "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}"
     },
-    "washInterval": "洗濯間隔"
+    "washInterval": "洗濯間隔",
+    "photoSuggestion": {
+      "title": "より鮮明な写真をオンラインで見つけました",
+      "description": "同じアイテムのようです。鮮明な写真をメイン写真にしますか？今の写真は追加写真として残ります。",
+      "yours": "あなたの写真",
+      "found": "オンラインで発見",
+      "foundAlt": "オンラインで見つけた同じアイテムの写真",
+      "viewSource": "元のページを見る",
+      "viewSourceAt": "{site}で見る",
+      "accept": "この写真を使う",
+      "decline": "自分の写真のままにする",
+      "accepted": "写真を更新しました。元の写真は追加写真として残しています。",
+      "declined": "今の写真のままにしました。",
+      "acceptError": "この写真を使えませんでした。",
+      "declineError": "選択を保存できませんでした。"
+    }
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"

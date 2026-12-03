@@ -35,5 +35,11 @@ ROTATION (required, pick one):
 0, 90, 180, 270
 How many degrees CLOCKWISE the photo must be turned so the garment appears upright, the way it is worn or shown in a shop (collar or waistband at the top). Use 0 when it is already upright or you cannot tell.
 
+PHOTO_QUALITY (required, pick one):
+good, poor
+Rate the photo itself, not the garment. Use poor only when the garment is hard to see: blurry, too dark or overexposed, crumpled or folded, cropped so part of it is missing, or on a cluttered background. Otherwise use good.
+
+PHOTO_ISSUES (list, empty when PHOTO_QUALITY is good): up to 3 short reasons, e.g. "blurry", "dark", "crumpled", "cropped", "cluttered background".
+
 Output this exact JSON structure (a single object, NOT wrapped in an array):
-{"type":"TYPE","subtype":null,"primary_color":"COLOR","colors":["COLOR1"],"pattern":"PATTERN","material":null,"formality":"FORMALITY","style":["STYLE1"],"season":["SEASON1","SEASON2"],"fit":null,"rotation":0}
+{"type":"TYPE","subtype":null,"primary_color":"COLOR","colors":["COLOR1"],"pattern":"PATTERN","material":null,"formality":"FORMALITY","style":["STYLE1"],"season":["SEASON1","SEASON2"],"fit":null,"rotation":0,"photo_quality":"good","photo_issues":[]}

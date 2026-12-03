@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "Combinaison introuvable",
   "PAIRING_PARTNER_REQUIRED": "Une combinaison nécessite au moins un autre article en plus de l'article d'origine.",
   "PATCH_EMPTY": "Il n'y a rien à mettre à jour.",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "Votre photo actuelle est conservée comme photo supplémentaire, mais cet article en a déjà {limit}. Supprimez d'abord une photo supplémentaire.",
+  "PHOTO_SUGGESTION_NOT_FOUND": "Cette photo suggérée n'est plus disponible.",
   "PROXY_EMAIL_INVALID": "Le proxy d'authentification a envoyé un Remote-Email qui n'est pas une adresse e-mail valide.",
   "PROXY_HEADERS_MISSING": "Le proxy d'authentification doit envoyer les en-têtes Remote-User et Remote-Email.",
   "PROXY_HEADER_REPEATED": "Le proxy d'authentification a envoyé l'en-tête {header} plusieurs fois.",

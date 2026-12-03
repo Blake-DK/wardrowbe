@@ -329,7 +329,22 @@
       "wearsSinceWash": "Getragen seit Wäsche: {current}/{max}",
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}"
     },
-    "washInterval": "Waschintervall"
+    "washInterval": "Waschintervall",
+    "photoSuggestion": {
+      "title": "Besseres Foto online gefunden",
+      "description": "Das sieht nach demselben Stück aus. Das klarere Foto als Hauptfoto verwenden? Dein Foto bleibt als zusätzliches Foto erhalten.",
+      "yours": "Dein Foto",
+      "found": "Online gefunden",
+      "foundAlt": "Online gefundenes Foto desselben Stücks",
+      "viewSource": "Quellseite ansehen",
+      "viewSourceAt": "Auf {site} ansehen",
+      "accept": "Dieses Foto verwenden",
+      "decline": "Mein Foto behalten",
+      "accepted": "Foto aktualisiert. Dein Foto bleibt als zusätzliches Foto erhalten.",
+      "declined": "Dein Foto wurde behalten.",
+      "acceptError": "Dieses Foto konnte nicht übernommen werden.",
+      "declineError": "Deine Auswahl konnte nicht gespeichert werden."
+    }
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"

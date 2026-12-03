@@ -90,6 +90,7 @@ import { ColorEyedropper } from '@/components/color-eyedropper';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
+import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
   diffTags,
@@ -777,6 +778,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     </label>
                   )}
                 </div>
+              )}
+              {!isEditing && (
+                <PhotoSuggestionCard
+                  itemId={item.id}
+                  currentImageUrl={imageUrl}
+                  enabled={!!features?.photo_search}
+                  onAccepted={() => {
+                    setActiveImageIndex(0);
+                    setImageKey((k) => k + 1);
+                  }}
+                />
               )}
             </div>
 

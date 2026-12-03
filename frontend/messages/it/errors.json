@@ -120,6 +120,8 @@
   "PAIRING_NOT_FOUND": "Abbinamento non trovato",
   "PAIRING_PARTNER_REQUIRED": "Un abbinamento richiede almeno un altro capo oltre a quello di partenza.",
   "PATCH_EMPTY": "Non c'è nulla da aggiornare.",
+  "PHOTO_SUGGESTION_EXTRAS_FULL": "La tua foto attuale viene tenuta come foto extra, ma questo capo ne ha già {limit}. Rimuovi prima una foto extra.",
+  "PHOTO_SUGGESTION_NOT_FOUND": "Questa foto suggerita non è più disponibile.",
   "PROXY_EMAIL_INVALID": "Il proxy di autenticazione ha inviato un Remote-Email che non è un indirizzo e-mail valido.",
   "PROXY_HEADERS_MISSING": "Il proxy di autenticazione deve inviare gli header Remote-User e Remote-Email.",
   "PROXY_HEADER_REPEATED": "Il proxy di autenticazione ha inviato l'header {header} più volte.",

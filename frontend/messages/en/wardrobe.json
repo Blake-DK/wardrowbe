@@ -329,7 +329,22 @@
       "wearsSinceWash": "Wears since wash: {current}/{max}",
       "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}"
     },
-    "washInterval": "Wash Interval"
+    "washInterval": "Wash Interval",
+    "photoSuggestion": {
+      "title": "Clearer photo found online",
+      "description": "This looks like the same item. Use the clearer photo as the main one? Your photo stays as an extra photo.",
+      "yours": "Your photo",
+      "found": "Found online",
+      "foundAlt": "Photo of the same item found online",
+      "viewSource": "View the source page",
+      "viewSourceAt": "View on {site}",
+      "accept": "Use this photo",
+      "decline": "Keep my photo",
+      "accepted": "Photo updated. Yours is kept as an extra photo.",
+      "declined": "Kept your photo.",
+      "acceptError": "Couldn't use this photo.",
+      "declineError": "Couldn't save your choice."
+    }
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"

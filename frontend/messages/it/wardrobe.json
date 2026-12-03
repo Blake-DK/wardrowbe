@@ -329,7 +329,22 @@
       "wearsSinceWash": "Utilizzi dal lavaggio: {current}/{max}",
       "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}"
     },
-    "washInterval": "Intervallo lavaggio"
+    "washInterval": "Intervallo lavaggio",
+    "photoSuggestion": {
+      "title": "Trovata online una foto più nitida",
+      "description": "Sembra lo stesso capo. Usare la foto più nitida come foto principale? La tua foto resta come foto extra.",
+      "yours": "La tua foto",
+      "found": "Trovata online",
+      "foundAlt": "Foto dello stesso capo trovata online",
+      "viewSource": "Vedi la pagina di origine",
+      "viewSourceAt": "Vedi su {site}",
+      "accept": "Usa questa foto",
+      "decline": "Tieni la mia foto",
+      "accepted": "Foto aggiornata. La tua resta come foto extra.",
+      "declined": "Hai tenuto la tua foto.",
+      "acceptError": "Impossibile usare questa foto.",
+      "declineError": "Impossibile salvare la tua scelta."
+    }
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"

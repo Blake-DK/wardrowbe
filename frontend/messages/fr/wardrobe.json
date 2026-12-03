@@ -329,7 +329,22 @@
       "wearsSinceWash": "Ports depuis le lavage : {current}/{max}",
       "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}"
     },
-    "washInterval": "Intervalle de lavage"
+    "washInterval": "Intervalle de lavage",
+    "photoSuggestion": {
+      "title": "Photo plus nette trouvée en ligne",
+      "description": "Il semble s'agir du même article. Utiliser la photo plus nette comme photo principale ? Votre photo est conservée comme photo supplémentaire.",
+      "yours": "Votre photo",
+      "found": "Trouvée en ligne",
+      "foundAlt": "Photo du même article trouvée en ligne",
+      "viewSource": "Voir la page source",
+      "viewSourceAt": "Voir sur {site}",
+      "accept": "Utiliser cette photo",
+      "decline": "Garder ma photo",
+      "accepted": "Photo mise à jour. La vôtre est conservée comme photo supplémentaire.",
+      "declined": "Votre photo a été conservée.",
+      "acceptError": "Impossible d'utiliser cette photo.",
+      "declineError": "Impossible d'enregistrer votre choix."
+    }
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"

@@ -44,6 +44,13 @@ data:
   # tagging, extra photos when added). Needs a vision model that judges
   # orientation well; local models often do not.
   AI_AUTO_ROTATE: "false"
+  # "true" looks online for a clearer photo when tagging rates an item's photo
+  # poor, using Claude's web search (needs anthropic-api-key in wardrobe-secrets).
+  # The owner is always asked before a photo is swapped.
+  PHOTO_SEARCH_ENABLED: "false"
+  PHOTO_SEARCH_MODEL: "claude-opus-5-5"
+  PHOTO_SEARCH_MAX_SEARCHES: "3"
+  PHOTO_SEARCH_MAX_FETCHES: "3"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

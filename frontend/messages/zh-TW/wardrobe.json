@@ -329,7 +329,22 @@
       "wearsSinceWash": "洗滌後穿著次數：{current}/{max}",
       "wornCount": "{count, plural, one {已穿著 # 次} other {已穿著 # 次}}"
     },
-    "washInterval": "洗滌間隔"
+    "washInterval": "洗滌間隔",
+    "photoSuggestion": {
+      "title": "在網路上找到更清晰的照片",
+      "description": "看起來是同一件單品。要把更清晰的照片設為主照片嗎？你的照片會保留為額外照片。",
+      "yours": "你的照片",
+      "found": "網路上找到",
+      "foundAlt": "在網路上找到的同一單品照片",
+      "viewSource": "查看來源頁面",
+      "viewSourceAt": "在 {site} 上查看",
+      "accept": "使用這張照片",
+      "decline": "保留我的照片",
+      "accepted": "照片已更新。你的照片已保留為額外照片。",
+      "declined": "已保留你的照片。",
+      "acceptError": "無法使用這張照片。",
+      "declineError": "無法儲存你的選擇。"
+    }
   },
   "lightbox": {
     "openInWardrobe": "在衣櫥中開啟"

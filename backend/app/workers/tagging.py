@@ -33,6 +33,7 @@ from app.services.item_service import ItemService
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
+from app.workers.photo_search import queue_photo_search
 from app.workers.queues import IMAGE_PROCESSING_KINDS, IMAGE_QUEUE, WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
@@ -232,15 +233,16 @@ AUTO_ROTATE_DIRECTIONS = {90: "cw", 180: "180", 270: "ccw"}
 
 async def queue_auto_rotation(
     ctx: dict, db: AsyncSession, item_id: UUID, user_id: UUID, degrees: int
-) -> None:
+) -> bool:
     """Queue the image worker's rotate job to turn a tagged item's photo upright.
 
     Claims the item as a manual rotate does, so thumbnails are regenerated the
-    same way and a busy item is left alone. Never raises: tagging already succeeded.
+    same way and a busy item is left alone. Returns whether a job was queued.
+    Never raises: tagging already succeeded.
     """
     direction = AUTO_ROTATE_DIRECTIONS.get(degrees)
     if direction is None or not get_settings().ai_auto_rotate:
-        return
+        return False
     try:
         redis = ctx.get("redis")
         if redis is None:
@@ -250,7 +252,7 @@ async def queue_auto_rotation(
         await db.commit()
         if claim is None:
             logger.info(f"Skipping auto-rotation for item {item_id}: it is busy or archived")
-            return
+            return False
         try:
             job = await redis.enqueue_job(
                 "rotate_item_image_job",
@@ -267,8 +269,10 @@ async def queue_auto_rotation(
             await db.commit()
             raise
         logger.info(f"Queued auto-rotation for item {item_id}: {degrees} degrees clockwise")
+        return True
     except Exception as e:
         logger.warning(f"Could not queue auto-rotation for item {item_id}: {e}")
+        return False
 
 
 async def orient_item_image(ctx: dict, image_id: str) -> dict[str, Any]:
@@ -558,12 +562,15 @@ async def tag_item_image(
             await db.commit()
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
 
-            await queue_auto_rotation(ctx, db, item.id, item.user_id, tags.rotation)
+            rotating = await queue_auto_rotation(ctx, db, item.id, item.user_id, tags.rotation)
+            await queue_photo_search(ctx, db, item, tags, after_rotation=rotating)
 
             return {
                 "status": "success",
                 "item_id": item_id,
-                "tags": tags.model_dump(exclude={"raw_response", "rotation"}),
+                "tags": tags.model_dump(
+                    exclude={"raw_response", "rotation", "photo_quality", "photo_issues"}
+                ),
             }
 
         finally:
