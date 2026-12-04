@@ -448,11 +448,15 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 inputMode="url"
                 value={productUrl}
                 maxLength={2048}
+                aria-describedby={fieldId('url-tip')}
                 onChange={(e) => {
                   setEdited(true);
                   setProductUrl(e.target.value);
                 }}
               />
+              <p id={fieldId('url-tip')} className="text-xs text-muted-foreground">
+                {t('form.linkTip')}
+              </p>
             </div>
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor={fieldId('notes')}>{t('form.notes')}</Label>

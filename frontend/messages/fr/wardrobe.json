@@ -460,6 +460,7 @@
       "shop": "Magasin",
       "productName": "Nom ou référence du produit",
       "productUrl": "Lien du produit",
+      "linkTip": "Acheté en ligne ? Collez le lien de votre historique de commandes (l'app de la boutique → Commandes → l'article → Partager). C'est le moyen le plus sûr de le retrouver.",
       "notes": "Autre chose",
       "notesPlaceholder": "Où ou quand vous l'avez acheté, le nom de la couleur…",
       "label": "Photo de l'étiquette ou du logo",
