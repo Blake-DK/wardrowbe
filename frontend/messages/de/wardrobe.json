@@ -439,7 +439,17 @@
       "undoError": "Der Austausch konnte nicht rückgängig gemacht werden."
     },
     "waiting": {
-      "empty": "Nichts wartet auf eine Entscheidung."
+      "empty": "Nichts wartet auf eine Entscheidung.",
+      "options": {
+        "prompt": "Wir waren nicht ganz sicher, welches es ist. Ist es eines davon?",
+        "option": "Option {number}",
+        "choose": "Dieses",
+        "chosen": "Das Foto wird jetzt verwendet.",
+        "chooseError": "Das Foto konnte nicht verwendet werden.",
+        "none": "Keines davon",
+        "noneDone": "Entfernt. Es ist wieder unter „Nicht gefunden“.",
+        "noneError": "Konnte nicht entfernt werden."
+      }
     },
     "notFound": {
       "empty": "Für jedes Stück wurde etwas gefunden oder es wartet.",

@@ -276,6 +276,9 @@ export interface MatchedPhoto extends PhotoUrls {
   id: string;
   view: PhotoView;
   confidence: number | null;
+  // Set on options: the product page the photo came from.
+  source_url?: string | null;
+  product_name?: string | null;
 }
 
 export interface MatchingItem extends PhotoUrls {
@@ -297,6 +300,8 @@ export interface SwappedRow {
 
 export interface WaitingRow {
   suggestion_id: string;
+  // "options": one photo of each product that might be the item, to choose one of or none.
+  kind: 'match' | 'options';
   item: MatchingItem;
   photos: MatchedPhoto[];
   product_name: string | null;

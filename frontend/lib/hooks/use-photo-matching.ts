@@ -100,6 +100,21 @@ export function useUndoSwap() {
   );
 }
 
+export function useChooseOption() {
+  return useMatchingMutation(
+    ({ suggestionId, photoId }: { suggestionId: string; photoId: string }) =>
+      api.post<Item>(`/photo-matching/waiting/${suggestionId}/choose`, { photo_id: photoId }),
+    (_, item) => item?.id
+  );
+}
+
+export function useNoneOfThese() {
+  return useMatchingMutation(
+    (suggestionId: string) => api.post<void>(`/photo-matching/waiting/${suggestionId}/none`),
+    () => undefined
+  );
+}
+
 export interface SearchAgainInput {
   itemId: string;
   brand?: string;

@@ -171,6 +171,50 @@ describe('PhotoMatchingView', () => {
     )
   })
 
+  it('offers possible products to choose one of, or none', async () => {
+    mockApi({
+      '/api/v1/photo-matching/waiting': {
+        total: 1,
+        rows: [
+          {
+            suggestion_id: 'opt-1',
+            kind: 'options',
+            item: item('i4'),
+            photos: [
+              { ...photo('o1', 'front'), product_name: 'Acme Tee', source_url: 'https://shop.example.com/a' },
+              { ...photo('o2', 'front'), product_name: null, source_url: 'https://shop.example.com/b' },
+            ],
+            product_name: null,
+            source_url: null,
+            created_at: '2026-12-03T10:00:00Z',
+          },
+        ],
+      },
+    })
+    renderWithClient(<PhotoMatchingView />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: /tabs.waiting/ }))
+    const row = await screen.findByTestId('options-row')
+    expect(screen.queryByTestId('waiting-row')).not.toBeInTheDocument()
+    const options = within(row).getAllByTestId('option')
+    expect(options).toHaveLength(2)
+    expect(within(options[0]).getByText('Acme Tee')).toBeInTheDocument()
+    expect(within(options[1]).getByText('waiting.options.option')).toBeInTheDocument()
+    expect(within(options[0]).getByRole('link')).toHaveAttribute('href', 'https://shop.example.com/a')
+
+    fireEvent.click(within(options[1]).getByRole('button', { name: /^waiting.options.choose/ }))
+    await waitFor(() =>
+      expect(posts()).toContainEqual({
+        url: '/api/v1/photo-matching/waiting/opt-1/choose',
+        body: JSON.stringify({ photo_id: 'o2' }),
+      })
+    )
+    fireEvent.click(within(row).getByText('waiting.options.none'))
+    await waitFor(() =>
+      expect(posts().map((p) => p.url)).toContain('/api/v1/photo-matching/waiting/opt-1/none')
+    )
+  })
+
   it('sends the details and the label photo to search again', async () => {
     mockApi()
     renderWithClient(<PhotoMatchingView />)

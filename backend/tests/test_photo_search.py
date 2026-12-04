@@ -617,7 +617,14 @@ class TestViews:
 
 class TestFindClearerPhoto:
     async def _run(
-        self, monkeypatch, tmp_path, verdicts, downloads=None, candidates=None, pages=None
+        self,
+        monkeypatch,
+        tmp_path,
+        verdicts,
+        downloads=None,
+        candidates=None,
+        pages=None,
+        options=None,
     ):
         owner = ImageService(storage_path=str(tmp_path))
         owner_paths = await owner.process_and_store(uuid4(), _photo(1), "owner.jpg")
@@ -644,8 +651,71 @@ class TestFindClearerPhoto:
             "- brand: Acme",
             client=client,
             image_service=owner,
+            options=options,
         )
         return found, create, fetch
+
+    @pytest.mark.asyncio
+    async def test_without_a_match_each_possible_product_is_offered_once(
+        self, monkeypatch, tmp_path
+    ):
+        options = []
+        found, _, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [
+                _verdict("front", 0.6, same_item=False),
+                _verdict("back", 0.5, same_item=False),
+                _verdict("front", 0.7),
+            ],
+            options=options,
+        )
+
+        assert found == []
+        assert [(o.source_url, o.confidence) for o in options] == [
+            (CANDIDATE["product_page_url"], CANDIDATE["confidence"]),
+            ("https://other.example.com/p", 0.8),
+        ]
+        assert [o.product_name for o in options] == ["Acme Logo Tee", "Acme Logo Tee"]
+        # The owner's photo and one photo per offered product, three sizes each.
+        assert len(list(tmp_path.rglob("*.jpg"))) == 9
+
+    @pytest.mark.asyncio
+    async def test_a_photo_surely_of_another_item_is_not_offered(self, monkeypatch, tmp_path):
+        options = []
+        surely_not = _verdict("front", 0.95, same_item=False)
+        found, _, _ = await self._run(monkeypatch, tmp_path, [surely_not] * 3, options=options)
+
+        assert found == [] and options == []
+        assert len(list(tmp_path.rglob("*.jpg"))) == 3
+
+    @pytest.mark.asyncio
+    async def test_a_match_leaves_no_options(self, monkeypatch, tmp_path):
+        options = []
+        found, _, _ = await self._run(
+            monkeypatch,
+            tmp_path,
+            [
+                _verdict("front", 0.5, same_item=False),
+                _verdict("front", 0.9),
+                _verdict("front", 0.5, same_item=False),
+            ],
+            options=options,
+        )
+
+        assert [p.view for p in found] == ["front"]
+        assert options == []
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
+
+    @pytest.mark.asyncio
+    async def test_options_are_capped(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(photo_search, "MAX_OPTIONS", 1)
+        options = []
+        maybe = _verdict("front", 0.5, same_item=False)
+        await self._run(monkeypatch, tmp_path, [maybe] * 3, options=options)
+
+        assert [o.source_url for o in options] == [CANDIDATE["product_page_url"]]
+        assert len(list(tmp_path.rglob("*.jpg"))) == 6
 
     @pytest.mark.asyncio
     async def test_collects_every_confirmed_view_front_first(self, monkeypatch, tmp_path):
@@ -1032,6 +1102,32 @@ class TestSearchJob:
         ]
         assert suggestion.images[1].source_url == "https://shop.example.com/back"
         assert "Acme" in finder.await_args.args[2]
+
+    @pytest.mark.asyncio
+    async def test_possible_products_are_stored_as_options(
+        self, db_session, test_user, monkeypatch
+    ):
+        item = await self._item(db_session, test_user)
+
+        async def finder(*args, options, **kwargs):
+            options.extend(
+                [
+                    _found(test_user, "maybe-a", "front", 0.6),
+                    _found(test_user, "maybe-b", "back", 0.4),
+                ]
+            )
+            return []
+
+        result = await self._search(
+            db_session, monkeypatch, item, finder, photo_search_auto_apply=True
+        )
+
+        assert result["status"] == PhotoSuggestionStatus.options
+        (suggestion,) = await self._suggestions(db_session, item)
+        assert [(i.source_url, i.product_name, i.position) for i in suggestion.images] == [
+            ("https://shop.example.com/maybe-a", "Tee", 0),
+            ("https://shop.example.com/maybe-b", "Tee", 1),
+        ]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
