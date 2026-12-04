@@ -711,9 +711,7 @@ class TestOptions:
         assert response.status_code == 200, response.text
         item = await _item_state(db_session, item_id)
         assert item.image_path == chosen_path
-        assert [img.image_path for img in item.additional_images] == [
-            f"{test_user.id}/mine.jpg"
-        ]
+        assert [img.image_path for img in item.additional_images] == [f"{test_user.id}/mine.jpg"]
         assert _exists(chosen_path)
         assert not any(_exists(path) for path in other_paths)
         suggestion = await db_session.get(PhotoSuggestion, suggestion_id)
