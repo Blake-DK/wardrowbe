@@ -70,6 +70,7 @@ async def feature_check() -> dict[str, Any]:
         "max_bulk_upload_count": get_settings().max_bulk_upload_count,
         "ai_ui_enabled": get_settings().effective_ai_ui_enabled,
         "photo_search": get_settings().photo_search_active,
+        "ai_text": get_settings().effective_ai_text_enabled,
     }
     try:
         get_provider()

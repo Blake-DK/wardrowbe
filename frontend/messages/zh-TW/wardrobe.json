@@ -449,7 +449,11 @@
         "declined": "已拒絕",
         "notSearched": "尚未搜尋",
         "searching": "搜尋中…"
-      }
+      },
+      "carousel": "未找到相符的單品",
+      "previous": "上一件",
+      "next": "下一件",
+      "position": "第 {current} 件，共 {total} 件"
     },
     "form": {
       "brand": "品牌",
@@ -528,6 +532,27 @@
       "boots": "靴子",
       "belt": "皮帶",
       "scarf": "圍巾"
+    },
+    "ideas": {
+      "title": "完善衣櫥的建議",
+      "description": "問問 AI 什麼能和你已有的衣物搭配。只有你選擇的才會被加入。",
+      "get": "取得建議",
+      "again": "換一批",
+      "thinking": "正在查看你的衣櫥…",
+      "none": "暫時沒有新建議。",
+      "added": "已加入購物清單。",
+      "addToList": "加入清單",
+      "notForMe": "不適合我"
+    },
+    "shop": {
+      "find": "幫我找",
+      "findAnother": "換一個",
+      "searching": "正在商店裡搜尋，需要一兩分鐘。",
+      "nothing": "這次沒有找到合適的。",
+      "pick": "找到了這些。選一個留在這裡，或者跳過。",
+      "choose": "選擇",
+      "noneOfThese": "都不要",
+      "view": "在 {shop} 查看"
     }
   }
 }

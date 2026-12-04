@@ -1151,6 +1151,7 @@ class TestWorkerFunctionRegistry:
             "tag_item_image",
             "orient_item_image",
             "search_item_photo",
+            "find_want_products",
             "process_scheduled_notification",
             "retry_failed_notifications",
             "check_scheduled_notifications",

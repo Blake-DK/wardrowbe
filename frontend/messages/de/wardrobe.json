@@ -449,7 +449,11 @@
         "declined": "Abgelehnt",
         "notSearched": "Noch nicht gesucht",
         "searching": "Suche läuft…"
-      }
+      },
+      "carousel": "Stücke ohne Treffer",
+      "previous": "Vorheriges Stück",
+      "next": "Nächstes Stück",
+      "position": "{current} von {total}"
     },
     "form": {
       "brand": "Marke",
@@ -528,6 +532,27 @@
       "boots": "Stiefel",
       "belt": "Gürtel",
       "scarf": "Schal"
+    },
+    "ideas": {
+      "title": "Ideen für deine Garderobe",
+      "description": "Frag die KI, was gut zu deinen Sachen passen würde. Hinzugefügt wird nur, was du auswählst.",
+      "get": "Ideen holen",
+      "again": "Neue Ideen",
+      "thinking": "Deine Garderobe wird durchgesehen…",
+      "none": "Gerade keine neuen Ideen.",
+      "added": "Zur Einkaufsliste hinzugefügt.",
+      "addToList": "Zur Liste",
+      "notForMe": "Nichts für mich"
+    },
+    "shop": {
+      "find": "Eins finden",
+      "findAnother": "Anderes finden",
+      "searching": "Suche in den Shops. Das dauert ein, zwei Minuten.",
+      "nothing": "Diesmal nichts Passendes gefunden.",
+      "pick": "Gefunden. Wähle eins, um es hier zu behalten, oder überspringe sie.",
+      "choose": "Auswählen",
+      "noneOfThese": "Keins davon",
+      "view": "Bei {shop} ansehen"
     }
   }
 }

@@ -449,7 +449,11 @@
         "declined": "Refusée",
         "notSearched": "Pas encore recherché",
         "searching": "Recherche en cours…"
-      }
+      },
+      "carousel": "Articles sans correspondance",
+      "previous": "Article précédent",
+      "next": "Article suivant",
+      "position": "{current} sur {total}"
     },
     "form": {
       "brand": "Marque",
@@ -528,6 +532,27 @@
       "boots": "Bottes",
       "belt": "Ceinture",
       "scarf": "Écharpe"
+    },
+    "ideas": {
+      "title": "Des idées pour compléter ta garde-robe",
+      "description": "Demande à l'IA ce qui irait bien avec ce que tu as déjà. Rien n'est ajouté sans ton choix.",
+      "get": "Obtenir des idées",
+      "again": "Nouvelles idées",
+      "thinking": "On parcourt ta garde-robe…",
+      "none": "Pas de nouvelle idée pour le moment.",
+      "added": "Ajouté à ta liste de courses.",
+      "addToList": "Ajouter à la liste",
+      "notForMe": "Pas pour moi"
+    },
+    "shop": {
+      "find": "En trouver un",
+      "findAnother": "En trouver un autre",
+      "searching": "Recherche dans les boutiques. Cela prend une minute ou deux.",
+      "nothing": "Rien de convenable trouvé cette fois.",
+      "pick": "Voici ce qui a été trouvé. Choisis-en un pour le garder ici, ou passe.",
+      "choose": "Choisir",
+      "noneOfThese": "Aucun de ceux-ci",
+      "view": "Voir chez {shop}"
     }
   }
 }

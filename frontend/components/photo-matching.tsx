@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { ExternalLink, Loader2, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -302,7 +302,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
               )
             }
             aria-label={`${t('viewLarger')}: ${row.item.name || t('yours')}`}
-            className="relative h-16 w-16 flex-shrink-0 rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative h-28 w-28 sm:h-36 sm:w-36 flex-shrink-0 rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {(row.item.thumbnail_url || row.item.image_url) && (
               <Image
@@ -310,7 +310,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 alt={row.item.name || t('yours')}
                 fill
                 className="object-cover"
-                sizes="64px"
+                sizes="144px"
               />
             )}
           </button>
@@ -421,6 +421,71 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
   );
 }
 
+const SWIPE_PX = 50;
+
+function isTyping(target: EventTarget): boolean {
+  return target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+}
+
+// One item at a time, so a long list of items without a match is not a wall of forms.
+function NotFoundCarousel({ rows }: { rows: NotFoundRow[] }) {
+  const t = useTranslations('wardrobe.photoMatching.notFound');
+  const [index, setIndex] = useState(0);
+  const [touchX, setTouchX] = useState<number | null>(null);
+  // A row leaves the list once its photos are found, so the position is kept in range.
+  const current = Math.min(index, rows.length - 1);
+  const row = rows[current];
+  const go = (step: number) => setIndex((current + step + rows.length) % rows.length);
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label={t('carousel')}
+      className="mx-auto max-w-2xl space-y-3"
+      onKeyDown={(event) => {
+        if (isTyping(event.target)) return;
+        if (event.key === 'ArrowLeft') go(-1);
+        if (event.key === 'ArrowRight') go(1);
+      }}
+      onTouchStart={(event) => setTouchX(event.touches[0]?.clientX ?? null)}
+      onTouchEnd={(event) => {
+        const end = event.changedTouches[0]?.clientX;
+        if (touchX === null || end === undefined || isTyping(event.target)) return;
+        setTouchX(null);
+        const moved = end - touchX;
+        if (Math.abs(moved) > SWIPE_PX) go(moved < 0 ? 1 : -1);
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          disabled={rows.length < 2}
+          onClick={() => go(-1)}
+          aria-label={t('previous')}
+          title={t('previous')}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {t('position', { current: current + 1, total: rows.length })}
+        </p>
+        <Button
+          variant="outline"
+          size="icon"
+          disabled={rows.length < 2}
+          onClick={() => go(1)}
+          aria-label={t('next')}
+          title={t('next')}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+      <NotFoundCard key={row.item.id} row={row} />
+    </section>
+  );
+}
+
 function SectionList({ section, enabled }: { section: MatchingSection; enabled: boolean }) {
   const t = useTranslations('wardrobe.photoMatching');
   const { data, isLoading } = usePhotoMatchingSection(section, enabled);
@@ -442,14 +507,13 @@ function SectionList({ section, enabled }: { section: MatchingSection; enabled: 
     }[section];
     return <p className="py-12 text-center text-muted-foreground">{empty}</p>;
   }
+  if (section === 'not-found') return <NotFoundCarousel rows={rows as NotFoundRow[]} />;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {section === 'swapped' &&
         (rows as SwappedRow[]).map((row) => <SwappedCard key={row.suggestion_id} row={row} />)}
       {section === 'waiting' &&
         (rows as WaitingRow[]).map((row) => <WaitingCard key={row.suggestion_id} row={row} />)}
-      {section === 'not-found' &&
-        (rows as NotFoundRow[]).map((row) => <NotFoundCard key={row.item.id} row={row} />)}
     </div>
   );
 }

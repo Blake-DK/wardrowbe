@@ -25,6 +25,7 @@ from app.workers.queues import (
     queue_for_kind,
 )
 from app.workers.settings import get_redis_settings
+from app.workers.shop_search import find_want_products
 from app.workers.tagging import orient_item_image, tag_item_image, worker_job_timeout_seconds
 
 logger = logging.getLogger(__name__)
@@ -136,6 +137,7 @@ class WorkerSettings:
         # finished job never blocks a later search of the same photo (an interrupted search
         # records nothing, so the photo can be searched again).
         func(search_item_photo, keep_result=0, keep_result_forever=False),
+        func(find_want_products, keep_result=0, keep_result_forever=False),
         retry_failed_notifications,
         check_scheduled_notifications,
         process_scheduled_notification,

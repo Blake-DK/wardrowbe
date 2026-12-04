@@ -13,6 +13,7 @@ interface Features {
   max_bulk_upload_count?: number;
   ai_ui_enabled?: boolean;
   photo_search?: boolean;
+  ai_text?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -59,6 +60,12 @@ export function useAiUiEnabled(): boolean | undefined {
 export function usePhotoSearchEnabled(): boolean {
   const { data } = useFeatures();
   return data?.photo_search === true;
+}
+
+// Only true once the server says AI text (used for wardrobe ideas) is on.
+export function useAiTextEnabled(): boolean {
+  const { data } = useFeatures();
+  return data?.ai_text === true;
 }
 
 // null means "unknown": callers fall back to learning the limit from the

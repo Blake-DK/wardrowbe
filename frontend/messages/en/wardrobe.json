@@ -449,7 +449,11 @@
         "declined": "Declined",
         "notSearched": "Not searched yet",
         "searching": "Searching…"
-      }
+      },
+      "carousel": "Items without a match",
+      "previous": "Previous item",
+      "next": "Next item",
+      "position": "{current} of {total}"
     },
     "form": {
       "brand": "Brand",
@@ -528,6 +532,27 @@
       "boots": "Boots",
       "belt": "Belt",
       "scarf": "Scarf"
+    },
+    "ideas": {
+      "title": "Ideas to round out your wardrobe",
+      "description": "Ask AI what would go well with what you already own. Nothing is added unless you choose it.",
+      "get": "Get ideas",
+      "again": "New ideas",
+      "thinking": "Looking through your wardrobe…",
+      "none": "No new ideas right now.",
+      "added": "Added to your shopping list.",
+      "addToList": "Add to list",
+      "notForMe": "Not for me"
+    },
+    "shop": {
+      "find": "Find one",
+      "findAnother": "Find another",
+      "searching": "Looking in the shops. This takes a minute or two.",
+      "nothing": "Nothing suitable found this time.",
+      "pick": "Found these. Choose one to keep it here, or skip them.",
+      "choose": "Choose",
+      "noneOfThese": "None of these",
+      "view": "View at {shop}"
     }
   }
 }

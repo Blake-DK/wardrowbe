@@ -147,9 +147,20 @@ class Settings(BaseSettings):
     photo_search_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
     photo_search_verify_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
 
+    # "Find me one" on the shopping list searches only these shops (comma-separated domains,
+    # e.g. "next.co.uk, uniqlo.com"); empty searches the whole web. Uses the photo search key,
+    # model and search limits.
+    shop_search_sites: str = Field(default="")
+
     @property
     def photo_search_active(self) -> bool:
         return self.photo_search_enabled and bool(self.anthropic_api_key)
+
+    @property
+    def shop_search_domains(self) -> tuple[str, ...]:
+        domains = (d.strip().lower() for d in self.shop_search_sites.split(","))
+        cleaned = (d.split("://")[-1].removeprefix("www.").rstrip("/") for d in domains)
+        return tuple(dict.fromkeys(d for d in cleaned if d))
 
     @field_validator("ai_text_temperature", mode="before")
     @classmethod
