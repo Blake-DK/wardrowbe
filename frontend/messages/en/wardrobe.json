@@ -466,7 +466,8 @@
       "searchAgain": "Search again",
       "cancel": "Cancel",
       "started": "Searching again. This can take a few minutes.",
-      "error": "Couldn't start the search."
+      "error": "Couldn't start the search.",
+      "labelKept": "Your label photo from last time is used again."
     },
     "viewLarger": "View larger"
   },

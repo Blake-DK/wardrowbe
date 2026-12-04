@@ -117,6 +117,8 @@ class MatchingSummary(BaseModel):
     waiting: int
     not_found: int
     searching: int
+    # The shops "Find one" searches, for filling in the shop from the brand on this page.
+    shop_sites: list[str] = []
 
 
 class SearchRequested(BaseModel):
@@ -241,6 +243,7 @@ async def matching_summary(
         waiting=await _count(db, _waiting_query(current_user.id)),
         not_found=await _count(db, _not_found_query(current_user.id)),
         searching=searching or 0,
+        shop_sites=list(get_settings().shop_search_domains),
     )
 
 
@@ -570,6 +573,20 @@ async def search_again(
         hint.label_image_path = paths["image_path"]
         hint.label_medium_path = paths.get("medium_path")
         hint.label_thumbnail_path = paths.get("thumbnail_path")
+    else:
+        # No new label photo: the last one the owner gave for this item is used again.
+        previous = await db.scalar(
+            select(PhotoSearchHint)
+            .where(
+                PhotoSearchHint.item_id == item.id, PhotoSearchHint.label_image_path.is_not(None)
+            )
+            .order_by(PhotoSearchHint.requested_at.desc())
+            .limit(1)
+        )
+        if previous is not None:
+            hint.label_image_path = previous.label_image_path
+            hint.label_medium_path = previous.label_medium_path
+            hint.label_thumbnail_path = previous.label_thumbnail_path
 
     # The earlier search of this photo found nothing (or its photos were declined): this
     # request replaces it, so the photo may be searched again.

@@ -466,7 +466,8 @@
       "searchAgain": "Cerca di nuovo",
       "cancel": "Annulla",
       "started": "Nuova ricerca in corso. Può richiedere qualche minuto.",
-      "error": "Impossibile avviare la ricerca."
+      "error": "Impossibile avviare la ricerca.",
+      "labelKept": "Viene riutilizzata la foto dell'etichetta dell'ultima volta."
     },
     "viewLarger": "Ingrandisci"
   },

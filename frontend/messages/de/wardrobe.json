@@ -466,7 +466,8 @@
       "searchAgain": "Erneut suchen",
       "cancel": "Abbrechen",
       "started": "Es wird erneut gesucht. Das kann ein paar Minuten dauern.",
-      "error": "Die Suche konnte nicht gestartet werden."
+      "error": "Die Suche konnte nicht gestartet werden.",
+      "labelKept": "Dein Etikettfoto vom letzten Mal wird wieder verwendet."
     },
     "viewLarger": "Größer anzeigen"
   },

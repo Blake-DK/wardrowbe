@@ -466,7 +466,8 @@
       "searchAgain": "Relancer la recherche",
       "cancel": "Annuler",
       "started": "Nouvelle recherche en cours. Cela peut prendre quelques minutes.",
-      "error": "Impossible de lancer la recherche."
+      "error": "Impossible de lancer la recherche.",
+      "labelKept": "La photo d'étiquette de la dernière fois est réutilisée."
     },
     "viewLarger": "Agrandir"
   },
