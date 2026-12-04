@@ -102,6 +102,7 @@ describe('PhotoMatchingView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(global.fetch).mockReset()
+    window.localStorage.clear()
   })
 
   it('shows the three sections with their counts and the swapped photos first', async () => {
@@ -228,7 +229,6 @@ describe('PhotoMatchingView', () => {
   })
 
   it('remembers what was typed but not sent, until it is sent', async () => {
-    window.localStorage.clear()
     mockApi()
     const first = renderWithClient(<PhotoMatchingView />)
     fireEvent.click(await screen.findByRole('tab', { name: /tabs.notFound/ }))
@@ -308,6 +308,7 @@ describe.each([
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(global.fetch).mockReset()
+    window.localStorage.clear()
   })
 
   const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'))
