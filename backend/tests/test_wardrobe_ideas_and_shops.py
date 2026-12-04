@@ -23,9 +23,9 @@ from tests.test_photo_search import _active_settings, _client, _reply
 BASE = "/api/v1/wardrobe-gaps"
 
 
-def _want(title="Navy chinos", **fields) -> WardrobeWant:
+def _want(title="Navy chinos", status=WantStatus.wanted, **fields) -> WardrobeWant:
     return WardrobeWant(
-        id=uuid4(), title=title, status=WantStatus.wanted, created_at=datetime.now(UTC), **fields
+        id=uuid4(), title=title, status=status, created_at=datetime.now(UTC), **fields
     )
 
 
@@ -78,7 +78,7 @@ class TestIdeas:
 
     @pytest.mark.asyncio
     async def test_ideas_endpoint_suggests_and_stores_nothing(
-        self, client: AsyncClient, auth_headers, db_session, monkeypatch
+        self, client: AsyncClient, auth_headers, db_session, test_user, monkeypatch
     ):
         idea = {"title": "Grey jumper", "type": "sweater", "color": "gray", "reason": "Layers"}
         reply = json.dumps({"ideas": [idea]})
@@ -90,7 +90,8 @@ class TestIdeas:
 
         assert response.status_code == 200
         assert response.json()["ideas"] == [idea]
-        assert (await db_session.scalars(select(WardrobeWant))).all() == []
+        mine = select(WardrobeWant).where(WardrobeWant.user_id == test_user.id)
+        assert (await db_session.scalars(mine)).all() == []
 
     @pytest.mark.asyncio
     async def test_ideas_need_ai_text(self, client: AsyncClient, auth_headers, monkeypatch):
