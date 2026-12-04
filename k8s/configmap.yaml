@@ -63,6 +63,7 @@ data:
   PHOTO_SEARCH_EFFORT: ""
   PHOTO_SEARCH_VERIFY_EFFORT: ""
   SHOP_SEARCH_SITES: ""
+  SHOP_SEARCH_COUNTRY: ""
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

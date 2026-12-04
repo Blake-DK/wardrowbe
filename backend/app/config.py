@@ -151,6 +151,9 @@ class Settings(BaseSettings):
     # e.g. "next.co.uk, uniqlo.com"); empty searches the whole web. Uses the photo search key,
     # model and search limits.
     shop_search_sites: str = Field(default="")
+    # Where the owner lives, e.g. "United Arab Emirates": the search prefers that country's
+    # store (its own site or country path), its currency and delivery there. Empty: no country.
+    shop_search_country: str = Field(default="", max_length=100)
 
     @property
     def photo_search_active(self) -> bool:
