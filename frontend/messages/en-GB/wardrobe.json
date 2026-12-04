@@ -460,6 +460,7 @@
       "shop": "Shop",
       "productName": "Product name or code",
       "productUrl": "Product link",
+      "linkTip": "Bought it online? Paste the link from your order history (the shop's app → Orders → the item → Share). It's the surest way to find it.",
       "notes": "Anything else",
       "notesPlaceholder": "Where or when you bought it, the colour's name…",
       "label": "Photo of the label or logo",

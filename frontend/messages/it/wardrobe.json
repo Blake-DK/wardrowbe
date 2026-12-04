@@ -460,6 +460,7 @@
       "shop": "Negozio",
       "productName": "Nome o codice del prodotto",
       "productUrl": "Link del prodotto",
+      "linkTip": "Comprato online? Incolla il link dalla cronologia degli ordini (l'app del negozio → Ordini → l'articolo → Condividi). È il modo più sicuro per trovarlo.",
       "notes": "Altro",
       "notesPlaceholder": "Dove o quando l'hai comprato, il nome del colore…",
       "label": "Foto dell'etichetta o del logo",

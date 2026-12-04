@@ -180,6 +180,9 @@ describe('PhotoMatchingView', () => {
     expect(within(row).getByText('notFound.state.failed')).toBeInTheDocument()
     fireEvent.click(within(row).getByText('notFound.giveDetails'))
     fireEvent.change(within(row).getByLabelText('form.brand'), { target: { value: ' Acme ' } })
+    expect(within(row).getByLabelText('form.productUrl')).toHaveAccessibleDescription(
+      'form.linkTip'
+    )
     fireEvent.change(within(row).getByLabelText('form.productUrl'), {
       target: { value: 'https://shop.example.com/p' },
     })

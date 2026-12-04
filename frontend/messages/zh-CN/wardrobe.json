@@ -460,6 +460,7 @@
       "shop": "商店",
       "productName": "产品名称或编号",
       "productUrl": "产品链接",
+      "linkTip": "在网上买的？粘贴订单记录里的链接（商店 App → 订单 → 该商品 → 分享）。这是最可靠的找法。",
       "notes": "其他信息",
       "notesPlaceholder": "在哪里或何时购买、颜色名称等…",
       "label": "标签或标志的照片",

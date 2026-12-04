@@ -460,6 +460,7 @@
       "shop": "Geschäft",
       "productName": "Produktname oder Artikelnummer",
       "productUrl": "Produktlink",
+      "linkTip": "Online gekauft? Füge den Link aus deinem Bestellverlauf ein (App des Geschäfts → Bestellungen → Artikel → Teilen). So wird es am sichersten gefunden.",
       "notes": "Sonstiges",
       "notesPlaceholder": "Wo oder wann du es gekauft hast, der Name der Farbe…",
       "label": "Foto des Etiketts oder Logos",
