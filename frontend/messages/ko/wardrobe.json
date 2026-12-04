@@ -453,7 +453,7 @@
       "carousel": "일치 항목이 없는 아이템",
       "previous": "이전 아이템",
       "next": "다음 아이템",
-      "position": "{current} / {total}"
+      "position": "{total}개 중 {current}번째"
     },
     "form": {
       "brand": "브랜드",

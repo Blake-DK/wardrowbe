@@ -111,7 +111,7 @@ describe('WardrobeGapsView', () => {
     renderWithClient(<WardrobeGapsView />)
 
     expect(await screen.findByText('Slim chinos')).toBeInTheDocument()
-    const choices = screen.getAllByRole('button', { name: /shop.choose/ })
+    const choices = screen.getAllByRole('button', { name: /choose/ })
     fireEvent.click(choices[1])
     await waitFor(() =>
       expect(calls('POST')).toContainEqual({
@@ -121,7 +121,7 @@ describe('WardrobeGapsView', () => {
     )
 
     const entry = screen.getByText('Navy chinos').closest('li') as HTMLElement
-    fireEvent.click(within(entry).getByRole('button', { name: /shop.noneOfThese/ }))
+    fireEvent.click(within(entry).getByRole('button', { name: /noneOfThese/ }))
     await waitFor(() =>
       expect(calls('DELETE').map((c) => c.url)).toContain('/api/v1/wardrobe-gaps/wants/w1/results')
     )

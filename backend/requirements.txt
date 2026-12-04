@@ -1,5 +1,7 @@
 # FastAPI and web framework
 fastapi>=0.165.0
+# FastAPI's telemetry passes get_logger arguments by position, which 1.46 refuses.
+opentelemetry-api>=1.45,<1.46
 uvicorn[standard]>=0.54.0
 python-multipart>=0.0.34
 

@@ -453,7 +453,7 @@
       "carousel": "一致が見つからないアイテム",
       "previous": "前のアイテム",
       "next": "次のアイテム",
-      "position": "{current} / {total}"
+      "position": "{total} 件中 {current} 件目"
     },
     "form": {
       "brand": "ブランド",
