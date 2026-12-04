@@ -25,6 +25,7 @@ import {
 } from '@/lib/hooks/use-photo-matching';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import { shopForBrand } from '@/lib/shop-match';
 import type {
   MatchedPhoto,
   MatchingItem,
@@ -279,6 +280,17 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
   const [productUrl, setProductUrl] = useState(row.hint?.product_url ?? '');
   const [notes, setNotes] = useState(row.hint?.notes ?? '');
   const [label, setLabel] = useState<File | null>(null);
+  // The shop filled in from the brand; anything the owner typed there is never replaced.
+  const [filledShop, setFilledShop] = useState<string | null>(null);
+  const { data: summary } = usePhotoMatchingSummary(true);
+  const shopSites = summary?.shop_sites ?? [];
+  const changeBrand = (value: string) => {
+    setBrand(value);
+    if (shop && shop !== filledShop) return;
+    const match = shopForBrand(value, shopSites);
+    setShop(match ?? '');
+    setFilledShop(match);
+  };
   const searching = row.state === 'searching';
   const stateLabel = {
     failed: t('notFound.state.failed'),
@@ -353,7 +365,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 id={fieldId('brand')}
                 value={brand}
                 maxLength={100}
-                onChange={(e) => setBrand(e.target.value)}
+                onChange={(e) => changeBrand(e.target.value)}
               />
             </div>
             <div className="space-y-1">
@@ -362,8 +374,16 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 id={fieldId('shop')}
                 value={shop}
                 maxLength={100}
+                list={shopSites.length > 0 ? fieldId('shops') : undefined}
                 onChange={(e) => setShop(e.target.value)}
               />
+              {shopSites.length > 0 && (
+                <datalist id={fieldId('shops')}>
+                  {shopSites.map((site) => (
+                    <option key={site} value={site} />
+                  ))}
+                </datalist>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor={fieldId('product')}>{t('form.productName')}</Label>

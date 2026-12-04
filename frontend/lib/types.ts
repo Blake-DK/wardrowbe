@@ -332,6 +332,7 @@ export interface MatchingSummary {
   waiting: number;
   not_found: number;
   searching: number;
+  shop_sites?: string[];
 }
 
 export type MatchingSection = 'swapped' | 'waiting' | 'not-found';

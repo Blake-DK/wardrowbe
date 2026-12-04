@@ -117,6 +117,8 @@ class MatchingSummary(BaseModel):
     waiting: int
     not_found: int
     searching: int
+    # The shops "Find one" searches, for filling in the shop from the brand on this page.
+    shop_sites: list[str] = []
 
 
 class SearchRequested(BaseModel):
@@ -241,6 +243,7 @@ async def matching_summary(
         waiting=await _count(db, _waiting_query(current_user.id)),
         not_found=await _count(db, _not_found_query(current_user.id)),
         searching=searching or 0,
+        shop_sites=list(get_settings().shop_search_domains),
     )
 
 

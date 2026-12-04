@@ -196,6 +196,37 @@ describe('PhotoMatchingView', () => {
     expect((form.get('label') as File).name).toBe('label.jpg')
   })
 
+  it('fills in the shop from the brand but never over what the owner typed', async () => {
+    mockApi({
+      '/api/v1/photo-matching/summary': {
+        enabled: true,
+        swapped: 0,
+        waiting: 0,
+        not_found: 1,
+        searching: 0,
+        shop_sites: ['next.ae', 'next.co.uk', 'marksandspencer.ae'],
+      },
+    })
+    renderWithClient(<PhotoMatchingView />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: /tabs.notFound/ }))
+    const row = await screen.findByTestId('not-found-row')
+    fireEvent.click(within(row).getByText('notFound.giveDetails'))
+    const brand = within(row).getByLabelText('form.brand')
+    const shop = within(row).getByLabelText('form.shop') as HTMLInputElement
+
+    fireEvent.change(brand, { target: { value: 'Marks & Spencer' } })
+    await waitFor(() => expect(shop.value).toBe('marksandspencer.ae'))
+    fireEvent.change(brand, { target: { value: 'Next' } })
+    expect(shop.value).toBe('next.ae')
+    fireEvent.change(brand, { target: { value: 'Acme' } })
+    expect(shop.value).toBe('')
+
+    fireEvent.change(shop, { target: { value: 'Dubai Mall' } })
+    fireEvent.change(brand, { target: { value: 'Next' } })
+    expect(shop.value).toBe('Dubai Mall')
+  })
+
   it('shows items without a match one at a time', async () => {
     mockApi({
       '/api/v1/photo-matching/not-found': {

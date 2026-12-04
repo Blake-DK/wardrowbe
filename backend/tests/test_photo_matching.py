@@ -119,7 +119,12 @@ class TestSections:
             "waiting": 1,
             "not_found": 4,
             "searching": 1,
+            "shop_sites": [],
         }
+
+        matching_on.shop_search_sites = "next.ae, zara.com"
+        summary = (await client.get(f"{BASE}/summary", headers=auth_headers)).json()
+        assert summary["shop_sites"] == ["next.ae", "zara.com"]
 
         body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
         assert body["total"] == 1
