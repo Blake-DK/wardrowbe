@@ -227,6 +227,27 @@ describe('PhotoMatchingView', () => {
     expect(shop.value).toBe('Dubai Mall')
   })
 
+  it('remembers what was typed but not sent, until it is sent', async () => {
+    window.localStorage.clear()
+    mockApi()
+    const first = renderWithClient(<PhotoMatchingView />)
+    fireEvent.click(await screen.findByRole('tab', { name: /tabs.notFound/ }))
+    let row = await screen.findByTestId('not-found-row')
+    fireEvent.click(within(row).getByText('notFound.giveDetails'))
+    fireEvent.change(within(row).getByLabelText('form.brand'), { target: { value: 'Acme' } })
+    fireEvent.change(within(row).getByLabelText('form.notes'), { target: { value: 'Bought 2024' } })
+    first.unmount()
+
+    renderWithClient(<PhotoMatchingView />)
+    fireEvent.click(await screen.findByRole('tab', { name: /tabs.notFound/ }))
+    row = await screen.findByTestId('not-found-row')
+    expect((within(row).getByLabelText('form.brand') as HTMLInputElement).value).toBe('Acme')
+    expect((within(row).getByLabelText('form.notes') as HTMLTextAreaElement).value).toBe('Bought 2024')
+
+    fireEvent.click(within(row).getByText('form.searchAgain'))
+    await waitFor(() => expect(window.localStorage.getItem('photo-matching-draft:i3')).toBeNull())
+  })
+
   it('shows items without a match one at a time', async () => {
     mockApi({
       '/api/v1/photo-matching/not-found': {

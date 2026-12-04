@@ -466,7 +466,8 @@
       "searchAgain": "重新搜尋",
       "cancel": "取消",
       "started": "正在重新搜尋，可能需要幾分鐘。",
-      "error": "無法開始搜尋。"
+      "error": "無法開始搜尋。",
+      "labelKept": "將再次使用你上次的標籤照片。"
     },
     "viewLarger": "查看大圖"
   },

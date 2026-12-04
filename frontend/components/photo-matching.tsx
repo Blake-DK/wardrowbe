@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ExternalLink, Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -268,23 +268,61 @@ function WaitingCard({ row }: { row: WaitingRow }) {
   );
 }
 
+interface SearchDraft {
+  brand: string;
+  shop: string;
+  productName: string;
+  productUrl: string;
+  notes: string;
+}
+
+// What the owner typed but has not sent yet, kept per item in this browser so moving to another
+// item, a reload or a restart does not lose it. Sent details are kept by the server.
+const DRAFT_KEY = 'photo-matching-draft:';
+
+function readDraft(itemId: string): SearchDraft | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY + itemId);
+    return raw ? (JSON.parse(raw) as SearchDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(itemId: string, draft: SearchDraft | null) {
+  try {
+    if (draft) window.localStorage.setItem(DRAFT_KEY + itemId, JSON.stringify(draft));
+    else window.localStorage.removeItem(DRAFT_KEY + itemId);
+  } catch {
+    // Storage blocked or full: the form still works, it just is not remembered.
+  }
+}
+
 function NotFoundCard({ row }: { row: NotFoundRow }) {
   const lightbox = useLightbox();
   const t = useTranslations('wardrobe.photoMatching');
   const describeError = useDescribeError();
   const search = useSearchAgain();
-  const [open, setOpen] = useState(false);
-  const [brand, setBrand] = useState(row.hint?.brand ?? '');
-  const [shop, setShop] = useState(row.hint?.shop ?? '');
-  const [productName, setProductName] = useState(row.hint?.product_name ?? '');
-  const [productUrl, setProductUrl] = useState(row.hint?.product_url ?? '');
-  const [notes, setNotes] = useState(row.hint?.notes ?? '');
+  const [draft] = useState(() => readDraft(row.item.id));
+  const [open, setOpen] = useState(draft !== null);
+  const [brand, setBrand] = useState(draft?.brand ?? row.hint?.brand ?? '');
+  const [shop, setShop] = useState(draft?.shop ?? row.hint?.shop ?? '');
+  const [productName, setProductName] = useState(
+    draft?.productName ?? row.hint?.product_name ?? ''
+  );
+  const [productUrl, setProductUrl] = useState(draft?.productUrl ?? row.hint?.product_url ?? '');
+  const [notes, setNotes] = useState(draft?.notes ?? row.hint?.notes ?? '');
+  const [edited, setEdited] = useState(draft !== null);
+  useEffect(() => {
+    if (edited) writeDraft(row.item.id, { brand, shop, productName, productUrl, notes });
+  }, [edited, row.item.id, brand, shop, productName, productUrl, notes]);
   const [label, setLabel] = useState<File | null>(null);
   // The shop filled in from the brand; anything the owner typed there is never replaced.
   const [filledShop, setFilledShop] = useState<string | null>(null);
   const { data: summary } = usePhotoMatchingSummary(true);
   const shopSites = summary?.shop_sites ?? [];
   const changeBrand = (value: string) => {
+    setEdited(true);
     setBrand(value);
     if (shop && shop !== filledShop) return;
     const match = shopForBrand(value, shopSites);
@@ -352,6 +390,8 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 {
                   onSuccess: () => {
                     toast.success(t('form.started'));
+                    setEdited(false);
+                    writeDraft(row.item.id, null);
                     setOpen(false);
                   },
                   onError: (error) => toast.error(describeError(error, t('form.error'))),
@@ -375,7 +415,10 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 value={shop}
                 maxLength={100}
                 list={shopSites.length > 0 ? fieldId('shops') : undefined}
-                onChange={(e) => setShop(e.target.value)}
+                onChange={(e) => {
+                  setEdited(true);
+                  setShop(e.target.value);
+                }}
               />
               {shopSites.length > 0 && (
                 <datalist id={fieldId('shops')}>
@@ -391,7 +434,10 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 id={fieldId('product')}
                 value={productName}
                 maxLength={300}
-                onChange={(e) => setProductName(e.target.value)}
+                onChange={(e) => {
+                  setEdited(true);
+                  setProductName(e.target.value);
+                }}
               />
             </div>
             <div className="space-y-1">
@@ -402,7 +448,10 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 inputMode="url"
                 value={productUrl}
                 maxLength={2048}
-                onChange={(e) => setProductUrl(e.target.value)}
+                onChange={(e) => {
+                  setEdited(true);
+                  setProductUrl(e.target.value);
+                }}
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -413,7 +462,10 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 maxLength={1000}
                 rows={2}
                 placeholder={t('form.notesPlaceholder')}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  setEdited(true);
+                  setNotes(e.target.value);
+                }}
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -424,6 +476,9 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
                 accept={ACCEPTED_IMAGE_INPUT}
                 onChange={(e) => setLabel(e.target.files?.[0] ?? null)}
               />
+              {row.hint?.label && !label && (
+                <p className="text-xs text-muted-foreground">{t('form.labelKept')}</p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button type="submit" size="sm" disabled={search.isPending}>

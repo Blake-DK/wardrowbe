@@ -406,6 +406,37 @@ class TestSearchAgain:
         assert queue.enqueue_job.await_count == 1
 
     @pytest.mark.asyncio
+    async def test_searching_again_without_a_label_reuses_the_last_one(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item = await _with_suggestion(db_session, test_user, PhotoSuggestionStatus.failed)
+        item_id = item.id
+        db_session.add(
+            PhotoSearchHint(
+                item_id=item_id,
+                brand="Acme",
+                label_image_path=f"{test_user.id}/label.jpg",
+                label_thumbnail_path=f"{test_user.id}/label_thumb.jpg",
+                requested_at=datetime.now(UTC) - timedelta(days=1),
+                finished_at=datetime.now(UTC) - timedelta(days=1),
+            )
+        )
+        await db_session.commit()
+
+        response = await client.post(
+            f"{BASE}/items/{item_id}/search", headers=auth_headers, data={"brand": "Acme"}
+        )
+
+        assert response.status_code == 202, response.text
+        latest = await db_session.scalar(
+            select(PhotoSearchHint)
+            .where(PhotoSearchHint.item_id == item_id, PhotoSearchHint.finished_at.is_(None))
+            .limit(1)
+        )
+        assert latest.label_image_path == f"{test_user.id}/label.jpg"
+        assert latest.label_thumbnail_path == f"{test_user.id}/label_thumb.jpg"
+
+    @pytest.mark.asyncio
     async def test_an_old_unfinished_request_does_not_block(
         self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
     ):
