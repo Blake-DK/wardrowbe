@@ -154,6 +154,8 @@
   "URL_REQUIRED": "請輸入要測試的網址。",
   "URL_SCHEME_UNSUPPORTED": "僅支援 http 和 https 網址。",
   "VALIDATION_ERROR": "輸入無效，請檢查你的資料。",
+  "WANT_LIMIT_REACHED": "購物清單已滿（{limit} 項）。請刪除一些後再新增。",
+  "WANT_NOT_FOUND": "此項目已不在你的清單中。",
   "WEATHER_UNAVAILABLE": "無法取得天氣，請再試一次，或自行輸入天氣。",
   "default": "發生錯誤，請重試。",
   "pageLoad": {

@@ -154,6 +154,8 @@
   "URL_REQUIRED": "Enter a URL to test.",
   "URL_SCHEME_UNSUPPORTED": "Only http and https URLs are supported.",
   "VALIDATION_ERROR": "Invalid input. Please check your data.",
+  "WANT_LIMIT_REACHED": "Your shopping list is full ({limit} things). Remove some to add more.",
+  "WANT_NOT_FOUND": "That item is no longer on your list.",
   "WEATHER_UNAVAILABLE": "We couldn't get the weather. Try again, or enter the weather yourself.",
   "default": "Something went wrong. Please try again.",
   "pageLoad": {

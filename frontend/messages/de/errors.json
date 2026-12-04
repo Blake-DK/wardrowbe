@@ -154,6 +154,8 @@
   "URL_REQUIRED": "Gib eine URL zum Testen ein.",
   "URL_SCHEME_UNSUPPORTED": "Es werden nur http- und https-URLs unterstützt.",
   "VALIDATION_ERROR": "Ungültige Eingabe. Bitte überprüfe deine Daten.",
+  "WANT_LIMIT_REACHED": "Deine Einkaufsliste ist voll ({limit} Einträge). Entferne einige, um mehr hinzuzufügen.",
+  "WANT_NOT_FOUND": "Dieser Eintrag ist nicht mehr auf deiner Liste.",
   "WEATHER_UNAVAILABLE": "Das Wetter konnte nicht abgerufen werden. Versuche es erneut oder gib das Wetter selbst ein.",
   "default": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "pageLoad": {

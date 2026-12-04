@@ -1,0 +1,27 @@
+{
+  "_comment": "Wardrobe basics the Wardrobe gaps page checks for. A staple is owned when one item fits any of its match rules: the item's type is in types and, where a rule gives them, its subtype is in subtypes and one of its colours is in colors. sets names the lists a staple belongs to.",
+  "sets": ["menswear", "womenswear", "mixed"],
+  "staples": [
+    {"key": "white-tee", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["t-shirt"], "colors": ["white"]}]},
+    {"key": "dark-tee", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["t-shirt"], "colors": ["black", "navy", "gray"]}]},
+    {"key": "light-shirt", "sets": ["menswear", "mixed"], "match": [{"types": ["shirt"], "colors": ["white", "light-blue"]}]},
+    {"key": "light-blouse", "sets": ["womenswear"], "match": [{"types": ["blouse", "shirt"], "colors": ["white", "cream", "light-blue"]}]},
+    {"key": "polo", "sets": ["menswear"], "match": [{"types": ["polo"]}]},
+    {"key": "knit-sweater", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["sweater", "cardigan"], "colors": ["navy", "gray", "black", "cream", "beige", "brown"]}]},
+    {"key": "hoodie", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["hoodie", "sweatshirt"]}]},
+    {"key": "dark-jeans", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["jeans"], "colors": ["navy", "blue", "black"]}]},
+    {"key": "smart-trousers", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["pants"], "subtypes": ["chinos", "trousers"]}]},
+    {"key": "shorts", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["shorts"]}]},
+    {"key": "skirt", "sets": ["womenswear"], "match": [{"types": ["skirt"]}]},
+    {"key": "dark-dress", "sets": ["womenswear"], "match": [{"types": ["dress"], "colors": ["black", "navy"]}]},
+    {"key": "casual-jacket", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["jacket"], "subtypes": ["denim-jacket", "bomber", "trucker"]}]},
+    {"key": "warm-coat", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["coat"]}, {"types": ["jacket"], "subtypes": ["puffer", "parka"]}]},
+    {"key": "rain-jacket", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["jacket"], "subtypes": ["windbreaker", "anorak"]}, {"types": ["poncho"]}]},
+    {"key": "blazer", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["blazer", "suit"]}]},
+    {"key": "white-trainers", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["sneakers"], "colors": ["white"]}]},
+    {"key": "smart-shoes", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["shoes", "flats", "heels"]}, {"types": ["boots"], "subtypes": ["chelsea"]}]},
+    {"key": "boots", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["boots"]}]},
+    {"key": "belt", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["belt"]}]},
+    {"key": "scarf", "sets": ["menswear", "womenswear", "mixed"], "match": [{"types": ["scarf"]}]}
+  ]
+}

@@ -154,6 +154,8 @@
   "URL_REQUIRED": "テストするURLを入力してください。",
   "URL_SCHEME_UNSUPPORTED": "httpとhttpsのURLのみ対応しています。",
   "VALIDATION_ERROR": "入力が無効です。データを確認してください。",
+  "WANT_LIMIT_REACHED": "買い物リストがいっぱいです（{limit}件）。追加するには削除してください。",
+  "WANT_NOT_FOUND": "この項目はもうリストにありません。",
   "WEATHER_UNAVAILABLE": "天気を取得できませんでした。もう一度お試しいただくか、天気を手動で入力してください。",
   "default": "エラーが発生しました。もう一度お試しください。",
   "pageLoad": {

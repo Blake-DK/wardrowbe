@@ -24,6 +24,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['taggingProgress', queryKeys.taggingProgress, ['tagging-progress']],
     ['washHistory', queryKeys.washHistory('i1'), ['wash-history', 'i1']],
     ['photoSuggestion', queryKeys.photoSuggestion('i1'), ['photo-suggestion', 'i1']],
+    ['wardrobeGaps', queryKeys.wardrobeGaps, ['wardrobe-gaps']],
     ['photoMatching.summary', queryKeys.photoMatching.summary, ['photo-matching', 'summary']],
     [
       'photoMatching.section',
