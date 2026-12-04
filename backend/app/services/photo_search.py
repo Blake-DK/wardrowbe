@@ -516,7 +516,24 @@ async def find_candidates(
             },
         ],
     }
-    tools = [
+    data = await run_web_search(
+        client, settings, SEARCH_SYSTEM, user_message, CANDIDATES_SCHEMA, "search"
+    )
+    return parse_candidates(data)
+
+
+async def run_web_search(
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    system: str,
+    user_message: dict,
+    schema: dict,
+    step: str,
+    sites: tuple[str, ...] = (),
+) -> Any:
+    """One request that may use web search and web fetch, answered as JSON in schema.
+    With sites, both tools are limited to those domains."""
+    tools: list[dict[str, Any]] = [
         {
             "type": "web_search_20260209",
             "name": "web_search",
@@ -528,17 +545,20 @@ async def find_candidates(
             "max_uses": settings.photo_search_max_fetches,
         },
     ]
+    if sites:
+        for tool in tools:
+            tool["allowed_domains"] = list(sites)
     messages: list[dict] = [user_message]
     assistant_blocks: list[Any] = []
     for _ in range(MAX_CONTINUATIONS + 1):
         response = await client.beta.messages.create(
             **_request_options(settings),
-            system=SEARCH_SYSTEM,
+            system=system,
             messages=messages,
             tools=tools,
-            output_config=_json_format(CANDIDATES_SCHEMA, settings.photo_search_effort),
+            output_config=_json_format(schema, settings.photo_search_effort),
         )
-        _record_usage("search", settings.photo_search_model, response)
+        _record_usage(step, settings.photo_search_model, response)
         if response.stop_reason == "refusal":
             category = getattr(response.stop_details, "category", None)
             raise PhotoSearchError(f"The search was declined (category: {category})")
@@ -551,7 +571,7 @@ async def find_candidates(
         raise PhotoSearchError("The search was still paused after every continuation")
     if response.stop_reason != "end_turn":
         raise PhotoSearchError(f"The search stopped early ({response.stop_reason})")
-    return parse_candidates(_final_json(response))
+    return _final_json(response)
 
 
 async def _check(
@@ -876,7 +896,7 @@ def extract_image_urls(html: str, base_url: str) -> list[str]:
     return urls[:MAX_PAGE_IMAGES]
 
 
-async def _candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
+async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
     """The model's image URLs first, then those the product page itself declares."""
     seen = set()
     for url in candidate.image_urls:
@@ -1013,7 +1033,7 @@ async def find_clearer_photo(
             try:
                 # The model's first image URL and a page's og:image usually show the front, so
                 # the product's first photos get the strict check against the owner's photo.
-                async for url in _candidate_image_urls(candidate):
+                async for url in candidate_image_urls(candidate):
                     if verifications >= MAX_VERIFICATIONS:
                         break
                     try:

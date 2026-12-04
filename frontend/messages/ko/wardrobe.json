@@ -449,7 +449,11 @@
         "declined": "거절됨",
         "notSearched": "아직 검색 안 함",
         "searching": "검색 중…"
-      }
+      },
+      "carousel": "일치 항목이 없는 아이템",
+      "previous": "이전 아이템",
+      "next": "다음 아이템",
+      "position": "{current} / {total}"
     },
     "form": {
       "brand": "브랜드",
@@ -528,6 +532,27 @@
       "boots": "부츠",
       "belt": "벨트",
       "scarf": "목도리"
+    },
+    "ideas": {
+      "title": "옷장을 채울 아이디어",
+      "description": "가진 옷과 잘 어울릴 것을 AI에게 물어보세요. 직접 고르기 전에는 아무것도 추가되지 않습니다.",
+      "get": "아이디어 보기",
+      "again": "새 아이디어",
+      "thinking": "옷장을 살펴보는 중…",
+      "none": "지금은 새 아이디어가 없습니다.",
+      "added": "쇼핑 목록에 추가했습니다.",
+      "addToList": "목록에 추가",
+      "notForMe": "나와 안 맞음"
+    },
+    "shop": {
+      "find": "찾기",
+      "findAnother": "다른 것 찾기",
+      "searching": "쇼핑몰을 검색하는 중입니다. 1~2분 걸립니다.",
+      "nothing": "이번에는 알맞은 것을 찾지 못했습니다.",
+      "pick": "찾았습니다. 하나를 골라 여기에 두거나 건너뛰세요.",
+      "choose": "선택",
+      "noneOfThese": "모두 아님",
+      "view": "{shop}에서 보기"
     }
   }
 }

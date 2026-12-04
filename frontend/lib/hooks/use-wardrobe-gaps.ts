@@ -31,6 +31,18 @@ export interface GapRow {
   items: GapItem[];
 }
 
+export type ShopSearchStatus = 'searching' | 'found' | 'failed';
+
+export interface ShopProduct {
+  name: string;
+  shop: string;
+  url: string;
+  price: string | null;
+  reason: string | null;
+  thumbnail_url: string | null;
+  image_url: string | null;
+}
+
 export interface Want {
   id: string;
   staple_key: string | null;
@@ -41,7 +53,20 @@ export interface Want {
   status: WantStatus;
   bought_at: string | null;
   created_at: string;
+  search_status: ShopSearchStatus | null;
+  search_results: ShopProduct[];
+  product: ShopProduct | null;
 }
+
+export interface WardrobeIdea {
+  title: string;
+  type: string | null;
+  color: string | null;
+  reason: string | null;
+}
+
+// How often the page checks on a shop search the owner started.
+export const SHOP_SEARCH_POLL_MS = 5000;
 
 export interface WardrobeGaps {
   staples_set: StaplesSet;
@@ -59,6 +84,10 @@ export function useWardrobeGaps() {
     queryKey: queryKeys.wardrobeGaps,
     queryFn: () => api.get<WardrobeGaps>('/wardrobe-gaps'),
     enabled: status !== 'loading',
+    refetchInterval: (query) =>
+      query.state.data?.wants.some((w) => w.search_status === 'searching')
+        ? SHOP_SEARCH_POLL_MS
+        : false,
   });
 }
 
@@ -84,6 +113,9 @@ export function useSetStaplesSet() {
 export interface NewWant {
   staple_key?: string;
   title?: string;
+  type?: string | null;
+  color?: string | null;
+  notes?: string | null;
   status?: WantStatus;
 }
 
@@ -99,4 +131,29 @@ export function useSetWantStatus() {
 
 export function useRemoveWant() {
   return useGapsMutation((id: string) => api.delete(`/wardrobe-gaps/wants/${id}`));
+}
+
+// Ideas are only suggestions: nothing is stored until the owner adds one to the list.
+export function useWardrobeIdeas() {
+  const { data: session } = useSession();
+  return useMutation({
+    mutationFn: async () => {
+      applySessionToken(session);
+      return api.post<{ ideas: WardrobeIdea[] }>('/wardrobe-gaps/ideas');
+    },
+  });
+}
+
+export function useFindProducts() {
+  return useGapsMutation((id: string) => api.post<Want>(`/wardrobe-gaps/wants/${id}/find`));
+}
+
+export function useChooseProduct() {
+  return useGapsMutation(({ id, index }: { id: string; index: number }) =>
+    api.post<Want>(`/wardrobe-gaps/wants/${id}/choose`, { index })
+  );
+}
+
+export function useClearProducts() {
+  return useGapsMutation((id: string) => api.delete<Want>(`/wardrobe-gaps/wants/${id}/results`));
 }

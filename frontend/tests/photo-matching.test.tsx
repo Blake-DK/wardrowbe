@@ -196,6 +196,32 @@ describe('PhotoMatchingView', () => {
     expect((form.get('label') as File).name).toBe('label.jpg')
   })
 
+  it('shows items without a match one at a time', async () => {
+    mockApi({
+      '/api/v1/photo-matching/not-found': {
+        total: 2,
+        rows: [
+          { item: item('i3'), state: 'failed', hint: null },
+          { item: item('i4'), state: 'not_searched', hint: null },
+        ],
+      },
+    })
+    renderWithClient(<PhotoMatchingView />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: /tabs.notFound/ }))
+    expect(await screen.findAllByTestId('not-found-row')).toHaveLength(1)
+    expect(screen.getByText('Tee i3')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'next' }))
+    expect(await screen.findByText('Tee i4')).toBeInTheDocument()
+    expect(screen.queryByText('Tee i3')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'next' }))
+    expect(await screen.findByText('Tee i3')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('region'), { key: 'ArrowLeft' })
+    expect(await screen.findByText('Tee i4')).toBeInTheDocument()
+  })
+
   it('shows a running search and checks on it until it ends', async () => {
     mockApi({
       '/api/v1/photo-matching/not-found': {
