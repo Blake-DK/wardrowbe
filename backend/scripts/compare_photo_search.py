@@ -56,6 +56,12 @@ SETUPS = {
         "PHOTO_SEARCH_VERIFY_MODEL": "claude-opus-5-5",
         "PHOTO_SEARCH_SCREEN_MODEL": "claude-haiku-5-5",
     },
+    # The search on the API whatever PHOTO_SEARCH_BACKEND says.
+    "api": {"PHOTO_SEARCH_BACKEND": "api"},
+    # The search on the claude-search service (a Claude plan), checks on the API. A failed CLI
+    # search falls back to the API, which shows as search cost in the result.
+    "cli": {"PHOTO_SEARCH_BACKEND": "cli", "CLAUDE_SEARCH_MODEL": "sonnet"},
+    "cli-opus": {"PHOTO_SEARCH_BACKEND": "cli", "CLAUDE_SEARCH_MODEL": "opus"},
 }
 OVERRIDDEN = sorted({key for setup in SETUPS.values() for key in setup})
 SAME_PICTURE = 6

@@ -1,0 +1,29 @@
+# The claude-search service: the Claude Code CLI behind a small HTTP endpoint (claude_search/),
+# so photo matching and "Find one" can search on a Claude plan instead of API credit.
+# Only the CLI, Python's standard library and the one script: no app code, database or secrets
+# beyond the CLAUDE_CODE_OAUTH_TOKEN it is started with.
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1000 search
+USER search
+WORKDIR /home/search
+
+# Pinned so an image rebuild never changes the CLI underneath; raise it on purpose.
+ARG CLAUDE_CODE_VERSION=2.1.332
+RUN curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION" \
+    && /home/search/.local/bin/claude --version
+
+ENV CLAUDE_BIN=/home/search/.local/bin/claude \
+    DISABLE_AUTOUPDATER=1 \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    PYTHONUNBUFFERED=1
+
+COPY claude_search/server.py /home/search/server.py
+
+EXPOSE 8100
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/health', timeout=3)"
+CMD ["python", "/home/search/server.py"]

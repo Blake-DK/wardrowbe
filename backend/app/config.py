@@ -146,6 +146,17 @@ class Settings(BaseSettings):
     # Effort per step (empty: the model's default).
     photo_search_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
     photo_search_verify_effort: str = Field(default="", pattern=r"^(|low|medium|high|xhigh|max)$")
+    # Largest page a web fetch returns to the search model, in tokens; product pages are long.
+    photo_search_fetch_max_tokens: int = Field(default=10000, ge=1000, le=100000)
+    # "cli" runs the search step through the claude-search service (Claude Code on a Claude plan)
+    # and falls back to the API when it fails; "api" always uses the API. The checks of found
+    # photos stay on the API either way.
+    photo_search_backend: str = Field(default="api", pattern=r"^(api|cli)$")
+    claude_search_url: str = Field(default="http://claude-search:8100")
+    # Model alias or id for the CLI search, e.g. sonnet or opus.
+    claude_search_model: str = Field(default="sonnet", pattern=r"^[a-z0-9.\-]{1,40}$")
+    # Seconds the CLI search may take before the API takes over; the job allows 540 in all.
+    claude_search_timeout: int = Field(default=240, ge=30, le=400)
 
     # "Find me one" on the shopping list searches only these shops (comma-separated domains,
     # e.g. "next.co.uk, uniqlo.com"); empty searches the whole web. Uses the photo search key,

@@ -531,8 +531,59 @@ async def run_web_search(
     step: str,
     sites: tuple[str, ...] = (),
 ) -> Any:
-    """One request that may use web search and web fetch, answered as JSON in schema.
-    With sites, both tools are limited to those domains."""
+    """One web search, answered as JSON in schema. With sites, fetches are limited to those
+    domains (on the API, searches too). With PHOTO_SEARCH_BACKEND=cli it runs on the
+    claude-search service first and on the API only when that fails."""
+    if settings.photo_search_backend == "cli":
+        try:
+            return await _run_web_search_cli(settings, system, user_message, schema, sites)
+        except (httpx.HTTPError, PhotoSearchError, ValueError) as exc:
+            logger.warning("CLI %s search failed, using the API instead: %s", step, exc)
+    return await _run_web_search_api(client, settings, system, user_message, schema, step, sites)
+
+
+async def _run_web_search_cli(
+    settings: Settings,
+    system: str,
+    user_message: dict,
+    schema: dict,
+    sites: tuple[str, ...],
+) -> Any:
+    request = {
+        "system": system,
+        "content": user_message["content"],
+        "schema": schema,
+        "sites": list(sites),
+        "model": settings.claude_search_model,
+        "timeout": settings.claude_search_timeout,
+    }
+    # The service may first wait for a free slot, inside the same timeout; allow for transfer.
+    async with httpx.AsyncClient(timeout=settings.claude_search_timeout + 15) as http:
+        response = await http.post(f"{settings.claude_search_url}/search", json=request)
+    if response.status_code != 200:
+        detail = response.text[:300]
+        raise PhotoSearchError(f"claude-search answered {response.status_code}: {detail}")
+    answer = response.json()
+    logger.info(
+        "CLI search: %s turns, %s tokens in, %s out",
+        answer.get("turns"),
+        answer.get("input_tokens"),
+        answer.get("output_tokens"),
+    )
+    if "output" not in answer:
+        raise PhotoSearchError("claude-search gave no output")
+    return answer["output"]
+
+
+async def _run_web_search_api(
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    system: str,
+    user_message: dict,
+    schema: dict,
+    step: str,
+    sites: tuple[str, ...],
+) -> Any:
     tools: list[dict[str, Any]] = [
         {
             "type": "web_search_20260209",
@@ -543,6 +594,7 @@ async def run_web_search(
             "type": "web_fetch_20260209",
             "name": "web_fetch",
             "max_uses": settings.photo_search_max_fetches,
+            "max_content_tokens": settings.photo_search_fetch_max_tokens,
         },
     ]
     if sites:
@@ -557,6 +609,9 @@ async def run_web_search(
             messages=messages,
             tools=tools,
             output_config=_json_format(schema, settings.photo_search_effort),
+            # A paused search is sent again in full to resume; caching bills that repeat at the
+            # cache-read price instead of full input.
+            cache_control={"type": "ephemeral"},
         )
         _record_usage(step, settings.photo_search_model, response)
         if response.stop_reason == "refusal":

@@ -46,6 +46,11 @@ x-backend-env: &backend-env
   PHOTO_SEARCH_VERIFY_EFFORT: ${PHOTO_SEARCH_VERIFY_EFFORT:-}
   SHOP_SEARCH_SITES: ${SHOP_SEARCH_SITES:-}
   SHOP_SEARCH_COUNTRY: ${SHOP_SEARCH_COUNTRY:-}
+  PHOTO_SEARCH_FETCH_MAX_TOKENS: ${PHOTO_SEARCH_FETCH_MAX_TOKENS:-10000}
+  PHOTO_SEARCH_BACKEND: ${PHOTO_SEARCH_BACKEND:-api}
+  CLAUDE_SEARCH_URL: ${CLAUDE_SEARCH_URL:-http://claude-search:8100}
+  CLAUDE_SEARCH_MODEL: ${CLAUDE_SEARCH_MODEL:-sonnet}
+  CLAUDE_SEARCH_TIMEOUT: ${CLAUDE_SEARCH_TIMEOUT:-240}
   MCP_ENABLED: ${MCP_ENABLED:-false}
   MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-50}
   MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-}
@@ -158,6 +163,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - wardrobe_net
+
+  # Optional: photo matching's web search through Claude Code on a Claude plan
+  # (PHOTO_SEARCH_BACKEND=cli). Start it with --profile claude-search and a token from
+  # `claude setup-token` in CLAUDE_CODE_OAUTH_TOKEN. It gets no database, storage or app
+  # secrets; a failed search falls back to the API.
+  claude-search:
+    image: ghcr.io/anyesh/wardrowbe:claude-search-latest
+    container_name: wardrobe_claude_search
+    profiles: [claude-search]
+    restart: unless-stopped
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     networks:
       - wardrobe_net
 
