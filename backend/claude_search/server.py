@@ -201,9 +201,9 @@ class Handler(BaseHTTPRequestHandler):
         logger.info(
             "search done in %.0fs, %s turns, %s tokens in, %s out",
             time.monotonic() - started,
-            answer["turns"],
-            answer["input_tokens"],
-            answer["output_tokens"],
+            answer.get("turns"),
+            answer.get("input_tokens"),
+            answer.get("output_tokens"),
         )
         self._reply(200, answer)
 
