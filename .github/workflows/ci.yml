@@ -235,6 +235,16 @@ jobs:
       - name: Check baked rembg model loads offline
         run: backend/scripts/check_rembg_image.sh wardrowbe/backend:test
 
+      - name: Build claude-search image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile.claude-search
+          push: false
+          tags: wardrowbe/claude-search:test
+          cache-from: type=gha,scope=claude-search
+          cache-to: type=gha,mode=max,scope=claude-search
+
       - name: Build frontend image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

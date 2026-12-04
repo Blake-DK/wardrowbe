@@ -313,8 +313,14 @@ class TestFindCandidates:
         assert kwargs["model"] == "claude-sonnet-5-5"
         assert kwargs["tools"] == [
             {"type": "web_search_20260209", "name": "web_search", "max_uses": 2},
-            {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 4},
+            {
+                "type": "web_fetch_20260209",
+                "name": "web_fetch",
+                "max_uses": 4,
+                "max_content_tokens": 10000,
+            },
         ]
+        assert kwargs["cache_control"] == {"type": "ephemeral"}
         assert kwargs["betas"] == ["server-side-fallback-2026-07-01"]
         assert kwargs["fallbacks"] == "default"
         assert kwargs["output_config"]["format"]["type"] == "json_schema"

@@ -191,7 +191,16 @@ async def find_products(
     data = await run_web_search(
         client, settings, SHOP_SYSTEM, user_message, PRODUCTS_SCHEMA, "shop", sites
     )
-    return parse_products(data)
+    products = parse_products(data)
+    if sites:
+        # The CLI search cannot be held to the sites, only its fetches can: drop other shops.
+        products = [p for p in products if on_sites(p.url, sites)]
+    return products
+
+
+def on_sites(url: str, sites: tuple[str, ...]) -> bool:
+    host = _host(url).lower()
+    return any(host == site or host.endswith(f".{site}") for site in sites)
 
 
 async def store_photo(product: ShopProduct, user_id: Any, image_service: ImageService) -> None:
