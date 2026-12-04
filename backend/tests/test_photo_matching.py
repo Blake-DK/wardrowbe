@@ -697,7 +697,7 @@ class TestOptions:
         self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
     ):
         item, suggestion = await _options(db_session, test_user)
-        item_id, suggestion_id = item.id, suggestion.id
+        item_id, suggestion_id, uid = item.id, suggestion.id, test_user.id
         chosen, *others = sorted(suggestion.images, key=lambda i: -i.position)
         chosen_path, chosen_id = chosen.image_path, chosen.id
         other_paths = [o.image_path for o in others]
@@ -714,7 +714,7 @@ class TestOptions:
         extras = await db_session.scalars(
             select(ItemImage.image_path).where(ItemImage.item_id == item_id)
         )
-        assert extras.all() == [f"{test_user.id}/mine.jpg"]
+        assert extras.all() == [f"{uid}/mine.jpg"]
         assert _exists(chosen_path)
         assert not any(_exists(path) for path in other_paths)
         suggestion = await db_session.get(PhotoSuggestion, suggestion_id)
