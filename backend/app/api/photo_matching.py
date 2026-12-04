@@ -16,18 +16,25 @@ from sqlalchemy.orm import aliased, selectinload
 from app.api.items import _read_image_or_413
 from app.config import get_settings
 from app.database import DbSession
-from app.models.item import ClothingItem
+from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem
 from app.models.photo_suggestion import (
     PhotoSearchHint,
     PhotoSuggestion,
     PhotoSuggestionStatus,
+    PhotoView,
 )
 from app.models.user import User
 from app.schemas.item import ItemResponse
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.photo_search import arrange, parse_view, valid_web_url
-from app.services.photo_suggestion_service import UndoOutcome, undo_suggestion
+from app.services.photo_suggestion_service import (
+    ApplyOutcome,
+    UndoOutcome,
+    apply_suggestion,
+    suggestion_files,
+    undo_suggestion,
+)
 from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
@@ -60,6 +67,9 @@ class MatchedPhoto(PhotoUrls):
     id: UUID
     view: str
     confidence: float | None = None
+    # Set on options: the product page each photo came from.
+    source_url: str | None = None
+    product_name: str | None = None
 
 
 class MatchingItem(PhotoUrls):
@@ -81,6 +91,9 @@ class SwappedRow(BaseModel):
 
 class WaitingRow(BaseModel):
     suggestion_id: UUID
+    # "match": photos of the item to use or decline; "options": one photo of each product that
+    # might be the item, to choose one of or none.
+    kind: Literal["match", "options"] = "match"
     item: MatchingItem
     photos: list[MatchedPhoto]
     product_name: str | None = None
@@ -146,16 +159,21 @@ def _item(item: ClothingItem, urls_on: bool) -> MatchingItem:
 
 
 def _photos(suggestion: PhotoSuggestion, urls_on: bool) -> list[MatchedPhoto]:
+    options = suggestion.status == PhotoSuggestionStatus.options
+    # Options stay in the order the search ranked their products.
+    images = list(suggestion.images) if options else arrange(list(suggestion.images))
     return [
         MatchedPhoto(
             id=image.id,
             view=parse_view(image.view),
             confidence=image.confidence,
+            source_url=image.source_url if options else None,
+            product_name=image.product_name if options else None,
             **_urls(
                 urls_on, image.image_path, image.medium_path, image.thumbnail_path
             ).model_dump(),
         )
-        for image in arrange(list(suggestion.images))
+        for image in images
     ]
 
 
@@ -177,7 +195,9 @@ def _waiting_query(user_id: UUID):
         .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
         .where(
             ClothingItem.user_id == user_id,
-            PhotoSuggestion.status == PhotoSuggestionStatus.pending,
+            PhotoSuggestion.status.in_(
+                [PhotoSuggestionStatus.pending, PhotoSuggestionStatus.options]
+            ),
             PhotoSuggestion.for_image_path == ClothingItem.image_path,
             PhotoSuggestion.images.any(),
         )
@@ -315,6 +335,7 @@ async def list_waiting(
     out = [
         WaitingRow(
             suggestion_id=suggestion.id,
+            kind="options" if suggestion.status == PhotoSuggestionStatus.options else "match",
             item=_item(item, urls_on),
             photos=_photos(suggestion, urls_on),
             product_name=suggestion.product_name,
@@ -399,26 +420,26 @@ async def list_not_found(
 
 
 async def _owned_suggestion(
-    db: AsyncSession, suggestion_id: UUID, user: User
+    db: AsyncSession,
+    suggestion_id: UUID,
+    user: User,
+    wanted: PhotoSuggestionStatus = PhotoSuggestionStatus.accepted,
 ) -> tuple[PhotoSuggestion, ClothingItem]:
-    """An accepted suggestion of the user's, with its item, both locked."""
+    """A suggestion of the user's in the wanted status, with its item, both locked."""
     item_id = await db.scalar(
         select(PhotoSuggestion.item_id)
         .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
         .where(
             PhotoSuggestion.id == suggestion_id,
             ClothingItem.user_id == user.id,
-            PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+            PhotoSuggestion.status == wanted,
         )
     )
     item = await ItemService(db).get_by_id_for_update(item_id, user.id) if item_id else None
     suggestion = (
         await db.scalar(
             select(PhotoSuggestion)
-            .where(
-                PhotoSuggestion.id == suggestion_id,
-                PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
-            )
+            .where(PhotoSuggestion.id == suggestion_id, PhotoSuggestion.status == wanted)
             .with_for_update()
         )
         if item is not None
@@ -476,6 +497,97 @@ async def undo_swap(
     return ItemResponse.model_validate(item).set_image_urls_enabled(
         can_include_signed_image_urls(request)
     )
+
+
+class ChooseOption(BaseModel):
+    photo_id: UUID
+
+
+async def _owned_options(
+    db: AsyncSession, suggestion_id: UUID, user: User
+) -> tuple[PhotoSuggestion, ClothingItem]:
+    suggestion, item = await _owned_suggestion(
+        db, suggestion_id, user, PhotoSuggestionStatus.options
+    )
+    if suggestion.for_image_path != item.image_path:
+        # The owner has since given the item another main photo.
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "PHOTO_SUGGESTION_NOT_FOUND", "These options are gone"
+        )
+    return suggestion, item
+
+
+@router.post("/waiting/{suggestion_id}/choose", response_model=ItemResponse)
+async def choose_option(
+    suggestion_id: UUID,
+    body: ChooseOption,
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    """Use the chosen product's photo as Use does for a match; the other options are deleted."""
+    await rate_limit_by_user(
+        current_user.id, "photo-suggestion", max_requests=DECISIONS_PER_MINUTE, window_seconds=60
+    )
+    suggestion, item = await _owned_options(db, suggestion_id, current_user)
+    chosen = next((image for image in suggestion.images if image.id == body.photo_id), None)
+    if chosen is None:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "PHOTO_SUGGESTION_NOT_FOUND", "That option is gone"
+        )
+    others = [image for image in suggestion.images if image is not chosen]
+    files = [suggestion_files(image) for image in others]
+    for image in others:
+        suggestion.images.remove(image)
+    # From here on it is an ordinary match of one photo: the owner chose it as the item.
+    chosen.view = PhotoView.front
+    chosen.position = 0
+    suggestion.status = PhotoSuggestionStatus.pending
+    suggestion.source_url = chosen.source_url
+    suggestion.product_name = chosen.product_name
+    outcome = await apply_suggestion(db, item, suggestion)
+    if outcome != ApplyOutcome.applied:
+        # Kept as a match waiting to be used, so Use works once the item is free or has room.
+        await db.commit()
+    image_service = ImageService()
+    for paths in files:
+        image_service.delete_images(paths)
+    if outcome == ApplyOutcome.busy:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    if outcome == ApplyOutcome.extras_full:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "PHOTO_SUGGESTION_EXTRAS_FULL",
+            "Remove one extra photo first: the current photo is kept as an extra one",
+            {"limit": MAX_ADDITIONAL_IMAGES},
+        )
+    return ItemResponse.model_validate(item).set_image_urls_enabled(
+        can_include_signed_image_urls(request)
+    )
+
+
+@router.post("/waiting/{suggestion_id}/none", status_code=status.HTTP_204_NO_CONTENT)
+async def decline_options(
+    suggestion_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> Response:
+    """None of the options is the item: they are deleted and the item is back in Not found."""
+    await rate_limit_by_user(
+        current_user.id, "photo-suggestion", max_requests=DECISIONS_PER_MINUTE, window_seconds=60
+    )
+    suggestion, _ = await _owned_options(db, suggestion_id, current_user)
+    files = [suggestion_files(image) for image in suggestion.images]
+    suggestion.status = PhotoSuggestionStatus.declined
+    suggestion.decided_at = datetime.now(UTC)
+    suggestion.images.clear()
+    await db.commit()
+    image_service = ImageService()
+    for paths in files:
+        image_service.delete_images(paths)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def _clean(value: str | None) -> str | None:
@@ -588,19 +700,34 @@ async def search_again(
             hint.label_medium_path = previous.label_medium_path
             hint.label_thumbnail_path = previous.label_thumbnail_path
 
-    # The earlier search of this photo found nothing (or its photos were declined): this
-    # request replaces it, so the photo may be searched again.
-    await db.execute(
-        delete(PhotoSuggestion).where(
-            PhotoSuggestion.item_id == item.id,
-            PhotoSuggestion.for_image_path == item.image_path,
-            PhotoSuggestion.status.in_(
-                [PhotoSuggestionStatus.failed, PhotoSuggestionStatus.declined]
-            ),
+    # The earlier search of this photo found nothing, its photos were declined, or it left
+    # options the owner has not chosen from: this request replaces it, so the photo may be
+    # searched again.
+    replaced = (
+        await db.scalars(
+            select(PhotoSuggestion).where(
+                PhotoSuggestion.item_id == item.id,
+                PhotoSuggestion.for_image_path == item.image_path,
+                PhotoSuggestion.status.in_(
+                    [
+                        PhotoSuggestionStatus.failed,
+                        PhotoSuggestionStatus.declined,
+                        PhotoSuggestionStatus.options,
+                    ]
+                ),
+            )
         )
-    )
+    ).all()
+    old_files = [suggestion_files(image) for old in replaced for image in old.images]
+    if replaced:
+        await db.execute(
+            delete(PhotoSuggestion).where(PhotoSuggestion.id.in_([r.id for r in replaced]))
+        )
     db.add(hint)
     await db.commit()
+    image_service = ImageService()
+    for paths in old_files:
+        image_service.delete_images(paths)
 
     try:
         redis = await create_pool(get_redis_settings())

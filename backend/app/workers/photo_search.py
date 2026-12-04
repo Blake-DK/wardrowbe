@@ -113,7 +113,11 @@ async def _record(
     found: list[FoundPhoto],
     quality_issues: list[str],
     image_service: ImageService,
+    options: list[FoundPhoto] | None = None,
 ) -> str:
+    """Store the search's outcome: the matching photos, else products to choose from (options),
+    else that nothing was found."""
+    options = [] if found else list(options or [])
     db = get_db_session(ctx)
     try:
         current = await db.scalar(
@@ -121,12 +125,18 @@ async def _record(
         )
         if current != for_image_path:
             # Deleted, or given another main photo while the search ran.
-            _delete_all(found, image_service)
+            _delete_all(found + options, image_service)
             return "stale"
+        if found:
+            outcome = PhotoSuggestionStatus.pending
+        elif options:
+            outcome = PhotoSuggestionStatus.options
+        else:
+            outcome = PhotoSuggestionStatus.failed
         suggestion = PhotoSuggestion(
             item_id=item_id,
             for_image_path=for_image_path,
-            status=PhotoSuggestionStatus.pending if found else PhotoSuggestionStatus.failed,
+            status=outcome,
             quality_issues=quality_issues,
         )
         if found:
@@ -146,13 +156,29 @@ async def _record(
                 )
                 for position, photo in enumerate(found)
             ]
+        elif options:
+            # One photo per product, best product first; the owner picks one or none.
+            suggestion.images = [
+                PhotoSuggestionImage(
+                    image_path=photo.paths["image_path"],
+                    medium_path=photo.paths.get("medium_path"),
+                    thumbnail_path=photo.paths.get("thumbnail_path"),
+                    image_hash=photo.paths.get("image_hash"),
+                    view=photo.view,
+                    confidence=photo.confidence,
+                    source_url=photo.source_url,
+                    product_name=photo.product_name[:300] or None,
+                    position=position,
+                )
+                for position, photo in enumerate(options)
+            ]
         db.add(suggestion)
         try:
             await db.commit()
         except IntegrityError:
             # Another run already recorded this photo.
             await db.rollback()
-            _delete_all(found, image_service)
+            _delete_all(found + options, image_service)
             return "duplicate"
         return suggestion.status
     finally:
@@ -259,6 +285,7 @@ async def _search(
 
         image_service = ImageService()
         found: list[FoundPhoto] = []
+        options: list[FoundPhoto] = []
         with track_spend() as spend:
             try:
                 found = await asyncio.wait_for(
@@ -274,6 +301,7 @@ async def _search(
                         product_url=hint.product_url if hint is not None else None,
                         product_name=hint.product_name if hint is not None else None,
                         image_service=image_service,
+                        options=options,
                     ),
                     timeout=PHOTO_SEARCH_BUDGET_SECONDS,
                 )
@@ -291,12 +319,21 @@ async def _search(
             finally:
                 logger.info(f"Photo search for item {item_id} cost {spend.summary()}")
         if not found:
-            logger.info(f"No confidently matching photo found online for item {item_id}")
+            logger.info(
+                f"No confidently matching photo found online for item {item_id}; "
+                f"{len(options)} product(s) offered to choose from"
+            )
         else:
             views = ", ".join(photo.view for photo in found)
             logger.info(f"Found {len(found)} photo(s) of item {item_id} online: {views}")
         status = await _record(
-            ctx, item_uuid, for_image_path, found, list(quality_issues or []), image_service
+            ctx,
+            item_uuid,
+            for_image_path,
+            found,
+            list(quality_issues or []),
+            image_service,
+            options,
         )
         settings = get_settings()
         if status == PhotoSuggestionStatus.pending and settings.photo_search_auto_apply:

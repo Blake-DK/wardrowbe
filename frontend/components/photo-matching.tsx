@@ -17,7 +17,9 @@ import { useLightbox } from '@/lib/lightbox-context';
 import { usePhotoSearchEnabled } from '@/lib/hooks/use-features';
 import { useAcceptPhotoSuggestion, useDeclinePhotoSuggestion } from '@/lib/hooks/use-items';
 import {
+  useChooseOption,
   useKeepSwap,
+  useNoneOfThese,
   usePhotoMatchingSection,
   usePhotoMatchingSummary,
   useSearchAgain,
@@ -207,6 +209,111 @@ function SwappedCard({ row }: { row: SwappedRow }) {
             {t('swapped.undo')}
           </Button>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function OptionsCard({ row }: { row: WaitingRow }) {
+  const t = useTranslations('wardrobe.photoMatching');
+  const describeError = useDescribeError();
+  const lightbox = useLightbox();
+  const choose = useChooseOption();
+  const none = useNoneOfThese();
+  const busy = choose.isPending || none.isPending;
+  const yours = row.item.image_url ?? row.item.medium_url ?? row.item.thumbnail_url;
+  const nameOf = (photo: MatchedPhoto, index: number) =>
+    photo.product_name || t('waiting.options.option', { number: index + 1 });
+  // Your photo first, then every option, so the viewer can swipe between them to compare.
+  const slides = [
+    { uri: yours || '', itemName: t('yours') },
+    ...row.photos.map((photo, i) => ({
+      uri: photo.image_url || photo.medium_url || photo.thumbnail_url || '',
+      itemName: nameOf(photo, i),
+    })),
+  ];
+  const openAt = (index: number) => {
+    const usable = slides.filter((slide) => slide.uri);
+    const target = usable.indexOf(slides[index]);
+    if (target >= 0) lightbox.open(usable, target);
+  };
+  return (
+    <Card data-testid="options-row">
+      <CardContent className="p-4 space-y-3">
+        <ItemHeading item={row.item} />
+        <p className="text-sm">{t('waiting.options.prompt')}</p>
+        <ul className="flex gap-2 overflow-x-auto pb-1">
+          <Thumb
+            src={row.item.thumbnail_url ?? row.item.image_url}
+            alt={t('yours')}
+            caption={t('yours')}
+            onOpen={() => openAt(0)}
+          />
+        </ul>
+        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {row.photos.map((photo, i) => {
+            const name = nameOf(photo, i);
+            const src = photo.medium_url || photo.thumbnail_url || photo.image_url;
+            return (
+              <li key={photo.id} className="space-y-1.5" data-testid="option">
+                <button
+                  type="button"
+                  onClick={() => openAt(i + 1)}
+                  disabled={!src}
+                  aria-label={`${t('viewLarger')}: ${name}`}
+                  className="relative block w-full aspect-square rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {src && (
+                    <Image
+                      src={src}
+                      alt={name}
+                      fill
+                      className="object-cover"
+                      sizes="(min-width: 640px) 160px, 45vw"
+                    />
+                  )}
+                </button>
+                <p className="text-xs line-clamp-2">{name}</p>
+                <SourceLink url={photo.source_url ?? null} />
+                <Button
+                  size="sm"
+                  className="w-full"
+                  disabled={busy}
+                  aria-label={`${t('waiting.options.choose')}: ${name}`}
+                  onClick={() =>
+                    choose.mutate(
+                      { suggestionId: row.suggestion_id, photoId: photo.id },
+                      {
+                        onSuccess: () => toast.success(t('waiting.options.chosen')),
+                        onError: (error) =>
+                          toast.error(describeError(error, t('waiting.options.chooseError'))),
+                      }
+                    )
+                  }
+                >
+                  {choose.isPending && choose.variables?.photoId === photo.id && (
+                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  )}
+                  {t('waiting.options.choose')}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() =>
+            none.mutate(row.suggestion_id, {
+              onSuccess: () => toast.success(t('waiting.options.noneDone')),
+              onError: (error) => toast.error(describeError(error, t('waiting.options.noneError'))),
+            })
+          }
+        >
+          {none.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+          {t('waiting.options.none')}
+        </Button>
       </CardContent>
     </Card>
   );
@@ -592,7 +699,13 @@ function SectionList({ section, enabled }: { section: MatchingSection; enabled: 
       {section === 'swapped' &&
         (rows as SwappedRow[]).map((row) => <SwappedCard key={row.suggestion_id} row={row} />)}
       {section === 'waiting' &&
-        (rows as WaitingRow[]).map((row) => <WaitingCard key={row.suggestion_id} row={row} />)}
+        (rows as WaitingRow[]).map((row) =>
+          row.kind === 'options' ? (
+            <OptionsCard key={row.suggestion_id} row={row} />
+          ) : (
+            <WaitingCard key={row.suggestion_id} row={row} />
+          )
+        )}
     </div>
   );
 }

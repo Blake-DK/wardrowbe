@@ -16,6 +16,9 @@ class PhotoSuggestionStatus(enum.StrEnum):
     accepted = "accepted"
     declined = "declined"
     failed = "failed"
+    # Nothing matched for sure, but a few products might be the item: one photo of each waits
+    # for the owner to choose one or none.
+    options = "options"
 
 
 class PhotoView(enum.StrEnum):
@@ -72,7 +75,8 @@ class PhotoSuggestion(Base):
 
 
 class PhotoSuggestionImage(Base):
-    """One confirmed photo of the item, stored like any upload."""
+    """One photo found online, stored like any upload: a confirmed photo of the item, or one
+    product's photo offered as an option."""
 
     __tablename__ = "photo_suggestion_images"
 
@@ -90,6 +94,8 @@ class PhotoSuggestionImage(Base):
     view: Mapped[str] = mapped_column(String(16), nullable=False)
     confidence: Mapped[float | None] = mapped_column(Float)
     source_url: Mapped[str | None] = mapped_column(Text)
+    # The product this photo shows, for a photo offered as one of several options.
+    product_name: Mapped[str | None] = mapped_column(String(300))
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

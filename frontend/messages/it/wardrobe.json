@@ -439,7 +439,17 @@
       "undoError": "Impossibile annullare la sostituzione."
     },
     "waiting": {
-      "empty": "Niente in attesa di una decisione."
+      "empty": "Niente in attesa di una decisione.",
+      "options": {
+        "prompt": "Non siamo sicuri di quale sia. È uno di questi?",
+        "option": "Opzione {number}",
+        "choose": "Questo",
+        "chosen": "Ora viene usata quella foto.",
+        "chooseError": "Impossibile usare quella foto.",
+        "none": "Nessuno di questi",
+        "noneDone": "Fatto. È di nuovo in Non trovate.",
+        "noneError": "Impossibile rimuoverli."
+      }
     },
     "notFound": {
       "empty": "Per ogni capo c'è un abbinamento o è in attesa.",

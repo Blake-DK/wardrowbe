@@ -439,7 +439,17 @@
       "undoError": "無法復原替換。"
     },
     "waiting": {
-      "empty": "沒有等待決定的照片。"
+      "empty": "沒有等待決定的照片。",
+      "options": {
+        "prompt": "我們無法確定是哪一件。是其中之一嗎？",
+        "option": "選項 {number}",
+        "choose": "就是這個",
+        "chosen": "已在使用這張照片。",
+        "chooseError": "無法使用這張照片。",
+        "none": "都不是",
+        "noneDone": "已清除，它回到了「未找到」。",
+        "noneError": "無法清除。"
+      }
     },
     "notFound": {
       "empty": "每件單品都已比對或正在等待。",

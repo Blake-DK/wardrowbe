@@ -198,6 +198,7 @@ class TestCliBackend:
         create.assert_not_awaited()
         sent = calls[0]
         assert sent["model"] == "sonnet" and sent["sites"] == [] and sent["timeout"] == 240
+        assert sent["max_turns"] == 25
         assert sent["content"][0]["type"] == "image"
         assert sent["schema"]["required"] == ["candidates"]
 

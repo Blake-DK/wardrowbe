@@ -439,7 +439,17 @@
       "undoError": "Impossible d'annuler le remplacement."
     },
     "waiting": {
-      "empty": "Rien n'attend de décision."
+      "empty": "Rien n'attend de décision.",
+      "options": {
+        "prompt": "Nous n'avons pas pu savoir lequel c'est. Est-ce l'un de ceux-ci ?",
+        "option": "Option {number}",
+        "choose": "Celui-ci",
+        "chosen": "Cette photo est maintenant utilisée.",
+        "chooseError": "Impossible d'utiliser cette photo.",
+        "none": "Aucun de ceux-ci",
+        "noneDone": "Effacé. Il est de retour dans Introuvables.",
+        "noneError": "Impossible d'effacer ces propositions."
+      }
     },
     "notFound": {
       "empty": "Chaque article a trouvé une correspondance ou est en attente.",

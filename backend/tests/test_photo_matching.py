@@ -658,3 +658,129 @@ class TestHintsInTheSearch:
         assert [(p.source_url, p.product_name) for p in found] == [
             ("https://shop.example.com/p", "AC-123")
         ]
+
+
+async def _options(db_session, user, count=3, **item_fields):
+    """A search that left one photo of each of `count` products that might be the item."""
+    item, suggestion = await _pending_suggestion(
+        db_session, user, files=True, views=[("front", 0.5)] * count, **item_fields
+    )
+    suggestion.status = PhotoSuggestionStatus.options
+    suggestion.source_url = suggestion.product_name = None
+    for index, image in enumerate(suggestion.images):
+        image.source_url = f"https://shop.example.com/p{index}"
+        image.product_name = f"Tee {index}"
+    await db_session.commit()
+    for path in (item.image_path, item.medium_path, item.thumbnail_path):
+        _write(path)
+    return item, suggestion
+
+
+class TestOptions:
+    @pytest.mark.asyncio
+    async def test_options_are_listed_in_waiting_in_their_order(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
+    ):
+        _, suggestion = await _options(db_session, test_user)
+
+        summary = (await client.get(f"{BASE}/summary", headers=auth_headers)).json()
+        assert (summary["waiting"], summary["not_found"]) == (1, 0)
+        (row,) = (await client.get(f"{BASE}/waiting", headers=auth_headers)).json()["rows"]
+        assert row["suggestion_id"] == str(suggestion.id)
+        assert row["kind"] == "options"
+        assert [(p["product_name"], p["source_url"]) for p in row["photos"]] == [
+            (f"Tee {i}", f"https://shop.example.com/p{i}") for i in range(3)
+        ]
+
+    @pytest.mark.asyncio
+    async def test_choosing_one_uses_it_and_deletes_the_others(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
+    ):
+        item, suggestion = await _options(db_session, test_user)
+        item_id, suggestion_id, uid = item.id, suggestion.id, test_user.id
+        chosen, *others = sorted(suggestion.images, key=lambda i: -i.position)
+        chosen_path, chosen_id = chosen.image_path, chosen.id
+        other_paths = [o.image_path for o in others]
+
+        response = await client.post(
+            f"{BASE}/waiting/{suggestion_id}/choose",
+            headers=auth_headers,
+            json={"photo_id": str(chosen_id)},
+        )
+
+        assert response.status_code == 200, response.text
+        item = await _item_state(db_session, item_id)
+        assert item.image_path == chosen_path
+        extras = await db_session.scalars(
+            select(ItemImage.image_path).where(ItemImage.item_id == item_id)
+        )
+        assert extras.all() == [f"{uid}/mine.jpg"]
+        assert _exists(chosen_path)
+        assert not any(_exists(path) for path in other_paths)
+        suggestion = await db_session.get(PhotoSuggestion, suggestion_id)
+        assert suggestion.status == PhotoSuggestionStatus.accepted
+        assert (suggestion.product_name, suggestion.source_url) == (
+            "Tee 2",
+            "https://shop.example.com/p2",
+        )
+        body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
+        assert body["total"] == 1
+
+    @pytest.mark.asyncio
+    async def test_none_of_these_declines_them_all(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
+    ):
+        item, suggestion = await _options(db_session, test_user)
+        suggestion_id = suggestion.id
+        paths = [image.image_path for image in suggestion.images]
+
+        response = await client.post(f"{BASE}/waiting/{suggestion_id}/none", headers=auth_headers)
+
+        assert response.status_code == 204
+        db_session.expire_all()
+        suggestion = await db_session.get(PhotoSuggestion, suggestion_id)
+        assert suggestion.status == PhotoSuggestionStatus.declined
+        assert suggestion.images == []
+        assert not any(_exists(path) for path in paths)
+        summary = (await client.get(f"{BASE}/summary", headers=auth_headers)).json()
+        assert (summary["waiting"], summary["not_found"]) == (0, 1)
+
+    @pytest.mark.asyncio
+    async def test_other_users_matches_and_unknown_photos_get_404(
+        self, client: AsyncClient, auth_headers, test_user, other_user, db_session, matching_on
+    ):
+        _, theirs = await _options(db_session, other_user)
+        _, match = await _pending_suggestion(db_session, test_user)
+        _, mine = await _options(db_session, test_user)
+
+        for suggestion in (theirs, match):
+            for action in ("choose", "none"):
+                response = await client.post(
+                    f"{BASE}/waiting/{suggestion.id}/{action}",
+                    headers=auth_headers,
+                    json={"photo_id": str(suggestion.images[0].id)},
+                )
+                assert response.status_code == 404, (action, response.text)
+        response = await client.post(
+            f"{BASE}/waiting/{mine.id}/choose",
+            headers=auth_headers,
+            json={"photo_id": str(theirs.images[0].id)},
+        )
+        assert response.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_searching_again_replaces_the_options(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item, suggestion = await _options(db_session, test_user)
+        item_id, suggestion_id = item.id, suggestion.id
+        paths = [image.image_path for image in suggestion.images]
+
+        response = await client.post(
+            f"{BASE}/items/{item_id}/search", headers=auth_headers, data={"brand": "Acme"}
+        )
+
+        assert response.status_code == 202, response.text
+        db_session.expire_all()
+        assert await db_session.get(PhotoSuggestion, suggestion_id) is None
+        assert not any(_exists(path) for path in paths)

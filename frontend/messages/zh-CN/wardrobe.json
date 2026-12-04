@@ -439,7 +439,17 @@
       "undoError": "无法撤销替换。"
     },
     "waiting": {
-      "empty": "没有等待决定的照片。"
+      "empty": "没有等待决定的照片。",
+      "options": {
+        "prompt": "我们无法确定是哪一件。是其中之一吗？",
+        "option": "选项 {number}",
+        "choose": "就是这个",
+        "chosen": "已在使用这张照片。",
+        "chooseError": "无法使用这张照片。",
+        "none": "都不是",
+        "noneDone": "已清除，它回到了“未找到”。",
+        "noneError": "无法清除。"
+      }
     },
     "notFound": {
       "empty": "每件单品都已匹配或正在等待。",

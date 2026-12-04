@@ -439,7 +439,17 @@
       "undoError": "Couldn't undo the swap."
     },
     "waiting": {
-      "empty": "Nothing is waiting for a decision."
+      "empty": "Nothing is waiting for a decision.",
+      "options": {
+        "prompt": "We couldn't be sure which one it is. Is it one of these?",
+        "option": "Option {number}",
+        "choose": "This one",
+        "chosen": "Now using that photo.",
+        "chooseError": "Couldn't use that photo.",
+        "none": "None of these",
+        "noneDone": "Cleared. It's back in Not found.",
+        "noneError": "Couldn't clear these."
+      }
     },
     "notFound": {
       "empty": "Every item has been matched or is waiting.",
