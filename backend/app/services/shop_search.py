@@ -169,7 +169,15 @@ async def find_products(
     client: anthropic.AsyncAnthropic, settings: Settings, context: str
 ) -> list[ShopProduct]:
     sites = settings.shop_search_domains
+    country = settings.shop_search_country.strip()
     where = f"Search only these shops: {', '.join(sites)}." if sites else ""
+    if country:
+        where += (
+            f" The owner lives in {country}. Prefer each brand's store for {country} (its own "
+            f"site or a country path), with prices in its currency, and products that deliver "
+            f"to {country}. If a product is only on a store that may not deliver there, say so "
+            "in its reason."
+        )
     user_message = {
         "role": "user",
         "content": [

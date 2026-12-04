@@ -165,6 +165,17 @@ class TestShopSearchService:
         assert "Search only these shops: next.co.uk, uniqlo.com." in prompt
 
     @pytest.mark.asyncio
+    async def test_the_country_steers_the_search(self):
+        client, create = _client(_reply({"products": []}))
+        settings = _active_settings(shop_search_country="United Arab Emirates")
+
+        await find_products(client, settings, "-")
+
+        prompt = create.await_args.kwargs["messages"][0]["content"][0]["text"]
+        assert "The owner lives in United Arab Emirates." in prompt
+        assert "deliver to United Arab Emirates" in prompt
+
+    @pytest.mark.asyncio
     async def test_without_sites_the_whole_web_is_searched(self):
         client, create = _client(_reply({"products": []}))
         await find_products(client, _active_settings(shop_search_sites=""), "-")
