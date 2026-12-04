@@ -47,6 +47,10 @@ const BODY_FIELDS = ['height', 'weight', 'chest', 'waist', 'hips', 'inseam'] as 
 const SIZE_FIELDS = ['shirt_size', 'pants_size', 'dress_size', 'shoe_size'] as const;
 const STYLE_VALUES = ['bold', 'casual', 'formal', 'minimalist', 'sporty'] as const;
 const WEATHER_CONDITIONS = ['clear', 'cloudy', 'rain', 'snow'] as const;
+// The Wardrobe gaps page names each staple the API sends by its key.
+const STAPLES = JSON.parse(
+  readFileSync(resolve(__dirname, '..', '..', 'backend', 'app', 'data', 'staples.json'), 'utf8'),
+) as { sets: string[]; staples: Array<{ key: string }> };
 
 const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.types', CLOTHING_TYPES.map((t) => t.value)],
@@ -61,6 +65,8 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['wardrobe.sort', WARDROBE_SORTS],
   ['settings.body.fields', BODY_FIELDS],
   ['settings.body.sizePlaceholders', SIZE_FIELDS],
+  ['wardrobe.gaps.sets', STAPLES.sets],
+  ['wardrobe.gaps.staple', STAPLES.staples.map((s) => s.key)],
 ];
 
 describe('runtime-built translation keys', () => {

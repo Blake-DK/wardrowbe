@@ -20,6 +20,7 @@ from app.models.photo_suggestion import (
 from app.models.preference import UserPreference
 from app.models.schedule import Schedule
 from app.models.user import User
+from app.models.wardrobe_want import WantStatus, WardrobeWant
 
 __all__ = [
     "ApiKey",
@@ -48,4 +49,6 @@ __all__ = [
     "PhotoSuggestionImage",
     "PhotoSuggestionStatus",
     "PhotoView",
+    "WardrobeWant",
+    "WantStatus",
 ]

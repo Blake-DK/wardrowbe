@@ -154,6 +154,8 @@
   "URL_REQUIRED": "테스트할 URL을 입력해 주세요.",
   "URL_SCHEME_UNSUPPORTED": "http와 https URL만 지원해요.",
   "VALIDATION_ERROR": "입력이 올바르지 않아요. 데이터를 확인해 주세요.",
+  "WANT_LIMIT_REACHED": "쇼핑 목록이 가득 찼어요 ({limit}개). 더 추가하려면 일부를 삭제하세요.",
+  "WANT_NOT_FOUND": "이 항목은 더 이상 목록에 없어요.",
   "WEATHER_UNAVAILABLE": "날씨를 가져오지 못했어요. 다시 시도하거나 날씨를 직접 입력해 주세요.",
   "default": "문제가 발생했어요. 다시 시도해 주세요.",
   "pageLoad": {

@@ -154,6 +154,8 @@
   "URL_REQUIRED": "Inserisci un URL da testare.",
   "URL_SCHEME_UNSUPPORTED": "Sono supportati solo URL http e https.",
   "VALIDATION_ERROR": "Dati non validi. Controlla i dati inseriti.",
+  "WANT_LIMIT_REACHED": "La tua lista della spesa è piena ({limit} elementi). Rimuovine qualcuno per aggiungerne altri.",
+  "WANT_NOT_FOUND": "Questo elemento non è più nella tua lista.",
   "WEATHER_UNAVAILABLE": "Non siamo riusciti a ottenere il meteo. Riprova o inserisci il meteo a mano.",
   "default": "Qualcosa è andato storto. Riprova.",
   "pageLoad": {

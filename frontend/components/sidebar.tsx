@@ -16,6 +16,7 @@ import {
   Bell,
   HeartHandshake,
   ScanSearch,
+  ShoppingBag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute, PHOTO_MATCHING_ROUTE } from '@/lib/ai-routes';
@@ -37,6 +38,7 @@ export function Sidebar() {
     { name: t('history'), href: '/dashboard/history', icon: History },
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
     { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
+    { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
     { name: t('photoMatching'), href: PHOTO_MATCHING_ROUTE, icon: ScanSearch },
   ]
