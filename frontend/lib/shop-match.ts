@@ -18,7 +18,8 @@ function keys(brand: string): string[] {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   const strip = (text: string) => text.replace(/[^a-z0-9]/g, '');
-  return [...new Set([strip(plain.replace(/&/g, 'and')), strip(plain)])].filter(Boolean);
+  const both = [strip(plain.replace(/&/g, 'and')), strip(plain)];
+  return both.filter((key, index) => key && both.indexOf(key) === index);
 }
 
 // The first listed shop whose name matches the brand ("Marks & Spencer" -> marksandspencer.ae),
