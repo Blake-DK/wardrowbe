@@ -516,8 +516,8 @@
   },
   "gaps": {
     "title": "Lacune del guardaroba",
-    "description": "I capi base che forse ti mancano e una lista della spesa per i prossimi acquisti.",
-    "listTitle": "Lista della spesa",
+    "description": "I capi base che forse ti mancano e una lista dei desideri per i prossimi acquisti.",
+    "listTitle": "Lista dei desideri",
     "listEmpty": "Ancora niente nella lista. Aggiungi un capo base qui sotto o scrivi qualcosa.",
     "addPlaceholder": "Qualcosa che vuoi, ad es. un maglione blu navy",
     "add": "Aggiungi",
@@ -584,7 +584,7 @@
       "again": "Nuove idee",
       "thinking": "Sto guardando il tuo guardaroba…",
       "none": "Nessuna nuova idea per ora.",
-      "added": "Aggiunto alla lista della spesa.",
+      "added": "Aggiunto alla lista dei desideri.",
       "addToList": "Aggiungi alla lista",
       "notForMe": "Non fa per me"
     },
@@ -597,6 +597,11 @@
       "choose": "Scegli",
       "noneOfThese": "Nessuno di questi",
       "view": "Vedi su {shop}"
-    }
+    },
+    "scanTag": "Scansiona un'etichetta",
+    "scanHint": "Fotografa un'etichetta in negozio. Finisce nella lista dei desideri e lo cerchiamo online.",
+    "scanReading": "Lettura dell'etichetta…",
+    "scanAdded": "{title} è nella tua lista dei desideri. Lo cerchiamo online…",
+    "scanFailed": "Impossibile leggere l'etichetta. Riprova con l'etichetta piatta e a fuoco."
   }
 }

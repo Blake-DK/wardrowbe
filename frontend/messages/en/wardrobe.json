@@ -516,8 +516,8 @@
   },
   "gaps": {
     "title": "Wardrobe gaps",
-    "description": "Basics you might be missing, and a shopping list for what to buy next.",
-    "listTitle": "Shopping list",
+    "description": "Basics you might be missing, and a wish list for what to buy next.",
+    "listTitle": "Wish list",
     "listEmpty": "Nothing on your list yet. Add a staple below or type something in.",
     "addPlaceholder": "Something you want, like a navy sweater",
     "add": "Add",
@@ -584,7 +584,7 @@
       "again": "New ideas",
       "thinking": "Looking through your wardrobe…",
       "none": "No new ideas right now.",
-      "added": "Added to your shopping list.",
+      "added": "Added to your wish list.",
       "addToList": "Add to list",
       "notForMe": "Not for me"
     },
@@ -597,6 +597,11 @@
       "choose": "Choose",
       "noneOfThese": "None of these",
       "view": "View at {shop}"
-    }
+    },
+    "scanTag": "Scan a tag",
+    "scanHint": "Photograph a tag in the shop. It goes on your wish list and we look for it online.",
+    "scanReading": "Reading the tag…",
+    "scanAdded": "{title} is on your wish list. Looking for it online…",
+    "scanFailed": "Couldn't read the tag. Try again with the tag flat and in focus."
   }
 }
