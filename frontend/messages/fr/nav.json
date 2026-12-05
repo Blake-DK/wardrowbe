@@ -25,5 +25,6 @@
   "wardrobeGaps": "Manques de garde-robe",
   "switchPerson": "Changer de personne",
   "actingAs": "Vous utilisez le compte de {name}",
-  "switchBack": "Revenir"
+  "switchBack": "Revenir",
+  "shoppingList": "Liste d'achats"
 }
