@@ -107,6 +107,27 @@ describe('Scan the label', () => {
     expect(form.get('shop')).toBeNull()
   })
 
+  it('shows what the tag gave before the item photo is taken', async () => {
+    renderScan()
+
+    take('labelScan.tagButton', 'tag.jpg')
+    await waitFor(() => expect(postedForm('/photo-matching/label/read')).toBeTruthy())
+    await act(async () => finishRead(json(READ)))
+
+    expect(await screen.findByText('labelScan.readFound')).toBeInTheDocument()
+    expect(screen.queryByText('labelScan.readDone')).toBeNull()
+  })
+
+  it('a tag with nothing on it counts as not read', async () => {
+    renderScan()
+
+    take('labelScan.tagButton', 'tag.jpg')
+    await waitFor(() => expect(postedForm('/photo-matching/label/read')).toBeTruthy())
+    await act(async () => finishRead(json({})))
+
+    expect(await screen.findByText('labelScan.readFailed')).toBeInTheDocument()
+  })
+
   it('an unreadable tag still lets the owner fill in the fields and save', async () => {
     const onDone = renderScan()
 

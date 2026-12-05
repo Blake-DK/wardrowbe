@@ -42,6 +42,7 @@
       "itemHint": "L'article entier, à plat ou sur un cintre.",
       "reading": "Lecture de l'étiquette…",
       "readDone": "Vérifiez ce que nous avons lu et corrigez les erreurs.",
+      "readFound": "Lu sur l'étiquette : {found}",
       "readFailed": "Nous n'avons pas pu lire l'étiquette. Remplissez ce que vous pouvez.",
       "tagAlt": "Photo de l'étiquette",
       "itemAlt": "Photo de l'article",

@@ -42,6 +42,7 @@
       "itemHint": "整件衣物，平放或掛在衣架上。",
       "reading": "正在讀取標籤…",
       "readDone": "請檢查讀取的內容並修正錯誤。",
+      "readFound": "從標籤讀取：{found}",
       "readFailed": "無法讀取標籤。請填寫你知道的資訊。",
       "tagAlt": "標籤照片",
       "itemAlt": "衣物照片",

@@ -212,6 +212,82 @@ async def _item_state(db_session, item_id):
     )
 
 
+class TestListingDetails:
+    """A used match brings the listing's details: its name, its link and tags from its photo."""
+
+    @pytest.mark.asyncio
+    async def test_a_used_match_names_links_and_tags_the_item_again(
+        self, client: AsyncClient, auth_headers, test_user, db_session, tag_again_queue
+    ):
+        item, _ = await _swapped(client, auth_headers, db_session, test_user)
+
+        item = await _item_state(db_session, item.id)
+        assert item.name == "Acme Logo Tee"
+        assert item.tags["source_url"] == "https://shop.example.com/p"
+        assert (item.status, item.ai_job_id) == (ItemStatus.processing, "tag-again")
+        tag_again_queue.enqueue_job.assert_awaited_once()
+        args, kwargs = tag_again_queue.enqueue_job.call_args
+        assert args[:2] == ("tag_item_image", str(item.id))
+        assert args[2].endswith(item.image_path)
+        assert (kwargs["replace"], kwargs["listing"], kwargs["follow_ups"]) == (
+            True,
+            "Acme Logo Tee",
+            False,
+        )
+
+    @pytest.mark.asyncio
+    async def test_the_owners_name_and_link_are_kept(
+        self, client: AsyncClient, auth_headers, test_user, db_session
+    ):
+        item, _ = await _swapped(
+            client,
+            auth_headers,
+            db_session,
+            test_user,
+            name="My gym top",
+            tags={"source_url": "https://mine.example.com"},
+        )
+
+        item = await _item_state(db_session, item.id)
+        assert item.name == "My gym top"
+        assert item.tags["source_url"] == "https://mine.example.com"
+
+    @pytest.mark.asyncio
+    async def test_undo_takes_the_listing_details_off_and_tags_from_the_owners_photo(
+        self, client: AsyncClient, auth_headers, test_user, db_session, tag_again_queue
+    ):
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+        item_id, suggestion_id, uid = item.id, suggestion.id, test_user.id
+        tag_again_queue.enqueue_job.reset_mock()
+
+        response = await client.post(f"{BASE}/swapped/{suggestion_id}/undo", headers=auth_headers)
+
+        assert response.status_code == 200, response.text
+        item = await _item_state(db_session, item_id)
+        assert item.name is None
+        assert "source_url" not in item.tags
+        args, kwargs = tag_again_queue.enqueue_job.call_args
+        assert args[2].endswith(f"{uid}/mine.jpg")
+        assert (kwargs["listing"], kwargs["follow_ups"]) == (None, False)
+
+    @pytest.mark.asyncio
+    async def test_a_queue_failure_still_uses_the_match(
+        self, client: AsyncClient, auth_headers, test_user, db_session, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "app.services.photo_suggestion_service.create_pool",
+            AsyncMock(side_effect=ConnectionError("down")),
+        )
+
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+
+        item = await _item_state(db_session, item.id)
+        assert item.status == ItemStatus.ready
+        assert item.name == "Acme Logo Tee"
+        await db_session.refresh(suggestion)
+        assert suggestion.status == PhotoSuggestionStatus.accepted
+
+
 class TestUndo:
     @pytest.mark.asyncio
     async def test_undo_restores_the_item_exactly_and_deletes_the_found_photos(

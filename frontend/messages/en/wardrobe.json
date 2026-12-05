@@ -42,6 +42,7 @@
       "itemHint": "The whole item, laid flat or on a hanger.",
       "reading": "Reading the tag…",
       "readDone": "Check what we read and fix anything that's wrong.",
+      "readFound": "Read from the tag: {found}",
       "readFailed": "We couldn't read the tag. Fill in what you can.",
       "tagAlt": "Photo of the tag",
       "itemAlt": "Photo of the item",
