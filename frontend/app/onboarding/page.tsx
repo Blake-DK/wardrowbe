@@ -694,7 +694,6 @@ function UploadStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
                 type="file"
                 className="hidden"
                 accept={ACCEPTED_IMAGE_INPUT}
-                capture="environment"
                 onChange={handleFileChange}
               />
             </label>
