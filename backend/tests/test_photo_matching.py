@@ -20,6 +20,7 @@ from app.services import photo_search
 from app.services.image_service import ImageService
 from app.services.photo_search import DownloadRefused, find_clearer_photo, item_context
 from app.services.photo_suggestion_service import (
+    LABEL_ONLY,
     ApplyOutcome,
     apply_pending_for_item,
 )
@@ -184,6 +185,32 @@ class TestKeep:
         assert suggestion.status == PhotoSuggestionStatus.accepted
         body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
         assert body["total"] == 0
+
+    @pytest.mark.asyncio
+    async def test_keep_deletes_the_owners_photo_when_it_was_only_a_tag(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
+    ):
+        item, suggestion = await _pending_suggestion(
+            db_session, test_user, files=True, views=[("front", 0.9)]
+        )
+        suggestion.quality_issues = [LABEL_ONLY]
+        await db_session.commit()
+        tag_paths = (item.image_path, item.medium_path, item.thumbnail_path)
+        for path in tag_paths:
+            _write(path)
+        accepted = await client.post(
+            f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
+        )
+        assert accepted.status_code == 200, accepted.text
+        # Until the swap is kept, the tag photo stays so undo can put it back.
+        assert all(_exists(path) for path in tag_paths)
+
+        response = await client.post(f"{BASE}/swapped/{suggestion.id}/keep", headers=auth_headers)
+
+        assert response.status_code == 204
+        kept = await _item_state(db_session, item.id)
+        assert tag_paths[0] not in [image.image_path for image in kept.additional_images]
+        assert not any(_exists(path) for path in tag_paths)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("action", ["keep", "undo"])
