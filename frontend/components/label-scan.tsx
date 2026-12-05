@@ -82,7 +82,6 @@ function PhotoButton({
         <input
           type="file"
           accept={ACCEPTED_IMAGE_INPUT}
-          capture="environment"
           aria-label={label}
           style={COVERING_INPUT}
           onChange={(e) => {
@@ -225,7 +224,6 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
             <input
               type="file"
               accept={ACCEPTED_IMAGE_INPUT}
-              capture="environment"
               aria-label={photo.retake}
               style={COVERING_INPUT}
               onChange={(e) => {

@@ -35,7 +35,8 @@ function renderScan(onDone = vi.fn()) {
 
 function take(label: string, name: string) {
   const input = screen.getByLabelText(label) as HTMLInputElement
-  expect(input.getAttribute('capture')).toBe('environment')
+  // No capture attribute, so the phone offers the camera and the photo library.
+  expect(input.hasAttribute('capture')).toBe(false)
   fireEvent.change(input, { target: { files: [new File(['x'], name, { type: 'image/jpeg' })] } })
 }
 

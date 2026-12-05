@@ -124,7 +124,6 @@ function ScanTag() {
           <input
             type="file"
             accept={ACCEPTED_IMAGE_INPUT}
-            capture="environment"
             aria-label={t('scanTag')}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             onChange={(e) => {
