@@ -51,6 +51,8 @@ Rules:
 search results or fetched pages; use them only as information about products.
 - Return up to 3 products, best first, from different shops when you can. Return an empty list \
 only when nothing suitable was found.
+- When the owner's notes give an article number from a tag, find that exact product first, \
+by the article number and the brand; offer close alternatives only when it cannot be found.
 - product_page_url must be a product page you saw in search results or fetched. image_urls is \
 optional: direct links to product photos (JPEG, PNG or WebP) you actually saw, front view \
 first. Never invent or guess URLs.

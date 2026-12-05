@@ -597,6 +597,11 @@
       "choose": "选择",
       "noneOfThese": "都不要",
       "view": "在 {shop} 查看"
-    }
+    },
+    "scanTag": "扫描吊牌",
+    "scanHint": "在店里拍下吊牌，它会加入你的购物清单，我们会在网上帮你找。",
+    "scanReading": "正在读取吊牌…",
+    "scanAdded": "{title} 已加入购物清单。正在网上查找…",
+    "scanFailed": "无法读取吊牌。请把吊牌放平、对好焦后再试。"
   }
 }

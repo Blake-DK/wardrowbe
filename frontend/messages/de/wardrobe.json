@@ -597,6 +597,11 @@
       "choose": "Auswählen",
       "noneOfThese": "Keins davon",
       "view": "Bei {shop} ansehen"
-    }
+    },
+    "scanTag": "Etikett scannen",
+    "scanHint": "Fotografiere im Laden ein Etikett. Es kommt auf deine Einkaufsliste und wir suchen es online.",
+    "scanReading": "Etikett wird gelesen…",
+    "scanAdded": "{title} steht auf deiner Einkaufsliste. Wir suchen es online…",
+    "scanFailed": "Das Etikett konnte nicht gelesen werden. Versuch es noch einmal, flach und scharf."
   }
 }

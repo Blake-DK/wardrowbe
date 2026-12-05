@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import {
+  Camera,
   Check,
   ExternalLink,
   Loader2,
@@ -28,6 +29,8 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDescribeError } from '@/lib/errors';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import { useReadLabel, type LabelFields } from '@/lib/hooks/use-photo-matching';
 import { useAiTextEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
 import { useAnalyticsInsightText } from '@/lib/hooks/use-insight-text';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -54,6 +57,88 @@ import {
 
 const SETS: StaplesSet[] = ['menswear', 'womenswear', 'mixed'];
 const BOUGHT_SHOWN = 10;
+
+// What the tag says, for the shop search: the article number first, so it finds that product.
+function tagNotes(read: LabelFields): string | null {
+  const lines = [
+    read.article_number && `Article number: ${read.article_number}`,
+    read.colour && `Colour on the tag: ${read.colour}`,
+    read.size && `Size: ${read.size}`,
+    read.material && `Material: ${read.material}`,
+    read.shop && `Seen in: ${read.shop}`,
+  ];
+  return lines.filter(Boolean).join('\n') || null;
+}
+
+// In a shop: one photo of a tag puts the piece on the list and starts a search for it online.
+function ScanTag() {
+  const t = useTranslations('wardrobe.gaps');
+  const onError = useOnError();
+  const readLabel = useReadLabel();
+  const addWant = useAddWant();
+  const find = useFindProducts();
+  const busy = readLabel.isPending || addWant.isPending;
+
+  const scan = async (file: File) => {
+    let read: LabelFields;
+    try {
+      read = await readLabel.mutateAsync(file);
+    } catch {
+      toast.error(t('scanFailed'));
+      return;
+    }
+    const title = [read.brand, read.product_name].filter(Boolean).join(' ').slice(0, 120);
+    if (!title && !read.article_number) {
+      toast.error(t('scanFailed'));
+      return;
+    }
+    addWant.mutate(
+      {
+        title: title || read.article_number || '',
+        type: read.item_type,
+        color: read.primary_color,
+        notes: tagNotes(read),
+      },
+      {
+        onSuccess: (want) => {
+          toast.success(t('scanAdded', { title: want.title }));
+          find.mutate(want.id);
+        },
+        onError,
+      }
+    );
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="relative">
+        <Button type="button" className="h-12 w-full text-base" disabled={busy}>
+          {busy ? (
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          ) : (
+            <Camera className="mr-2 h-5 w-5" />
+          )}
+          {busy ? t('scanReading') : t('scanTag')}
+        </Button>
+        {!busy && (
+          <input
+            type="file"
+            accept={ACCEPTED_IMAGE_INPUT}
+            capture="environment"
+            aria-label={t('scanTag')}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) scan(file);
+            }}
+          />
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">{t('scanHint')}</p>
+    </div>
+  );
+}
 
 function useStapleName() {
   const t = useTranslations('wardrobe.gaps.staple');
@@ -323,6 +408,7 @@ function ShoppingList({ wants }: { wants: Want[] }) {
   const onError = useOnError();
   const addWant = useAddWant();
   const setStatus = useSetWantStatus();
+  const canScan = usePhotoSearchEnabled();
   const [title, setTitle] = useState('');
 
   const wanted = wants.filter((w) => w.status === 'wanted');
@@ -348,6 +434,7 @@ function ShoppingList({ wants }: { wants: Want[] }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {canScan && <ScanTag />}
         <form onSubmit={add} className="flex gap-2">
           <Input
             value={title}

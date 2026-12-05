@@ -597,6 +597,11 @@
       "choose": "Choose",
       "noneOfThese": "None of these",
       "view": "View at {shop}"
-    }
+    },
+    "scanTag": "Scan a tag",
+    "scanHint": "Photograph a tag in the shop. It goes on your shopping list and we look for it online.",
+    "scanReading": "Reading the tag…",
+    "scanAdded": "{title} is on your shopping list. Looking for it online…",
+    "scanFailed": "Couldn't read the tag. Try again with the tag flat and in focus."
   }
 }

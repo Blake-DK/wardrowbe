@@ -597,6 +597,11 @@
       "choose": "Choisir",
       "noneOfThese": "Aucun de ceux-ci",
       "view": "Voir chez {shop}"
-    }
+    },
+    "scanTag": "Scanner une étiquette",
+    "scanHint": "Photographiez une étiquette en magasin. Elle rejoint votre liste d'achats et nous la cherchons en ligne.",
+    "scanReading": "Lecture de l'étiquette…",
+    "scanAdded": "{title} est sur votre liste d'achats. Recherche en ligne…",
+    "scanFailed": "Impossible de lire l'étiquette. Réessayez avec l'étiquette bien à plat et nette."
   }
 }

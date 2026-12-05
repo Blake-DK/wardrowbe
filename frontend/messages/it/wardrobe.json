@@ -597,6 +597,11 @@
       "choose": "Scegli",
       "noneOfThese": "Nessuno di questi",
       "view": "Vedi su {shop}"
-    }
+    },
+    "scanTag": "Scansiona un'etichetta",
+    "scanHint": "Fotografa un'etichetta in negozio. Finisce nella lista della spesa e lo cerchiamo online.",
+    "scanReading": "Lettura dell'etichetta…",
+    "scanAdded": "{title} è nella tua lista della spesa. Lo cerchiamo online…",
+    "scanFailed": "Impossibile leggere l'etichetta. Riprova con l'etichetta piatta e a fuoco."
   }
 }

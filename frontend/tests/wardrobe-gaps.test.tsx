@@ -126,4 +126,45 @@ describe('WardrobeGapsView', () => {
       expect(calls('DELETE').map((c) => c.url)).toContain('/api/v1/wardrobe-gaps/wants/w1/results')
     )
   })
+
+  it('scans a tag onto the list and starts a search for it', async () => {
+    vi.mocked(global.fetch).mockImplementation(async (input, init) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/v1/health/features') return json({ ai_text: false, photo_search: true })
+      if (url === '/api/v1/wardrobe-gaps' && (init?.method ?? 'GET') === 'GET') return json(GAPS)
+      if (url === '/api/v1/photo-matching/label/read')
+        return json({
+          brand: 'Acme',
+          product_name: 'Relaxed Shirt',
+          article_number: '0912345001',
+          colour: 'Ecru',
+          size: 'M',
+          material: null,
+          shop: null,
+          item_type: 'shirt',
+          primary_color: 'cream',
+        })
+      return json({ ...want, id: 'w2', title: 'Acme Relaxed Shirt' })
+    })
+    renderWithClient(<WardrobeGapsView />)
+
+    const input = await screen.findByLabelText('scanTag')
+    fireEvent.change(input, { target: { files: [new File(['x'], 'tag.jpg', { type: 'image/jpeg' })] } })
+
+    // The tag photo goes up as a form, so only the JSON posts are read here.
+    const posts = () =>
+      vi
+        .mocked(global.fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'POST')
+        .map(([url, init]) => ({
+          url: String(url),
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+        }))
+    await waitFor(() =>
+      expect(posts().map((c) => c.url)).toContain('/api/v1/wardrobe-gaps/wants/w2/find')
+    )
+    const added = posts().find((c) => c.url === '/api/v1/wardrobe-gaps/wants')
+    expect(added?.body).toMatchObject({ title: 'Acme Relaxed Shirt', type: 'shirt', color: 'cream' })
+    expect(added?.body.notes.split('\n')[0]).toBe('Article number: 0912345001')
+  })
 })

@@ -91,7 +91,7 @@ export function useWardrobeGaps() {
   });
 }
 
-function useGapsMutation<V>(request: (variables: V) => Promise<unknown>) {
+function useGapsMutation<V, R = unknown>(request: (variables: V) => Promise<R>) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
