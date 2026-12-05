@@ -124,3 +124,15 @@ describe('item detail dialog tags', () => {
     expect(screen.getByText('athletic')).toBeInTheDocument()
   })
 })
+
+describe('item detail dialog size and article number', () => {
+  it('shows the size and article number from the tags', () => {
+    const scanned = {
+      ...item,
+      tags: { colors: ['black'], size: 'M', article_number: 'NKDWLT-BLK-M' },
+    } as unknown as Item
+    renderWithAiUi(<ItemDetailDialog item={scanned} open onOpenChange={() => {}} />, true)
+
+    expect(screen.getByText('view.size · view.articleNumber')).toBeInTheDocument()
+  })
+})

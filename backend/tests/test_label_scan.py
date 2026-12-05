@@ -230,6 +230,8 @@ class TestSaveRoute:
             "Shop Co",
             "Relaxed Oxford Shirt",
         )
+        # Size and article number are kept on the item too, where the owner can see and edit them.
+        assert (item.tags["size"], item.tags["article_number"]) == ("M", "0912345001")
         assert hint.notes.splitlines()[0] == "Article number: 0912345001"
         assert "Size: M" in hint.notes
         assert hint.label_image_path and _exists(hint.label_image_path)
@@ -307,3 +309,31 @@ class TestSaveRoute:
             select(PhotoSearchHint).where(PhotoSearchHint.item_id == UUID(response.json()["id"]))
         )
         assert hint.finished_at is not None
+
+
+class TestSizeAndArticleNumberOnTheItem:
+    @pytest.mark.asyncio
+    async def test_the_owner_can_set_and_clear_them(
+        self, client: AsyncClient, auth_headers, test_user, db_session
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="leggings",
+            image_path=f"{test_user.id}/x.jpg",
+            tags={"size": "M", "article_number": "NKDWLT-BLK-M", "colors": ["black"]},
+        )
+        db_session.add(item)
+        await db_session.commit()
+        item_id = item.id
+
+        response = await client.patch(
+            f"/api/v1/items/{item_id}",
+            headers=auth_headers,
+            json={"tags": {"size": "L", "article_number": None}},
+        )
+
+        assert response.status_code == 200, response.text
+        tags = response.json()["tags"]
+        assert tags["size"] == "L"
+        assert tags.get("article_number") is None
+        assert tags["colors"] == ["black"]

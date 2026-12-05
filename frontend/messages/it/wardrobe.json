@@ -272,6 +272,8 @@
       "wornOn": "Data di utilizzo"
     },
     "brand": "Marca",
+    "size": "Taglia",
+    "articleNumber": "Codice articolo",
     "name": "Nome",
     "neverSuggest": {
       "error": "Impossibile aggiornare questa impostazione",
@@ -355,7 +357,9 @@
       "wearHistory": "Cronologia utilizzi",
       "wears": "utilizzi",
       "wearsSinceWash": "Utilizzi dal lavaggio: {current}/{max}",
-      "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}"
+      "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}",
+      "size": "Taglia {size}",
+      "articleNumber": "Cod. {number}"
     },
     "washInterval": "Intervallo lavaggio",
     "photoSuggestion": {

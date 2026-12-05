@@ -272,6 +272,8 @@
       "wornOn": "Date worn"
     },
     "brand": "Brand",
+    "size": "Size",
+    "articleNumber": "Article number",
     "name": "Name",
     "neverSuggest": {
       "error": "Couldn't update this setting",
@@ -355,7 +357,9 @@
       "wearHistory": "Wear History",
       "wears": "wears",
       "wearsSinceWash": "Wears since wash: {current}/{max}",
-      "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}"
+      "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}",
+      "size": "Size {size}",
+      "articleNumber": "Article number {number}"
     },
     "washInterval": "Wash Interval",
     "photoSuggestion": {

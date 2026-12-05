@@ -272,6 +272,8 @@
       "wornOn": "Tragedatum"
     },
     "brand": "Marke",
+    "size": "Größe",
+    "articleNumber": "Artikelnummer",
     "name": "Name",
     "neverSuggest": {
       "error": "Einstellung konnte nicht aktualisiert werden",
@@ -355,7 +357,9 @@
       "wearHistory": "Trageverlauf",
       "wears": "Tragezyklen",
       "wearsSinceWash": "Getragen seit Wäsche: {current}/{max}",
-      "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}"
+      "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
+      "size": "Größe {size}",
+      "articleNumber": "Art.-Nr. {number}"
     },
     "washInterval": "Waschintervall",
     "photoSuggestion": {
