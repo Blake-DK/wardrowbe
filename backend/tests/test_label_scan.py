@@ -310,8 +310,8 @@ class TestSaveRoute:
         response = await client.post(
             f"{BASE}/items",
             headers=auth_headers,
-            data={"type": "top", "product_url": PAGE, "barcode": "0194378492830"},
-            files={"label": ("tag.jpg", _jpeg(), "image/jpeg")},
+            data={"type": "top"},
+            files={"label": ("tag.jpg", _tag_with_codes(PAGE), "image/jpeg")},
         )
 
         assert response.status_code == 201, response.text

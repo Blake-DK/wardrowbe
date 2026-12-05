@@ -35,6 +35,7 @@ from app.services.photo_search import (
     track_spend,
 )
 from app.services.photo_suggestion_service import ApplyOutcome, apply_pending_for_item
+from app.services.tag_codes import tag_page_on_files
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
 
@@ -284,6 +285,19 @@ async def _search(
             await db.close()
 
         image_service = ImageService()
+        label_photo = (
+            image_service.get_image_path(hint.label_image_path)
+            if hint is not None and hint.label_image_path
+            else None
+        )
+        product_url = hint.product_url if hint is not None else None
+        if product_url is None:
+            # Any search: a QR code on the tag photo or the item's photo gives the product page.
+            product_url = await asyncio.to_thread(
+                tag_page_on_files, label_photo, image_service.get_image_path(for_image_path)
+            )
+            if product_url:
+                context += f"\n- product page from the tag's QR code (start from it): {product_url}"
         found: list[FoundPhoto] = []
         options: list[FoundPhoto] = []
         with track_spend() as spend:
@@ -293,12 +307,8 @@ async def _search(
                         user_id,
                         image_service.get_image_path(for_image_path),
                         context,
-                        label_photo=(
-                            image_service.get_image_path(hint.label_image_path)
-                            if hint is not None and hint.label_image_path
-                            else None
-                        ),
-                        product_url=hint.product_url if hint is not None else None,
+                        label_photo=label_photo,
+                        product_url=product_url,
                         product_name=hint.product_name if hint is not None else None,
                         image_service=image_service,
                         options=options,

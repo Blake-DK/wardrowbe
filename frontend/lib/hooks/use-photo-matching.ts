@@ -223,8 +223,6 @@ export interface AddFromLabelInput {
   size?: string;
   material?: string;
   shop?: string;
-  productUrl?: string;
-  barcode?: string;
 }
 
 export function useAddFromLabel() {
@@ -247,8 +245,6 @@ export function useAddFromLabel() {
         ['size', input.size],
         ['material', input.material],
         ['shop', input.shop],
-        ['product_url', input.productUrl],
-        ['barcode', input.barcode],
       ]);
       return postForm<Item>(
         '/photo-matching/label/items',

@@ -752,7 +752,11 @@ async def search_again(
         notes=(notes or "").strip() or None,
     )
     if label is not None and label.filename:
-        paths = await _store_label(label, current_user.id, await _read_label_photo(label))
+        label_content = await _read_label_photo(label)
+        if hint.product_url is None:
+            # The tag's QR code, read from the full-size photo before it is scaled down.
+            hint.product_url, _ = await asyncio.to_thread(tag_codes_or_none, label_content)
+        paths = await _store_label(label, current_user.id, label_content)
         hint.label_image_path = paths["image_path"]
         hint.label_medium_path = paths.get("medium_path")
         hint.label_thumbnail_path = paths.get("thumbnail_path")
@@ -884,8 +888,6 @@ async def create_item_from_label(
     size: Annotated[str | None, Form(max_length=50)] = None,
     material: Annotated[str | None, Form(max_length=200)] = None,
     shop: Annotated[str | None, Form(max_length=100)] = None,
-    product_url: Annotated[str | None, Form(max_length=2048)] = None,
-    barcode: Annotated[str | None, Form(max_length=20, pattern=r"^\d*$")] = None,
 ) -> ItemResponse:
     """Scan the label, step 3: add the item from its photo with the reviewed details, keep the
     tag photo and details as its search hint, and start its photo search straight away.
@@ -896,7 +898,10 @@ async def create_item_from_label(
         current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
     )
     _require_photo_search()
-    paths = await _store_label(label, current_user.id, await _read_label_photo(label))
+    label_content = await _read_label_photo(label)
+    # The tag's QR code and barcode, read from the full-size photo before it is scaled down.
+    product_url, barcode = await asyncio.to_thread(tag_codes_or_none, label_content)
+    paths = await _store_label(label, current_user.id, label_content)
     item_data = ItemCreate(
         type=_clean(type) or "unknown",
         name=_clean(name),
@@ -921,9 +926,9 @@ async def create_item_from_label(
         shop=_clean(shop),
         product_name=_clean(product_name),
         # The page the tag's QR code opens; the search starts from it.
-        product_url=valid_web_url(product_url or ""),
+        product_url=product_url,
         notes=_label_notes(
-            _clean(article_number), _clean(colour), _clean(size), _clean(material), _clean(barcode)
+            _clean(article_number), _clean(colour), _clean(size), _clean(material), barcode
         ),
         label_image_path=paths["image_path"],
         label_medium_path=paths.get("medium_path"),

@@ -7,6 +7,7 @@ scaled down, since a tag's QR code is often only a few millimetres wide.
 
 import logging
 from io import BytesIO
+from pathlib import Path
 
 import zxingcpp
 from PIL import Image, ImageOps
@@ -47,3 +48,18 @@ def tag_codes_or_none(content: bytes) -> tuple[str | None, str | None]:
     except Exception as e:
         logger.info(f"Tag codes not read: {type(e).__name__}: {e}")
         return None, None
+
+
+def tag_page_on_files(*paths: Path | None) -> str | None:
+    """The product page from the first QR code found in these stored photos, if any."""
+    for path in paths:
+        if path is None:
+            continue
+        try:
+            content = path.read_bytes()
+        except OSError:
+            continue
+        url, _ = tag_codes_or_none(content)
+        if url:
+            return url
+    return None
