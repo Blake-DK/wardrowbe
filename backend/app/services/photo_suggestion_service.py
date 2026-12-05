@@ -179,6 +179,7 @@ async def _tag_again(db: AsyncSession, item: ClothingItem, listing: str) -> None
         logger.warning(f"Could not queue tagging from the listing for item {item.id}: {e}")
         item.status = before
     await db.commit()
+    await db.refresh(item, attribute_names=["status", "ai_job_id", "updated_at"])
 
 
 class UndoOutcome(enum.StrEnum):
