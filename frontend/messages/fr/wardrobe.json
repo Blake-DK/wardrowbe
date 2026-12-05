@@ -516,8 +516,8 @@
   },
   "gaps": {
     "title": "Manques de garde-robe",
-    "description": "Les basiques qui vous manquent peut-être, et une liste d'envies pour la suite.",
-    "listTitle": "Liste d'envies",
+    "description": "Les basiques qui vous manquent peut-être, et une liste d'achats pour la suite.",
+    "listTitle": "Liste d'achats",
     "listEmpty": "Rien sur votre liste pour l'instant. Ajoutez un basique ci-dessous ou saisissez quelque chose.",
     "addPlaceholder": "Ce que vous voulez, par ex. un pull marine",
     "add": "Ajouter",
@@ -584,7 +584,7 @@
       "again": "Nouvelles idées",
       "thinking": "On parcourt ta garde-robe…",
       "none": "Pas de nouvelle idée pour le moment.",
-      "added": "Ajouté à ta liste d'envies.",
+      "added": "Ajouté à ta liste de courses.",
       "addToList": "Ajouter à la liste",
       "notForMe": "Pas pour moi"
     },
@@ -599,9 +599,9 @@
       "view": "Voir chez {shop}"
     },
     "scanTag": "Scanner une étiquette",
-    "scanHint": "Photographiez une étiquette en magasin. Elle rejoint votre liste d'envies et nous la cherchons en ligne.",
+    "scanHint": "Photographiez une étiquette en magasin. Elle rejoint votre liste d'achats et nous la cherchons en ligne.",
     "scanReading": "Lecture de l'étiquette…",
-    "scanAdded": "{title} est sur votre liste d'envies. Recherche en ligne…",
+    "scanAdded": "{title} est sur votre liste d'achats. Recherche en ligne…",
     "scanFailed": "Impossible de lire l'étiquette. Réessayez avec l'étiquette bien à plat et nette."
   }
 }

@@ -516,8 +516,8 @@
   },
   "gaps": {
     "title": "Garderobenlücken",
-    "description": "Basics, die dir vielleicht fehlen, und eine Wunschliste für deine nächsten Käufe.",
-    "listTitle": "Wunschliste",
+    "description": "Basics, die dir vielleicht fehlen, und eine Einkaufsliste für deine nächsten Käufe.",
+    "listTitle": "Einkaufsliste",
     "listEmpty": "Noch nichts auf deiner Liste. Füge unten ein Basic hinzu oder gib etwas ein.",
     "addPlaceholder": "Etwas, das du möchtest, z. B. ein marineblauer Pullover",
     "add": "Hinzufügen",
@@ -584,7 +584,7 @@
       "again": "Neue Ideen",
       "thinking": "Deine Garderobe wird durchgesehen…",
       "none": "Gerade keine neuen Ideen.",
-      "added": "Zur Wunschliste hinzugefügt.",
+      "added": "Zur Einkaufsliste hinzugefügt.",
       "addToList": "Zur Liste",
       "notForMe": "Nichts für mich"
     },
@@ -599,9 +599,9 @@
       "view": "Bei {shop} ansehen"
     },
     "scanTag": "Etikett scannen",
-    "scanHint": "Fotografiere im Laden ein Etikett. Es kommt auf deine Wunschliste und wir suchen es online.",
+    "scanHint": "Fotografiere im Laden ein Etikett. Es kommt auf deine Einkaufsliste und wir suchen es online.",
     "scanReading": "Etikett wird gelesen…",
-    "scanAdded": "{title} steht auf deiner Wunschliste. Wir suchen es online…",
+    "scanAdded": "{title} steht auf deiner Einkaufsliste. Wir suchen es online…",
     "scanFailed": "Das Etikett konnte nicht gelesen werden. Versuch es noch einmal, flach und scharf."
   }
 }
