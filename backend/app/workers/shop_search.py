@@ -61,9 +61,7 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
     with track_spend() as spend:
         try:
             products = await asyncio.wait_for(
-                find_products(
-                    make_client(settings), settings, context, product_url, country_code
-                ),
+                find_products(make_client(settings), settings, context, product_url, country_code),
                 timeout=SHOP_SEARCH_BUDGET_SECONDS,
             )
             for product in products:
