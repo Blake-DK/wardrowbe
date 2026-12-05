@@ -91,6 +91,7 @@
   "ITEM_HAS_NO_IMAGE": "Questo capo non ha ancora una foto. Aggiungine una prima.",
   "ITEM_NOT_FOUND": "Capo non trovato.",
   "JOB_QUEUE_UNAVAILABLE": "Non siamo riusciti ad avviare l'analisi in questo momento. Riprova tra un attimo.",
+  "LABEL_NOT_READ": "Non siamo riusciti a leggere l'etichetta. Compila quello che puoi o scatta una foto più nitida.",
   "LAST_ADMIN_CANNOT_LEAVE": "Sei l'unico amministratore. Nomina un altro amministratore o rimuovi gli altri membri prima di uscire.",
   "LEGACY_IDENTITY_CONFLICT": "Questo nome utente appartiene a un account precedente con un altro indirizzo e-mail.",
   "LOCATION_NOT_SET": "Imposta la tua posizione nelle impostazioni per ricevere suggerimenti basati sul meteo.",

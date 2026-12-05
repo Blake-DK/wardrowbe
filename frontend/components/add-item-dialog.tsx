@@ -45,7 +45,8 @@ import { translateCode, type ErrorTranslator } from '@/lib/errors';
 import { useClothingTypes, useClothingColors } from '@/lib/hooks/use-translated-constants';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
 import { useTranslations } from 'next-intl';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
+import { LabelScan } from '@/components/label-scan';
 
 interface AddItemDialogProps {
   open: boolean;
@@ -77,6 +78,8 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const clothingTypes = useClothingTypes();
   const clothingColors = useClothingColors();
   const aiUiEnabled = useAiUiEnabled();
+  // Scan the label reads the tag and searches for the item's photos, so it needs photo search.
+  const labelScanEnabled = usePhotoSearchEnabled();
   // Single upload state
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -290,7 +293,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={handleCloseRequest}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
@@ -299,10 +302,17 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className={`grid w-full ${labelScanEnabled ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger value="single">{t('singleItem')}</TabsTrigger>
+            {labelScanEnabled && <TabsTrigger value="label">{t('scanLabel')}</TabsTrigger>}
             <TabsTrigger value="bulk">{t('bulkUpload')}</TabsTrigger>
           </TabsList>
+
+          {labelScanEnabled && (
+            <TabsContent value="label">
+              <LabelScan onDone={handleClose} />
+            </TabsContent>
+          )}
 
           {/* Single Item Upload */}
           <TabsContent value="single" className="space-y-4">

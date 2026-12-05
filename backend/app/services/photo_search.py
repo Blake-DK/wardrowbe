@@ -60,6 +60,9 @@ MAX_TOKENS = 16000
 MAX_URL_LENGTH = 2048
 MAX_PRODUCT_NAME_LENGTH = 300
 MAX_NOTES_LENGTH = 500
+# Scan the label writes the tag's article number as the first line of the hint's notes; the
+# search puts it first, since an exact style number is the surest query there is.
+ARTICLE_NUMBER_PREFIX = "Article number:"
 
 # Models that take the server-side refusal fallback ("default" routes by refusal category).
 SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -107,7 +110,9 @@ with official or retailer product photos of exactly the same item, ideally the f
 and any other views the product page shows.
 
 Identify the exact product from the photo (brand names, logos, labels, prints and other \
-distinctive details you can see) together with the details the owner gave. Search with varied \
+distinctive details you can see) together with the details the owner gave. When the details \
+give an article, style or product number, search for that exact number first (with the brand): \
+it is the surest way to the product page. Search with varied \
 queries (brand, product name, print text, colour, retailer names) and never repeat a query you \
 have already run. Then use web fetch on the one or two most likely product pages to confirm \
 the product. When you fetch a product page, ask for the full URLs of its product photos (the \
@@ -490,7 +495,17 @@ def item_context(item: ClothingItem, hint: PhotoSearchHint | None = None) -> str
             }
         )
     lines = [f"- {key}: {value}" for key, value in details.items() if value]
+    article = _article_number(hint)
+    if article:
+        lines.insert(0, f"- article / style number from the tag (search for it first): {article}")
     return "\n".join(lines) or "- (no details given)"
+
+
+def _article_number(hint: PhotoSearchHint | None) -> str | None:
+    first = ((hint.notes if hint is not None else None) or "").split("\n", 1)[0]
+    if not first.startswith(ARTICLE_NUMBER_PREFIX):
+        return None
+    return first.removeprefix(ARTICLE_NUMBER_PREFIX).strip()[:100] or None
 
 
 def make_client(settings: Settings) -> anthropic.AsyncAnthropic:
