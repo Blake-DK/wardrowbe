@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Camera, Loader2, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -109,13 +109,14 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
   const [image, setImage] = useState<File | null>(null);
   const [labelPreview, setLabelPreview] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [fields, setFields] = useState<Fields>(EMPTY);
+  // edited: fields the owner has typed in, which a read that arrives later never overwrites.
+  const [form, setForm] = useState<{ fields: Fields; edited: Field[] }>({
+    fields: EMPTY,
+    edited: [],
+  });
+  const fields = form.fields;
   const [read, setRead] = useState<LabelFields | null>(null);
   const [readState, setReadState] = useState<'reading' | 'done' | 'failed'>('reading');
-  // Fields the owner has typed in: a read that arrives later never overwrites them.
-  const edited = useRef<Set<Field>>(new Set());
-  // Only the latest tag photo's read counts.
-  const readId = useRef(0);
 
   const preview = (file: File, set: (url: string) => void) => {
     const reader = new FileReader();
@@ -127,24 +128,21 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
     setLabel(file);
     preview(file, setLabelPreview);
     setReadState('reading');
-    const id = ++readId.current;
+    // mutate's own callbacks run for the latest call only, so a retaken tag's read wins.
     readLabel.mutate(file, {
       onSuccess: (data) => {
-        if (id !== readId.current) return;
         setRead(data);
         const found = fromLabel(data);
-        setFields((current) => {
-          const next = { ...current };
+        setForm((current) => {
+          const next = { ...current.fields };
           for (const key of Object.keys(found) as Field[]) {
-            if (!edited.current.has(key) && found[key]) next[key] = found[key];
+            if (!current.edited.includes(key) && found[key]) next[key] = found[key];
           }
-          return next;
+          return { ...current, fields: next };
         });
         setReadState('done');
       },
-      onError: () => {
-        if (id === readId.current) setReadState('failed');
-      },
+      onError: () => setReadState('failed'),
     });
   };
 
@@ -154,8 +152,10 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
   };
 
   const setField = (key: Field, value: string) => {
-    edited.current.add(key);
-    setFields((current) => ({ ...current, [key]: value }));
+    setForm((current) => ({
+      fields: { ...current.fields, [key]: value },
+      edited: current.edited.includes(key) ? current.edited : [...current.edited, key],
+    }));
   };
 
   const save = async () => {
