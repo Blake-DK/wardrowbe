@@ -49,6 +49,11 @@ def queues(monkeypatch):
     return search, tagging
 
 
+async def _items_of(db_session, user) -> list:
+    query = select(ClothingItem.id).where(ClothingItem.user_id == user.id)
+    return list(await db_session.scalars(query))
+
+
 class TestReadingTheTag:
     @pytest.mark.asyncio
     async def test_one_call_with_the_photo_and_schema_gives_the_fields(self, monkeypatch):
@@ -104,7 +109,7 @@ class TestReadRoute:
         assert body["item_type"] == "shirt"
         assert body["shop"] is None
         reader.assert_awaited_once()
-        assert await db_session.scalar(select(PhotoSearchHint.id)) is None
+        assert await _items_of(db_session, test_user) == []
 
     @pytest.mark.asyncio
     async def test_refuses_non_images(
@@ -241,7 +246,7 @@ class TestSaveRoute:
 
     @pytest.mark.asyncio
     async def test_both_photos_are_required(
-        self, client: AsyncClient, auth_headers, db_session, scan_on, queues
+        self, client: AsyncClient, auth_headers, test_user, db_session, scan_on, queues
     ):
         response = await client.post(
             f"{BASE}/items",
@@ -250,11 +255,11 @@ class TestSaveRoute:
         )
 
         assert response.status_code == 422
-        assert await db_session.scalar(select(ClothingItem.id)) is None
+        assert await _items_of(db_session, test_user) == []
 
     @pytest.mark.asyncio
     async def test_a_bad_item_photo_adds_nothing(
-        self, client: AsyncClient, auth_headers, db_session, scan_on, queues
+        self, client: AsyncClient, auth_headers, test_user, db_session, scan_on, queues
     ):
         search, _ = queues
 
@@ -268,13 +273,19 @@ class TestSaveRoute:
         )
 
         assert response.status_code == 400
-        assert await db_session.scalar(select(ClothingItem.id)) is None
-        assert await db_session.scalar(select(PhotoSearchHint.id)) is None
+        assert await _items_of(db_session, test_user) == []
         search.enqueue_job.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_a_queue_failure_still_adds_the_item(
-        self, client: AsyncClient, auth_headers, db_session, scan_on, queues, monkeypatch
+        self,
+        client: AsyncClient,
+        auth_headers,
+        test_user,
+        db_session,
+        scan_on,
+        queues,
+        monkeypatch,
     ):
         monkeypatch.setattr(
             "app.api.photo_matching.create_pool", AsyncMock(side_effect=ConnectionError("down"))
@@ -292,5 +303,7 @@ class TestSaveRoute:
 
         assert response.status_code == 201, response.text
         db_session.expire_all()
-        hint = await db_session.scalar(select(PhotoSearchHint))
+        hint = await db_session.scalar(
+            select(PhotoSearchHint).where(PhotoSearchHint.item_id == UUID(response.json()["id"]))
+        )
         assert hint.finished_at is not None

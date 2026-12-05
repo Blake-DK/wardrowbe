@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -43,7 +43,7 @@ import type { Item } from '@/lib/types';
 import { isWornImmutableError } from '@/lib/studio/errors';
 import { computeEditLoadPhase } from '@/lib/studio/edit-load';
 
-export default function StudioEditorPage() {
+function StudioEditorPageContent() {
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
   const describeError = useDescribeError();
@@ -479,5 +479,14 @@ export default function StudioEditorPage() {
         />
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary for the page to build.
+export default function StudioEditorPage() {
+  return (
+    <Suspense fallback={null}>
+      <StudioEditorPageContent />
+    </Suspense>
   );
 }
