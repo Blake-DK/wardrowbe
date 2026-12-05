@@ -58,7 +58,8 @@
       "title": "Mitglied entfernen?"
     },
     "removeMember": "{name} entfernen",
-    "title": "Mitglieder"
+    "title": "Mitglieder",
+    "viewWardrobe": "Kleiderschrank ansehen"
   },
   "pendingInvites": {
     "cancelInvite": "Einladung für {email} zurückziehen",
@@ -98,5 +99,20 @@
     "joined": "Familie beigetreten!",
     "nameUpdateFailed": "Familienname konnte nicht aktualisiert werden",
     "nameUpdated": "Familienname aktualisiert"
+  },
+  "wardrobe": {
+    "title": "Kleiderschrank von {name}",
+    "titleUnknown": "Familien-Kleiderschrank",
+    "back": "Zurück zur Familie",
+    "readOnly": "Du kannst dich umsehen, aber nur die Person selbst kann etwas ändern.",
+    "error": "Dieser Kleiderschrank konnte nicht geladen werden. Prüfe, ob ihr beide noch in der Familie seid.",
+    "empty": "Dieser Kleiderschrank ist noch leer.",
+    "showMore": "Mehr anzeigen",
+    "type": "Art",
+    "brand": "Marke",
+    "colour": "Farbe",
+    "size": "Größe",
+    "articleNumber": "Artikelnummer",
+    "listing": "Zum Angebot"
   }
 }

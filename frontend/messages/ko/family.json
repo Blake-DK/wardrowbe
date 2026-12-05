@@ -58,7 +58,8 @@
       "title": "구성원을 제거하시겠어요?"
     },
     "removeMember": "{name} 제거",
-    "title": "구성원"
+    "title": "구성원",
+    "viewWardrobe": "옷장 보기"
   },
   "pendingInvites": {
     "cancelInvite": "{email} 초대 취소",
@@ -98,5 +99,20 @@
     "joined": "가족에 참여했어요!",
     "nameUpdateFailed": "가족 이름 수정 실패",
     "nameUpdated": "가족 이름이 수정되었어요"
+  },
+  "wardrobe": {
+    "title": "{name}님의 옷장",
+    "titleUnknown": "가족 옷장",
+    "back": "가족으로 돌아가기",
+    "readOnly": "둘러볼 수는 있지만 변경은 본인만 할 수 있어요.",
+    "error": "이 옷장을 불러오지 못했어요. 두 분 모두 아직 가족에 속해 있는지 확인하세요.",
+    "empty": "이 옷장은 아직 비어 있어요.",
+    "showMore": "더 보기",
+    "type": "종류",
+    "brand": "브랜드",
+    "colour": "색상",
+    "size": "사이즈",
+    "articleNumber": "품번",
+    "listing": "상품 페이지 보기"
   }
 }

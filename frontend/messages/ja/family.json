@@ -58,7 +58,8 @@
       "title": "メンバーを削除しますか？"
     },
     "removeMember": "{name} を削除",
-    "title": "メンバー"
+    "title": "メンバー",
+    "viewWardrobe": "ワードローブを見る"
   },
   "pendingInvites": {
     "cancelInvite": "{email} への招待を取り消す",
@@ -98,5 +99,20 @@
     "joined": "ファミリーに参加しました！",
     "nameUpdateFailed": "ファミリー名の更新に失敗しました",
     "nameUpdated": "ファミリー名を更新しました"
+  },
+  "wardrobe": {
+    "title": "{name}さんのワードローブ",
+    "titleUnknown": "家族のワードローブ",
+    "back": "家族に戻る",
+    "readOnly": "見ることはできますが、変更できるのは本人だけです。",
+    "error": "このワードローブを読み込めませんでした。2人とも家族に参加しているか確認してください。",
+    "empty": "このワードローブにはまだ何もありません。",
+    "showMore": "もっと見る",
+    "type": "種類",
+    "brand": "ブランド",
+    "colour": "色",
+    "size": "サイズ",
+    "articleNumber": "品番",
+    "listing": "商品ページを見る"
   }
 }

@@ -58,7 +58,8 @@
       "title": "Remove Member?"
     },
     "removeMember": "Remove {name}",
-    "title": "Members"
+    "title": "Members",
+    "viewWardrobe": "View wardrobe"
   },
   "pendingInvites": {
     "cancelInvite": "Cancel invite for {email}",
@@ -98,5 +99,20 @@
     "joined": "Joined family!",
     "nameUpdateFailed": "Failed to update family name",
     "nameUpdated": "Family name updated"
+  },
+  "wardrobe": {
+    "title": "{name}'s wardrobe",
+    "titleUnknown": "Family wardrobe",
+    "back": "Back to family",
+    "readOnly": "You can look through it, but only they can change it.",
+    "error": "This wardrobe couldn't be loaded. Check you're both still in the family.",
+    "empty": "Nothing in this wardrobe yet.",
+    "showMore": "Show more",
+    "type": "Type",
+    "brand": "Brand",
+    "colour": "Colour",
+    "size": "Size",
+    "articleNumber": "Article number",
+    "listing": "View the listing"
   }
 }

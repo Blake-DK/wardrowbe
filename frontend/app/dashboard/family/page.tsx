@@ -480,6 +480,14 @@ function FamilyView() {
                       )}
                     </div>
                     <p className="text-sm text-muted-foreground">{member.email}</p>
+                    {member.id !== currentMember?.id && (
+                      <Button asChild variant="outline" size="sm" className="mt-2 h-10">
+                        <Link href={`/dashboard/family/wardrobe/${member.id}`}>
+                          <Shirt className="mr-2 h-4 w-4" />
+                          {t('members.viewWardrobe')}
+                        </Link>
+                      </Button>
+                    )}
                   </div>
                 </div>
                 {isAdmin && member.id !== currentMember?.id && (
