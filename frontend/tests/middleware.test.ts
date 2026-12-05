@@ -2,8 +2,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { encode } from 'next-auth/jwt'
-import { getMiddlewareMatchers } from 'next/dist/build/analysis/get-page-static-info'
+import * as pageStaticInfo from 'next/dist/build/analysis/get-page-static-info'
+import type { ProxyMatcher } from 'next/dist/build/analysis/get-page-static-info'
 import { middleware, config } from '@/middleware'
+
+// Next 16 still exports this at runtime but no longer declares it in its types.
+const { getMiddlewareMatchers } = pageStaticInfo as unknown as {
+  getMiddlewareMatchers: (matcher: unknown, nextConfig: unknown) => ProxyMatcher[]
+}
 
 const SECRET = 'nextauth-test-secret'
 const SESSION = 'next-auth.session-token'
