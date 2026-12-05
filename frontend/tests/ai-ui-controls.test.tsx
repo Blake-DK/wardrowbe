@@ -110,3 +110,17 @@ describe('item detail dialog title', () => {
     expect(title).toHaveClass('break-words')
   })
 })
+
+describe('item detail dialog tags', () => {
+  it('shows a word once when a style and the formality share it', () => {
+    const tagged = {
+      ...item,
+      ai_processed: true,
+      tags: { colors: ['black'], style: ['athletic', 'casual'], formality: 'casual' },
+    } as unknown as Item
+    renderWithAiUi(<ItemDetailDialog item={tagged} open onOpenChange={() => {}} />, true)
+
+    expect(screen.getAllByText('casual')).toHaveLength(1)
+    expect(screen.getByText('athletic')).toBeInTheDocument()
+  })
+})
