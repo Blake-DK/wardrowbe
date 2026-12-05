@@ -182,6 +182,8 @@ export interface Preferences {
   avoid_repeat_days: number;
   prefer_underused_items: boolean;
   variety_level: 'low' | 'moderate' | 'high';
+  // The country the Shopping list shops in; null uses the app's default.
+  shop_country?: string | null;
   ai_endpoints: AIEndpoint[];
   excluded_item_ids: string[];
 }

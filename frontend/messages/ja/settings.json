@@ -170,6 +170,11 @@
     "yes": "はい"
   },
   "reset": "リセット",
+  "shopping": {
+    "country": "買い物をする国",
+    "countryHint": "買い物リストは、この国で販売しているショップだけを提案します。",
+    "defaultCountry": "アプリの既定"
+  },
   "styleProfile": {
     "description": "コーデのおすすめで各スタイルをどれくらい好むか調整します",
     "title": "スタイルプロフィール"

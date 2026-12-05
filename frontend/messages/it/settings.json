@@ -170,6 +170,11 @@
     "yes": "Sì"
   },
   "reset": "Ripristina",
+  "shopping": {
+    "country": "Paese per gli acquisti",
+    "countryHint": "La lista della spesa suggerisce solo negozi che vendono in questo paese.",
+    "defaultCountry": "Predefinito dell'app"
+  },
   "styleProfile": {
     "description": "Regola quanto preferisci ogni stile nei suggerimenti di outfit",
     "title": "Profilo di stile"

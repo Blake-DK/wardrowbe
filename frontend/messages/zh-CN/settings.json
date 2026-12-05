@@ -170,6 +170,11 @@
     "yes": "是"
   },
   "reset": "重置",
+  "shopping": {
+    "country": "购物国家",
+    "countryHint": "购物清单只推荐在这个国家销售的商店。",
+    "defaultCountry": "应用默认"
+  },
   "styleProfile": {
     "description": "调整穿搭推荐中每种风格的偏好程度",
     "title": "风格档案"

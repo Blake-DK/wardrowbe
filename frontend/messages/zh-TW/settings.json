@@ -170,6 +170,11 @@
     "yes": "是"
   },
   "reset": "重設",
+  "shopping": {
+    "country": "購物國家",
+    "countryHint": "購物清單只推薦在這個國家銷售的商店。",
+    "defaultCountry": "應用程式預設"
+  },
   "styleProfile": {
     "description": "調整穿搭推薦中每種風格的偏好程度",
     "title": "風格檔案"

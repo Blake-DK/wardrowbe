@@ -29,6 +29,7 @@ from app.services.photo_search import (
     run_web_search,
     valid_web_url,
 )
+from app.utils.shop_countries import SHOP_COUNTRIES, code_for, url_country
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +62,9 @@ first, by the number and the brand; offer close alternatives only when it cannot
 - product_page_url must be a product page you saw in search results or fetched. image_urls is \
 optional: direct links to product photos (JPEG, PNG or WebP) you actually saw, front view \
 first. Never invent or guess URLs.
+- store_country is the two-letter country code (e.g. "AE", "GB") of the country the store \
+or page is for, as its address, prices or delivery show; "" only for a store that sells to every \
+country from one site.
 - price is the price as the shop shows it, with its currency symbol, or empty if unknown.
 - reason is one short sentence for the owner on why this product fits.
 - Answer only with the JSON object the response format asks for."""
@@ -79,8 +83,17 @@ PRODUCTS_SCHEMA = {
                     "price": {"type": "string"},
                     "image_urls": {"type": "array", "items": {"type": "string"}},
                     "reason": {"type": "string"},
+                    "store_country": {"type": "string"},
                 },
-                "required": ["name", "shop", "product_page_url", "price", "image_urls", "reason"],
+                "required": [
+                    "name",
+                    "shop",
+                    "product_page_url",
+                    "price",
+                    "image_urls",
+                    "reason",
+                    "store_country",
+                ],
                 "additionalProperties": False,
             },
         }
@@ -116,6 +129,7 @@ class _ProductIn(BaseModel):
     price: str = ""
     image_urls: list[str] = []
     reason: str = ""
+    store_country: str = ""
 
 
 class _ProductsIn(BaseModel):
@@ -130,8 +144,9 @@ def _host(url: str) -> str:
     return url.split("://", 1)[-1].split("/", 1)[0].removeprefix("www.")
 
 
-def parse_products(data: Any) -> list[ShopProduct]:
-    """The usable products from the model's JSON; anything malformed is dropped."""
+def parse_products(data: Any, country: str | None = None) -> list[ShopProduct]:
+    """The usable products from the model's JSON; anything malformed is dropped, and with a
+    country code, so is any product from a store for another country."""
     try:
         parsed = _ProductsIn.model_validate(data)
     except ValidationError:
@@ -141,6 +156,8 @@ def parse_products(data: Any) -> list[ShopProduct]:
         url = valid_web_url(raw.product_page_url)
         name = _clip(raw.name, MAX_NAME_LENGTH)
         if not url or not name or any(p.url == url for p in products):
+            continue
+        if country and {code_for(raw.store_country), url_country(url)} - {None, country}:
             continue
         images = [u for u in map(valid_web_url, raw.image_urls) if u]
         products.append(
@@ -185,20 +202,25 @@ async def find_products(
     settings: Settings,
     context: str,
     product_url: str | None = None,
+    country_code: str | None = None,
 ) -> list[ShopProduct]:
+    """Products for the want. country_code is the owner's shop country; without one the
+    SHOP_SEARCH_COUNTRY setting is used."""
     sites = settings.shop_search_domains
     if sites and product_url and not on_sites(product_url, sites):
         # The tag's own page may be on a store outside the list; that one page's site is allowed.
         sites = (*sites, _host(product_url).lower())
     page = f"The tag's QR code opens this product page: {product_url}\n\n" if product_url else ""
-    country = settings.shop_search_country.strip()
+    code = country_code or code_for(settings.shop_search_country)
+    country = SHOP_COUNTRIES[code] if code else settings.shop_search_country.strip()
     where = f"Search only these shops: {', '.join(sites)}." if sites else ""
     if country:
         where += (
-            f" The owner lives in {country}. Prefer each brand's store for {country} (its own "
-            f"site or a country path), with prices in its currency, and products that deliver "
-            f"to {country}. If a product is only on a store that may not deliver there, say so "
-            "in its reason."
+            f" The owner shops in {country}. Only return products from a store for {country}: "
+            f"each brand's store for {country} (its own site or a country path), with prices in "
+            f"its currency, or a store that delivers to {country} from one site for every "
+            f"country. Never a store for another country, even of the same brand (for example "
+            f"a UK store when the owner is in the UAE)."
         )
     user_message = {
         "role": "user",
@@ -213,7 +235,7 @@ async def find_products(
     data = await run_web_search(
         client, settings, SHOP_SYSTEM, user_message, PRODUCTS_SCHEMA, "shop", sites
     )
-    products = parse_products(data)
+    products = parse_products(data, code)
     if sites:
         # The CLI search cannot be held to the sites, only its fetches can: drop other shops.
         products = [p for p in products if on_sites(p.url, sites)]

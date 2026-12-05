@@ -170,6 +170,11 @@
     "yes": "Ja"
   },
   "reset": "Zurücksetzen",
+  "shopping": {
+    "country": "Einkaufsland",
+    "countryHint": "Die Einkaufsliste schlägt nur Shops vor, die in diesem Land verkaufen.",
+    "defaultCountry": "Standard der App"
+  },
   "styleProfile": {
     "description": "Passe an, wie sehr du jeden Stil in Outfit-Empfehlungen bevorzugst",
     "title": "Stilprofil"

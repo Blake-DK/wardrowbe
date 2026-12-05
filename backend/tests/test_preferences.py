@@ -21,6 +21,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "prefer_underused_items": True,
     "variety_level": "moderate",
     "ai_endpoints": [],
+    "shop_country": None,
     "excluded_item_ids": [],
 }
 
@@ -66,6 +67,21 @@ class TestPreferencesEndpoints:
         assert response.status_code == 200
         data = response.json()
         assert "orange" in data["color_avoid"]
+
+    @pytest.mark.asyncio
+    async def test_the_shop_country_can_be_set_and_cleared(
+        self, client: AsyncClient, test_user, auth_headers
+    ):
+        url = "/api/v1/users/me/preferences"
+        response = await client.patch(url, json={"shop_country": "AE"}, headers=auth_headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["shop_country"] == "AE"
+
+        response = await client.patch(url, json={"shop_country": "XX"}, headers=auth_headers)
+        assert response.status_code == 422
+
+        response = await client.patch(url, json={"shop_country": None}, headers=auth_headers)
+        assert response.json()["shop_country"] is None
 
     @pytest.mark.asyncio
     async def test_update_preferences_stores_canonical_colours(

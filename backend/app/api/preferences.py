@@ -70,6 +70,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         excluded_item_ids=preferences.excluded_item_ids
         if preferences.excluded_item_ids is not None
         else [],
+        shop_country=preferences.shop_country,
     )
 
 

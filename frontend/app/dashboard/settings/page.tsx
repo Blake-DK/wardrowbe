@@ -19,7 +19,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
+import { SHOP_COUNTRIES, countryName } from '@/lib/shop-countries';
 import {
   getNetworkLocationUrl,
   formatReverseGeocodedLocation,
@@ -38,7 +39,7 @@ import { PREFERENCE_DEFAULTS } from '@/lib/generated/preference-defaults';
 import { AVOID_REPEAT_DAYS, STYLE_SCORE, TEMPERATURE_THRESHOLDS_CELSIUS } from '@/lib/generated/scales';
 import { DEFAULT_STYLE_PROFILE } from '@/lib/preferences';
 import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ApiKeysCard } from '@/components/settings/api-keys-card';
 
 // Kept out of the catalogs because model names are example input, identical in every locale.
@@ -180,6 +181,8 @@ export default function SettingsPage() {
   const aiUiEnabled = useAiUiEnabled();
   const tc = useTranslations('common');
   const tConst = useTranslations('constants');
+  const locale = useLocale();
+  const canShop = usePhotoSearchEnabled();
   const te = useTranslations('errors') as unknown as ErrorTranslator;
   const describeError = useDescribeError();
   const { data: session } = useSession();
@@ -1023,6 +1026,28 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
               </div>
+              {canShop && (
+                <div className="space-y-2">
+                  <Label htmlFor="shop-country">{t('shopping.country')}</Label>
+                  <Select
+                    value={formData.shop_country ?? 'default'}
+                    onValueChange={(v) => updateField('shop_country', v === 'default' ? null : v)}
+                  >
+                    <SelectTrigger id="shop-country">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">{t('shopping.defaultCountry')}</SelectItem>
+                      {SHOP_COUNTRIES.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {countryName(code, locale)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">{t('shopping.countryHint')}</p>
+                </div>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
