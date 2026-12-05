@@ -75,6 +75,8 @@ class UserPreference(Base):
 
     # The staples list the Wardrobe gaps page checks (staples.json "sets"); None means guess it.
     staples_set: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # The country the Shopping list shops in (shop_countries code); None means SHOP_SEARCH_COUNTRY.
+    shop_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

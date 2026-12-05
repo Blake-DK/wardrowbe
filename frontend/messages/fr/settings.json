@@ -170,6 +170,11 @@
     "yes": "Oui"
   },
   "reset": "Réinitialiser",
+  "shopping": {
+    "country": "Pays d'achat",
+    "countryHint": "La liste de courses ne propose que des boutiques qui vendent dans ce pays.",
+    "defaultCountry": "Par défaut de l'app"
+  },
   "styleProfile": {
     "description": "Ajustez votre préférence pour chaque style dans les recommandations de tenues",
     "title": "Profil de style"

@@ -170,6 +170,11 @@
     "yes": "Yes"
   },
   "reset": "Reset",
+  "shopping": {
+    "country": "Shop country",
+    "countryHint": "The Shopping list only suggests shops that sell in this country.",
+    "defaultCountry": "App default"
+  },
   "styleProfile": {
     "description": "Adjust how much you prefer each style in outfit recommendations",
     "title": "Style Profile"

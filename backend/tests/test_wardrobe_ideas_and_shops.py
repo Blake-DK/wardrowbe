@@ -20,6 +20,7 @@ from app.services.shop_search import (
     tag_page,
     want_context,
 )
+from app.utils.shop_countries import code_for, url_country
 from app.services.wardrobe_gaps import Gap
 from app.services.wardrobe_review import ReviewFailed, parse_ideas, summarise
 from app.workers import shop_search as shop_search_job
@@ -197,8 +198,47 @@ class TestShopSearchService:
         await find_products(client, settings, "-")
 
         prompt = create.await_args.kwargs["messages"][0]["content"][0]["text"]
-        assert "The owner lives in United Arab Emirates." in prompt
-        assert "deliver to United Arab Emirates" in prompt
+        assert "The owner shops in United Arab Emirates." in prompt
+        assert "Never a store for another country" in prompt
+
+    @pytest.mark.asyncio
+    async def test_the_owners_shop_country_wins_and_other_countries_are_dropped(self):
+        def found(url: str, store_country: str) -> dict:
+            return {
+                "name": "Top",
+                "shop": "Shop",
+                "product_page_url": url,
+                "price": "",
+                "image_urls": [],
+                "reason": "",
+                "store_country": store_country,
+            }
+
+        products = [
+            found("https://www.marksandspencer.com/top", "GB"),
+            found("https://www.next.co.uk/top", ""),
+            found("https://www2.hm.com/en_gb/top", ""),
+            found("https://www.zara.com/ae/en/top", "AE"),
+            found("https://www.asos.com/top", ""),
+        ]
+        client, create = _client(_reply({"products": products}))
+        settings = _active_settings(shop_search_sites="", shop_search_country="United Kingdom")
+
+        result = await find_products(client, settings, "-", country_code="AE")
+
+        assert [p.url for p in result] == [
+            "https://www.zara.com/ae/en/top",
+            "https://www.asos.com/top",
+        ]
+        prompt = create.await_args.kwargs["messages"][0]["content"][0]["text"]
+        assert "The owner shops in United Arab Emirates." in prompt
+
+    def test_a_shops_address_names_its_country(self):
+        assert url_country("https://en-ae.6thstreet.com/p") == "AE"
+        assert url_country("https://www.uniqlo.com/uk/en/p") == "GB"
+        assert url_country("https://www.marksandspencer.ae/p") == "AE"
+        assert url_country("https://www.example.com/en/p") is None
+        assert code_for("United Arab Emirates") == code_for("ae") == "AE"
 
     @pytest.mark.asyncio
     async def test_without_sites_the_whole_web_is_searched(self):

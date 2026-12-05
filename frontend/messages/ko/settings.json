@@ -170,6 +170,11 @@
     "yes": "네"
   },
   "reset": "초기화",
+  "shopping": {
+    "country": "쇼핑 국가",
+    "countryHint": "쇼핑 목록은 이 국가에서 판매하는 쇼핑몰만 추천합니다.",
+    "defaultCountry": "앱 기본값"
+  },
   "styleProfile": {
     "description": "코디 추천에서 각 스타일을 얼마나 선호하는지 조정하세요",
     "title": "스타일 프로필"

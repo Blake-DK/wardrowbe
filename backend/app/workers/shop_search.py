@@ -52,6 +52,7 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
         chosen = preferences.staples_set if preferences else None
         context = want_context(want, chosen or guess_staples_set(items), items)
         product_url = tag_page(want.notes)
+        country_code = preferences.shop_country if preferences else None
         user_id = want.user_id
     finally:
         await db.close()
@@ -60,7 +61,9 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
     with track_spend() as spend:
         try:
             products = await asyncio.wait_for(
-                find_products(make_client(settings), settings, context, product_url),
+                find_products(
+                    make_client(settings), settings, context, product_url, country_code
+                ),
                 timeout=SHOP_SEARCH_BUDGET_SECONDS,
             )
             for product in products:

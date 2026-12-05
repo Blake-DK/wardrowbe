@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -26,6 +27,9 @@ from app.utils.scales import (
     STYLE_SCORE_MAX,
     STYLE_SCORE_MIN,
 )
+from app.utils.shop_countries import SHOP_COUNTRIES
+
+ShopCountry = Literal[tuple(SHOP_COUNTRIES)]  # type: ignore[valid-type]
 
 
 class AIEndpointBase(BaseModel):
@@ -184,10 +188,13 @@ class PreferenceUpdate(BaseModel):
     prefer_underused_items: bool | None = None
     variety_level: str | None = Field(default=None, pattern="^(low|moderate|high)$")
     ai_endpoints: list[AIEndpoint] | None = None
+    # null clears it (the server's default country is used again).
+    shop_country: ShopCountry | None = None
 
 
 class PreferenceResponse(PreferenceBase):
     ai_endpoints: list[AIEndpointPublic] = Field(default_factory=list)
+    shop_country: str | None = None
     excluded_item_ids: list[UUID] = Field(
         default_factory=list, description="Items that must never be suggested in outfits"
     )
