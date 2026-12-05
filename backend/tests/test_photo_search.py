@@ -1014,22 +1014,23 @@ class TestProductPageImages:
         handler.assert_not_called()
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("headers", "body"),
-        [
-            ({"content-type": "text/html"}, b"x" * (photo_search.MAX_PAGE_BYTES + 1)),
-            (
-                {
-                    "content-type": "text/html",
-                    "content-length": str(photo_search.MAX_PAGE_BYTES + 1),
-                },
-                b"x",
-            ),
-            ({"content-type": "application/json"}, b"{}"),
-        ],
-    )
-    async def test_oversize_or_non_html_pages_are_refused(self, monkeypatch, headers, body):
+    @pytest.mark.parametrize("declared", [False, True])
+    async def test_long_pages_are_cut_short(self, monkeypatch, declared):
+        body = b"<head>" + b"x" * photo_search.MAX_PAGE_BYTES
+        headers = {"content-type": "text/html"}
+        if declared:
+            headers["content-length"] = str(len(body))
         _mock_http(monkeypatch, lambda request: httpx.Response(200, headers=headers, content=body))
+
+        html, _ = await fetch_page("https://shop.example.com/p")
+
+        assert len(html) == photo_search.MAX_PAGE_BYTES
+        assert html.startswith("<head>")
+
+    @pytest.mark.asyncio
+    async def test_non_html_pages_are_refused(self, monkeypatch):
+        headers = {"content-type": "application/json"}
+        _mock_http(monkeypatch, lambda request: httpx.Response(200, headers=headers, content=b"{}"))
 
         with pytest.raises(DownloadRefused):
             await fetch_page("https://shop.example.com/p")
