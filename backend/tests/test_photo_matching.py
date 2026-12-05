@@ -257,17 +257,17 @@ class TestListingDetails:
         self, client: AsyncClient, auth_headers, test_user, db_session, tag_again_queue
     ):
         item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
-        item_id = item.id
+        item_id, suggestion_id, uid = item.id, suggestion.id, test_user.id
         tag_again_queue.enqueue_job.reset_mock()
 
-        response = await client.post(f"{BASE}/swapped/{suggestion.id}/undo", headers=auth_headers)
+        response = await client.post(f"{BASE}/swapped/{suggestion_id}/undo", headers=auth_headers)
 
         assert response.status_code == 200, response.text
         item = await _item_state(db_session, item_id)
         assert item.name is None
         assert "source_url" not in item.tags
         args, kwargs = tag_again_queue.enqueue_job.call_args
-        assert args[2].endswith(f"{test_user.id}/mine.jpg")
+        assert args[2].endswith(f"{uid}/mine.jpg")
         assert (kwargs["listing"], kwargs["follow_ups"]) == (None, False)
 
     @pytest.mark.asyncio
