@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/hooks/use-auth';
 import { useAuthConfig } from '@/lib/hooks/use-auth-config';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/locale-switcher';
+import { SwitchPerson } from '@/components/switch-person';
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -74,6 +75,8 @@ export function Header({ onMenuClick }: HeaderProps) {
           </Button>
 
           <LocaleSwitcher />
+
+          <SwitchPerson />
 
           <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" aria-hidden="true" />
 

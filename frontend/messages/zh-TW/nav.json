@@ -22,5 +22,8 @@
   "toggleTheme": "切換主題",
   "userFallback": "使用者",
   "wardrobe": "衣櫥",
-  "wardrobeGaps": "衣櫥缺口"
+  "wardrobeGaps": "衣櫥缺口",
+  "switchPerson": "切換使用者",
+  "actingAs": "正在使用{name}的帳戶",
+  "switchBack": "切換回來"
 }
