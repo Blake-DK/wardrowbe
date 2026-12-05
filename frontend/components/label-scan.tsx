@@ -106,6 +106,8 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
 
   const [label, setLabel] = useState<File | null>(null);
   const [image, setImage] = useState<File | null>(null);
+  // The owner skipped the item photo: the tag photo stands in until the search finds one.
+  const [skipped, setSkipped] = useState(false);
   const [labelPreview, setLabelPreview] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   // edited: fields the owner has typed in, which a read that arrives later never overwrites.
@@ -158,11 +160,11 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
   };
 
   const save = async () => {
-    if (!label || !image) return;
+    if (!label || (!image && !skipped)) return;
     try {
       await addFromLabel.mutateAsync({
         label,
-        image,
+        image: image ?? undefined,
         type: fields.type,
         name: fields.name.slice(0, 100),
         brand: fields.brand,
@@ -211,7 +213,12 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
     <div className="grid grid-cols-2 gap-3">
       {[
         { src: labelPreview, alt: t('labelScan.tagAlt'), retake: t('labelScan.retakeTag'), pick: pickLabel },
-        { src: imagePreview, alt: t('labelScan.itemAlt'), retake: t('labelScan.retakeItem'), pick: pickImage },
+        {
+          src: imagePreview,
+          alt: t('labelScan.itemAlt'),
+          retake: image ? t('labelScan.retakeItem') : t('labelScan.addItemPhoto'),
+          pick: pickImage,
+        },
       ].map((photo) => (
         <div key={photo.alt} className="space-y-1">
           {photo.src && (
@@ -238,7 +245,7 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
     </div>
   );
 
-  if (!image) {
+  if (!image && !skipped) {
     // Shows what the tag gave straight away, before the review form.
     const found = [read?.brand, read?.product_name, read?.article_number]
       .filter(Boolean)
@@ -258,6 +265,14 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
           hint={t('labelScan.itemHint')}
           onPick={pickImage}
         />
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 w-full text-base"
+          onClick={() => setSkipped(true)}
+        >
+          {t('labelScan.skipItem')}
+        </Button>
       </div>
     );
   }

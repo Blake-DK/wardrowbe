@@ -59,7 +59,9 @@
       "save": "保存并查找照片",
       "saving": "正在保存…",
       "saved": "已添加。正在查找商店的照片，可在“照片匹配”中查看。",
-      "saveFailed": "无法添加该衣物。请重试。"
+      "saveFailed": "无法添加该衣物。请重试。",
+      "skipItem": "跳过，暂时使用吊牌照片",
+      "addItemPhoto": "添加单品照片"
     },
     "letAiDetect": "由 AI 识别...",
     "nameInputPlaceholder": "例如：蓝色牛津衬衫",

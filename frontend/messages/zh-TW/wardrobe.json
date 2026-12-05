@@ -59,7 +59,9 @@
       "save": "儲存並尋找照片",
       "saving": "正在儲存…",
       "saved": "已新增。正在尋找商店的照片，可在「照片比對」中查看。",
-      "saveFailed": "無法新增這件衣物。請再試一次。"
+      "saveFailed": "無法新增這件衣物。請再試一次。",
+      "skipItem": "跳過，暫時使用吊牌照片",
+      "addItemPhoto": "新增單品照片"
     },
     "letAiDetect": "讓 AI 偵測...",
     "nameInputPlaceholder": "例如：藍色牛津襯衫",

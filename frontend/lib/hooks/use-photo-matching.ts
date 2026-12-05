@@ -208,7 +208,8 @@ export function useReadLabel() {
 
 export interface AddFromLabelInput {
   label: File;
-  image: File;
+  // Without it the tag photo is used until the search finds the shop's photo.
+  image?: File;
   type?: string;
   name?: string;
   brand?: string;
@@ -228,7 +229,7 @@ export function useAddFromLabel() {
   return useMutation({
     mutationFn: async (input: AddFromLabelInput) => {
       const form = new FormData();
-      form.append('image', input.image);
+      if (input.image) form.append('image', input.image);
       form.append('label', input.label);
       appendFields(form, [
         ['type', input.type],

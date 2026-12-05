@@ -59,7 +59,9 @@
       "save": "Salva e cerca le foto",
       "saving": "Salvataggio…",
       "saved": "Aggiunto. Stiamo cercando le foto del negozio: le troverai in Abbinamento foto.",
-      "saveFailed": "Non è stato possibile aggiungere il capo. Riprova."
+      "saveFailed": "Non è stato possibile aggiungere il capo. Riprova.",
+      "skipItem": "Salta, usa per ora la foto dell'etichetta",
+      "addItemPhoto": "Aggiungi foto del capo"
     },
     "letAiDetect": "Lascia rilevare all'IA...",
     "nameInputPlaceholder": "es., Camicia Oxford blu",
