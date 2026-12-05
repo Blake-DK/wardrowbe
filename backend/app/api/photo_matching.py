@@ -883,6 +883,7 @@ async def create_item_from_label(
     )
     db.add(hint)
     await db.commit()
+    await db.refresh(item, attribute_names=["tags", "updated_at"])
     # The item is added either way; if the queue is down it waits in Not found, details kept.
     await _queue_search(db, item, hint)
     return ItemResponse.model_validate(item).set_image_urls_enabled(
