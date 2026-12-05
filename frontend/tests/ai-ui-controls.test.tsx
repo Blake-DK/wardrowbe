@@ -99,3 +99,14 @@ describe.each([true, false])('AI controls with ai_ui_enabled=%s', (aiUiEnabled) 
     expectShown(screen.queryByRole('button', { name: 'filters.pairings' }))
   })
 })
+
+describe('item detail dialog title', () => {
+  it('shows a long name in full on its own line', () => {
+    const named = { ...item, name: 'NKD Wide Leggings Tall' } as Item
+    renderWithAiUi(<ItemDetailDialog item={named} open onOpenChange={() => {}} />, true)
+
+    const title = screen.getByRole('heading', { name: 'NKD Wide Leggings Tall' })
+    expect(title).not.toHaveClass('truncate')
+    expect(title).toHaveClass('break-words')
+  })
+})
