@@ -7,7 +7,6 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Wardrowbe',
     short_name: 'Wardrowbe',
-    description: 'AI-powered wardrobe management and outfit recommendations',
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',
