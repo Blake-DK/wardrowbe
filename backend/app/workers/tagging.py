@@ -443,7 +443,12 @@ def _ai_may_set(
 
 
 async def tag_item_image(
-    ctx: dict, item_id: str, image_path: str, replace: bool = False
+    ctx: dict,
+    item_id: str,
+    image_path: str,
+    replace: bool = False,
+    listing: str | None = None,
+    follow_ups: bool = True,
 ) -> dict[str, Any]:
     """
     Analyze an item's image and update it with AI-generated tags.
@@ -454,6 +459,8 @@ async def tag_item_image(
         image_path: Path to the image file
         replace: overwrite the AI's earlier tags (except those a person edited) instead
             of only filling the empty ones
+        listing: the name of the shop listing the photo was matched to, given as context
+        follow_ups: queue auto-rotation, background removal and the photo search afterwards
 
     Returns:
         Dict with status and tags
@@ -488,6 +495,10 @@ async def tag_item_image(
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
             notes = item.notes
+            if listing:
+                notes = "\n".join(
+                    filter(None, [notes, f"This exact item is sold online as: {listing}"])
+                )
 
             # Overwritten on every attempt (not set-once), so a retry's backoff wait
             # reads as "queued for retry," not "still analyzing."
@@ -635,6 +646,9 @@ async def tag_item_image(
 
             await db.commit()
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
+
+            if not follow_ups:
+                return {"status": "success", "item_id": item_id}
 
             remove_background = _auto_background_removal_wanted(item.original_image_path)
             rotating = await queue_auto_rotation(

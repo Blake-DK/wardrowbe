@@ -152,6 +152,54 @@ class TestQueueingFromTagging:
         return item
 
     @pytest.mark.asyncio
+    async def test_tagging_after_a_match_uses_the_listing_and_queues_nothing(
+        self, db_session, test_user, monkeypatch
+    ):
+        seen = {}
+
+        class _StubAI:
+            def __init__(self, endpoints=None):
+                pass
+
+            async def analyze_image(self, path, locale="en", notes=None):
+                seen["notes"] = notes
+                return ClothingTags(type="top", photo_quality="poor", photo_issues=["blurry"])
+
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="bag",
+            image_path=f"{test_user.id}/found.jpg",
+            notes="Gift from Sam",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
+        monkeypatch.setattr(tagging, "AIService", _StubAI)
+        monkeypatch.setattr(tagging, "get_settings", lambda: _active_settings())
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image(
+                {"redis": redis},
+                str(item.id),
+                __file__,
+                replace=True,
+                listing="Acme Seamless Sports Top",
+                follow_ups=False,
+            )
+
+        assert result["status"] == "success"
+        assert seen["notes"].splitlines() == [
+            "Gift from Sam",
+            "This exact item is sold online as: Acme Seamless Sports Top",
+        ]
+        await db_session.refresh(item)
+        assert (item.type, item.status) == ("top", ItemStatus.ready)
+        redis.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_poor_photo_queues_one_search(self, db_session, test_user, monkeypatch):
         redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
 

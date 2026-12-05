@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID
 
+from arq import create_pool
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,8 +26,12 @@ from app.models.photo_suggestion import (
 )
 from app.services.image_service import ImageService
 from app.services.photo_search import arrange
+from app.workers.queues import TAGGING_QUEUE
+from app.workers.settings import get_redis_settings
 
 logger = logging.getLogger(__name__)
+
+ITEM_NAME_MAX = 100
 
 
 class ApplyOutcome(enum.StrEnum):
@@ -106,6 +111,13 @@ async def apply_suggestion(
     # The background-removal backup belonged to the photo that is now an extra one, so
     # "restore original" must not write it over the new main photo.
     item.original_image_path = None
+    # The listing describes the item better than the owner's photo did: its name fills an empty
+    # one, its page becomes the item's link, and the item is tagged again from the new photo.
+    listing = (suggestion.product_name or "").strip()
+    if listing and not item.name:
+        item.name = listing[:ITEM_NAME_MAX]
+    if suggestion.source_url and not (item.tags or {}).get("source_url"):
+        item.tags = {**(item.tags or {}), "source_url": suggestion.source_url}
     suggestion.status = PhotoSuggestionStatus.accepted
     suggestion.decided_at = datetime.now(UTC)
     unused_files = [suggestion_files(image) for image in unused]
@@ -120,6 +132,8 @@ async def apply_suggestion(
             "medium_path",
             "image_hash",
             "original_image_path",
+            "name",
+            "tags",
             "updated_at",
             "additional_images",
         ],
@@ -130,7 +144,41 @@ async def apply_suggestion(
         image_service.delete_images({"original_backup_path": old_backup})
     for files in unused_files:
         image_service.delete_images(files)
+    await _tag_again(db, item, listing)
     return ApplyOutcome.applied
+
+
+async def _tag_again(db: AsyncSession, item: ClothingItem, listing: str) -> None:
+    """Tag the item again from its main photo (with the listing's name as context after a match),
+    replacing the AI's earlier tags but never a person's. Nothing else follows the tagging: no
+    rotation, background removal or new search, so the swap can still be undone. When it cannot
+    be queued the item keeps its status: the swap itself stands."""
+    before = item.status
+    item.status = ItemStatus.processing
+    item.processing_kind = None
+    item.ai_started_at = None
+    await db.commit()
+    try:
+        redis = await create_pool(get_redis_settings())
+        try:
+            job = await redis.enqueue_job(
+                "tag_item_image",
+                str(item.id),
+                str(ImageService().get_image_path(item.image_path)),
+                replace=True,
+                listing=listing or None,
+                follow_ups=False,
+                _queue_name=TAGGING_QUEUE,
+            )
+        finally:
+            await redis.aclose()
+        if job is None:
+            raise RuntimeError("enqueue_job returned None")
+        item.ai_job_id = job.job_id
+    except Exception as e:
+        logger.warning(f"Could not queue tagging from the listing for item {item.id}: {e}")
+        item.status = before
+    await db.commit()
 
 
 class UndoOutcome(enum.StrEnum):
@@ -178,6 +226,11 @@ async def undo_suggestion(
 
     previous_hash = await asyncio.to_thread(_previous_hash, suggestion, owner_photo)
     found_files = [suggestion_files(image) for image in suggestion.images]
+    listing = (suggestion.product_name or "").strip()
+    if listing and item.name == listing[:ITEM_NAME_MAX]:
+        item.name = None
+    if suggestion.source_url and (item.tags or {}).get("source_url") == suggestion.source_url:
+        item.tags = {k: v for k, v in item.tags.items() if k != "source_url"}
     item.image_path = owner_photo.image_path
     item.thumbnail_path = owner_photo.thumbnail_path
     item.medium_path = owner_photo.medium_path
@@ -196,6 +249,8 @@ async def undo_suggestion(
             "thumbnail_path",
             "medium_path",
             "image_hash",
+            "name",
+            "tags",
             "updated_at",
             "additional_images",
         ],
@@ -203,6 +258,7 @@ async def undo_suggestion(
     image_service = ImageService()
     for files in found_files:
         image_service.delete_images(files)
+    await _tag_again(db, item, "")
     return UndoOutcome.undone
 
 

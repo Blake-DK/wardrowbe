@@ -14,6 +14,7 @@ os.environ.pop("OIDC_CLIENT_SECRET", None)
 
 from collections.abc import AsyncGenerator
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import asyncpg
@@ -126,6 +127,18 @@ def _restore_app_logger():
     yield
     logger.setLevel(saved_level)
     logger.handlers = saved_handlers
+
+
+@pytest.fixture(autouse=True)
+def tag_again_queue(monkeypatch):
+    """The tagging queue a used or undone photo match sends the item to, mocked for every test."""
+    redis = MagicMock(
+        enqueue_job=AsyncMock(return_value=MagicMock(job_id="tag-again")), aclose=AsyncMock()
+    )
+    monkeypatch.setattr(
+        "app.services.photo_suggestion_service.create_pool", AsyncMock(return_value=redis)
+    )
+    return redis
 
 
 @pytest_asyncio.fixture(autouse=True)
