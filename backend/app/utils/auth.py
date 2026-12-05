@@ -1,6 +1,8 @@
 from typing import Annotated
 from uuid import UUID
 
+import logging
+
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -20,6 +22,13 @@ from app.utils.forward_auth import (
 )
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
+
+# Family members can switch to each other in the app: the browser sends this cookie with the
+# member's id, and every route then sees that member as the current user. Only a signed-in
+# session can switch (never an API key), only within one family, and never for account,
+# API key or family membership changes.
+ACT_AS_COOKIE = "wardrowbe_act_as"
 
 bearer_scheme = HTTPBearer(auto_error=False)
 BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
@@ -192,7 +201,50 @@ async def get_current_user(
             status.HTTP_403_FORBIDDEN, "ACCOUNT_INACTIVE", "User account is inactive"
         )
 
+    if getattr(request.state, "api_key_scopes", None) is None:
+        user = await _acting_as(request, user, db)
     return user
+
+
+def _blocked_while_acting(request: Request) -> bool:
+    path = request.url.path
+    if path.startswith("/api/v1/auth/api-keys"):
+        return True
+    return request.method != "GET" and path.startswith(("/api/v1/auth", "/api/v1/families"))
+
+
+async def _acting_as(request: Request, user: User, db: DbSession) -> User:
+    raw = request.cookies.get(ACT_AS_COOKIE)
+    if not raw:
+        return user
+    try:
+        member_id = UUID(raw)
+    except ValueError:
+        return user
+    if member_id == user.id:
+        return user
+    member = await db.get(User, member_id)
+    if (
+        member is None
+        or not member.is_active
+        or user.family_id is None
+        or member.family_id != user.family_id
+    ):
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN, "ACT_AS_NOT_ALLOWED", "You can only switch to your family"
+        )
+    if _blocked_while_acting(request):
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "ACT_AS_BLOCKED",
+            "Switch back to yourself to change this",
+        )
+    request.state.acting_user_id = user.id
+    if request.method != "GET":
+        logger.info(
+            "User %s acting as %s: %s %s", user.id, member.id, request.method, request.url.path
+        )
+    return member
 
 
 async def get_current_session(

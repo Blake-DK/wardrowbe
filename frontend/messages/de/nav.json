@@ -22,5 +22,8 @@
   "toggleTheme": "Design wechseln",
   "userFallback": "Benutzer",
   "wardrobe": "Kleiderschrank",
-  "wardrobeGaps": "Garderobenlücken"
+  "wardrobeGaps": "Garderobenlücken",
+  "switchPerson": "Person wechseln",
+  "actingAs": "Du nutzt das Konto von {name}",
+  "switchBack": "Zurückwechseln"
 }
