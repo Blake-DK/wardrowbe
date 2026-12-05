@@ -723,8 +723,10 @@ class TestOptions:
             "Tee 2",
             "https://shop.example.com/p2",
         )
+        assert suggestion.reviewed_at is not None
+        # Chosen by the owner, so it is not shown again in Swapped to be confirmed.
         body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
-        assert body["total"] == 1
+        assert body["total"] == 0
 
     @pytest.mark.asyncio
     async def test_none_of_these_declines_them_all(

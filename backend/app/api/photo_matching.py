@@ -546,9 +546,11 @@ async def choose_option(
     suggestion.source_url = chosen.source_url
     suggestion.product_name = chosen.product_name
     outcome = await apply_suggestion(db, item, suggestion)
-    if outcome != ApplyOutcome.applied:
-        # Kept as a match waiting to be used, so Use works once the item is free or has room.
-        await db.commit()
+    if outcome == ApplyOutcome.applied:
+        # The owner picked this photo themselves: nothing left to check in Swapped.
+        suggestion.reviewed_at = datetime.now(UTC)
+    # Otherwise kept as a match waiting to be used, so Use works once the item is free or has room.
+    await db.commit()
     image_service = ImageService()
     for paths in files:
         image_service.delete_images(paths)
