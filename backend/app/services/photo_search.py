@@ -999,7 +999,7 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
             fetch_page(candidate.product_page_url), timeout=DOWNLOAD_BUDGET_SECONDS
         )
     except Exception as e:
-        logger.info("Could not read a candidate product page: %s", e)
+        logger.info("Could not read the product page %s: %s", candidate.product_page_url, e)
         return
     for url in extract_image_urls(html, final_url):
         if url not in seen:
@@ -1075,6 +1075,14 @@ async def find_clearer_photo(
     candidates = await find_candidates(client, settings, context, owner_b64, label_b64)
     candidates = _put_first(candidates, product_url, product_name)
     logger.info("Photo search found %d candidate(s)", len(candidates))
+    for candidate in candidates:
+        logger.info(
+            "Candidate %.2f %r at %s with %d image link(s)",
+            candidate.confidence,
+            candidate.product_name,
+            candidate.product_page_url,
+            len(candidate.image_urls),
+        )
 
     found: list[FoundPhoto] = []
     maybe: list[FoundPhoto] = []
@@ -1153,7 +1161,7 @@ async def find_clearer_photo(
                         )
                     except Exception as e:
                         # Refused, unreachable, too big, or not a decodable image.
-                        logger.info("Skipped a candidate photo: %s", e)
+                        logger.info("Skipped the candidate photo %s: %s", url, e)
                         continue
                     if _is_repeat(found, paths.get("image_hash"), None) is not None:
                         image_service.delete_images(stored_files(paths))

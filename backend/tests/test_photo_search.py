@@ -870,6 +870,23 @@ class TestFindClearerPhoto:
         assert photo_search.fetch_page.await_args.args[0] == CANDIDATE["product_page_url"]
 
     @pytest.mark.asyncio
+    async def test_each_candidate_and_a_refused_page_are_logged_with_their_address(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        caplog.set_level(logging.INFO, logger="app.services.photo_search")
+        await self._run(
+            monkeypatch,
+            tmp_path,
+            [],
+            candidates=[{**CANDIDATE, "image_urls": []}],
+            pages=DownloadRefused("HTTP 429"),
+        )
+
+        page = CANDIDATE["product_page_url"]
+        assert f"{CANDIDATE['product_name']!r} at {page} with 0 image link(s)" in caplog.text
+        assert f"Could not read the product page {page}: HTTP 429" in caplog.text
+
+    @pytest.mark.asyncio
     async def test_page_photos_come_after_the_models_and_are_not_repeated(
         self, monkeypatch, tmp_path
     ):
