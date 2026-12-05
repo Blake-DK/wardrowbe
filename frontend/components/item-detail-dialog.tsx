@@ -1209,43 +1209,26 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           &ldquo;{item.ai_description}&rdquo;
                         </p>
                       )}
-                      {hasAiTags && <div className="flex flex-wrap gap-1.5">
-                        {tags.colors?.map((color) => (
-                          <Badge key={color} variant="outline" className="text-xs">
-                            {colorLabel(color)}
-                          </Badge>
-                        ))}
-                        {tags.pattern && (
-                          <Badge variant="outline" className="text-xs">
-                            {patternLabel(tags.pattern)}
-                          </Badge>
-                        )}
-                        {tags.material && (
-                          <Badge variant="outline" className="text-xs">
-                            {materialLabel(tags.material)}
-                          </Badge>
-                        )}
-                        {tags.style?.map((s) => (
-                          <Badge key={s} variant="outline" className="text-xs">
-                            {styleLabel(s)}
-                          </Badge>
-                        ))}
-                        {tags.season?.map((s) => (
-                          <Badge key={s} variant="outline" className="text-xs">
-                            {seasonLabel(s)}
-                          </Badge>
-                        ))}
-                        {tags.formality && (
-                          <Badge variant="outline" className="text-xs">
-                            {formalityLabel(tags.formality)}
-                          </Badge>
-                        )}
-                        {tags.fit && (
-                          <Badge variant="outline" className="text-xs">
-                            {t('view.fitBadge', { fit: fitLabel(tags.fit) })}
-                          </Badge>
-                        )}
-                      </div>}
+                      {hasAiTags && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {/* One chip per word: a style and a formality can both be "Casual". */}
+                          {[
+                            ...new Set([
+                              ...(tags.colors ?? []).map(colorLabel),
+                              ...(tags.pattern ? [patternLabel(tags.pattern)] : []),
+                              ...(tags.material ? [materialLabel(tags.material)] : []),
+                              ...(tags.style ?? []).map(styleLabel),
+                              ...(tags.season ?? []).map(seasonLabel),
+                              ...(tags.formality ? [formalityLabel(tags.formality)] : []),
+                              ...(tags.fit ? [t('view.fitBadge', { fit: fitLabel(tags.fit) })] : []),
+                            ]),
+                          ].map((label) => (
+                            <Badge key={label} variant="outline" className="text-xs">
+                              {label}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
 
