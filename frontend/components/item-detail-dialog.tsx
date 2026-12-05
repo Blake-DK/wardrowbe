@@ -1212,8 +1212,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       {hasAiTags && (
                         <div className="flex flex-wrap gap-1.5">
                           {/* One chip per word: a style and a formality can both be "Casual". */}
-                          {[
-                            ...new Set([
+                          {Array.from(
+                            new Set([
                               ...(tags.colors ?? []).map(colorLabel),
                               ...(tags.pattern ? [patternLabel(tags.pattern)] : []),
                               ...(tags.material ? [materialLabel(tags.material)] : []),
@@ -1221,8 +1221,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                               ...(tags.season ?? []).map(seasonLabel),
                               ...(tags.formality ? [formalityLabel(tags.formality)] : []),
                               ...(tags.fit ? [t('view.fitBadge', { fit: fitLabel(tags.fit) })] : []),
-                            ]),
-                          ].map((label) => (
+                            ])
+                          ).map((label) => (
                             <Badge key={label} variant="outline" className="text-xs">
                               {label}
                             </Badge>
