@@ -69,6 +69,9 @@ describe('Scan the label', () => {
     const onDone = renderScan()
 
     take('labelScan.tagButton', 'tag.jpg')
+    await waitFor(() =>
+      expect(postedForm('/photo-matching/label/read').get('label')).toBeInstanceOf(File)
+    )
     await act(async () => finishRead(json(READ)))
     fireEvent.click(screen.getByRole('button', { name: 'labelScan.skipItem' }))
     // The item photo can still be added from the review form.
