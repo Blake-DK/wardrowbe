@@ -59,7 +59,9 @@
       "save": "저장하고 사진 찾기",
       "saving": "저장 중…",
       "saved": "추가했어요. 쇼핑몰 사진을 찾고 있어요. 사진 매칭에서 확인할 수 있어요.",
-      "saveFailed": "아이템을 추가하지 못했어요. 다시 시도해 주세요."
+      "saveFailed": "아이템을 추가하지 못했어요. 다시 시도해 주세요.",
+      "skipItem": "건너뛰고 지금은 태그 사진 사용",
+      "addItemPhoto": "아이템 사진 추가"
     },
     "letAiDetect": "AI가 감지하도록 하기...",
     "nameInputPlaceholder": "예: 블루 옥스포드 셔츠",

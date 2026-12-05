@@ -649,7 +649,9 @@ async def _store_label(label: UploadFile, user_id: UUID, content: bytes) -> dict
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
 
 
-async def _queue_search(db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint) -> bool:
+async def _queue_search(
+    db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint, issues: list[str] | None = None
+) -> bool:
     """Queue the search of the item's main photo with the hint just committed. On failure the
     hint is marked ended, so the item does not look searching, and False is returned."""
     try:
@@ -661,7 +663,7 @@ async def _queue_search(db: AsyncSession, item: ClothingItem, hint: PhotoSearchH
                 "search_item_photo",
                 str(item.id),
                 item.image_path,
-                [],
+                issues or [],
                 _job_id=photo_search_job_id(item.id, item.image_path),
                 _queue_name=TAGGING_QUEUE,
             )
@@ -858,8 +860,8 @@ async def create_item_from_label(
     request: Request,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
-    image: Annotated[UploadFile, File()],
     label: Annotated[UploadFile, File()],
+    image: Annotated[UploadFile | None, File()] = None,
     type: Annotated[str | None, Form(max_length=50)] = None,
     name: Annotated[str | None, Form(max_length=100)] = None,
     brand: Annotated[str | None, Form(max_length=100)] = None,
@@ -872,7 +874,10 @@ async def create_item_from_label(
     shop: Annotated[str | None, Form(max_length=100)] = None,
 ) -> ItemResponse:
     """Scan the label, step 3: add the item from its photo with the reviewed details, keep the
-    tag photo and details as its search hint, and start its photo search straight away."""
+    tag photo and details as its search hint, and start its photo search straight away.
+
+    Without an item photo the tag photo is the item's photo until the search swaps it, and the
+    search is told so ("label only"), so keeping the swap deletes it."""
     await rate_limit_by_user(
         current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
     )
@@ -884,8 +889,10 @@ async def create_item_from_label(
         brand=_clean(brand),
         primary_color=_clean(primary_color),
     )
+    if image is None:
+        await label.seek(0)
     try:
-        item = await _store_new_item(db, current_user, image, item_data, skip_ai=False)
+        item = await _store_new_item(db, current_user, image or label, item_data, skip_ai=False)
     except Exception:
         # A bad item photo or a duplicate: nothing is added, so the tag photo goes too.
         ImageService().delete_images(stored_files(paths))
@@ -908,7 +915,7 @@ async def create_item_from_label(
     await db.commit()
     await db.refresh(item, attribute_names=["tags", "updated_at"])
     # The item is added either way; if the queue is down it waits in Not found, details kept.
-    await _queue_search(db, item, hint)
+    await _queue_search(db, item, hint, [] if image else [LABEL_ONLY])
     return ItemResponse.model_validate(item).set_image_urls_enabled(
         can_include_signed_image_urls(request)
     )

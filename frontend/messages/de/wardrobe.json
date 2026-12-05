@@ -59,7 +59,9 @@
       "save": "Speichern und Fotos suchen",
       "saving": "Wird gespeichert…",
       "saved": "Hinzugefügt. Wir suchen die Fotos des Shops: Du findest sie unter Foto-Abgleich.",
-      "saveFailed": "Das Teil konnte nicht hinzugefügt werden. Bitte versuch es noch einmal."
+      "saveFailed": "Das Teil konnte nicht hinzugefügt werden. Bitte versuch es noch einmal.",
+      "skipItem": "Überspringen, vorerst das Etikettfoto nutzen",
+      "addItemPhoto": "Foto vom Teil hinzufügen"
     },
     "letAiDetect": "KI erkennen lassen...",
     "nameInputPlaceholder": "z. B. Blaues Oxford-Hemd",

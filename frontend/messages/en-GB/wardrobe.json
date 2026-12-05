@@ -59,7 +59,9 @@
       "save": "Save and find photos",
       "saving": "Saving…",
       "saved": "Added. We're looking for the shop's photos: you'll find them in Photo matching.",
-      "saveFailed": "The item couldn't be added. Please try again."
+      "saveFailed": "The item couldn't be added. Please try again.",
+      "skipItem": "Skip, use the tag photo for now",
+      "addItemPhoto": "Add item photo"
     },
     "letAiDetect": "Let AI detect...",
     "nameInputPlaceholder": "e.g., Blue Oxford Shirt",

@@ -65,6 +65,25 @@ describe('Scan the label', () => {
     })
   })
 
+  it('can skip the item photo and send only the tag', async () => {
+    const onDone = renderScan()
+
+    take('labelScan.tagButton', 'tag.jpg')
+    await waitFor(() =>
+      expect(postedForm('/photo-matching/label/read').get('label')).toBeInstanceOf(File)
+    )
+    await act(async () => finishRead(json(READ)))
+    fireEvent.click(screen.getByRole('button', { name: 'labelScan.skipItem' }))
+    // The item photo can still be added from the review form.
+    expect(screen.getByLabelText('labelScan.addItemPhoto')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'labelScan.save' }))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const form = postedForm('/photo-matching/label/items')
+    expect((form.get('label') as File).name).toBe('tag.jpg')
+    expect(form.get('image')).toBeNull()
+  })
+
   it('takes the tag then the item, fills the fields from the read and keeps edits', async () => {
     const onDone = renderScan()
 

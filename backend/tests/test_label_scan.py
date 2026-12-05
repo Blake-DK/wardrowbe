@@ -12,6 +12,7 @@ from app.models.photo_suggestion import PhotoSearchHint
 from app.services import label_reader
 from app.services.label_reader import LABEL_SCHEMA, LabelFields, parse_label, read_label
 from app.services.photo_search import PhotoSearchError, item_context
+from app.services.photo_suggestion_service import LABEL_ONLY
 from app.workers.photo_search import photo_search_job_id
 from tests.test_photo_search import _active_settings, _client, _exists, _jpeg, _reply
 
@@ -247,7 +248,26 @@ class TestSaveRoute:
         assert item_context(item, hint).splitlines()[0].endswith("0912345001")
 
     @pytest.mark.asyncio
-    async def test_both_photos_are_required(
+    async def test_without_an_item_photo_the_tag_photo_stands_in_and_is_marked(
+        self, client: AsyncClient, auth_headers, test_user, db_session, scan_on, queues
+    ):
+        search, _ = queues
+
+        response = await client.post(
+            f"{BASE}/items",
+            headers=auth_headers,
+            data={"brand": "Acme", "article_number": "0912345001"},
+            files={"label": ("tag.jpg", _jpeg((240, 240, 230)), "image/jpeg")},
+        )
+
+        assert response.status_code == 201, response.text
+        item = await db_session.get(ClothingItem, UUID(response.json()["id"]))
+        assert item.image_path and _exists(item.image_path)
+        args, _ = search.enqueue_job.call_args
+        assert args == ("search_item_photo", str(item.id), item.image_path, [LABEL_ONLY])
+
+    @pytest.mark.asyncio
+    async def test_the_tag_photo_is_required(
         self, client: AsyncClient, auth_headers, test_user, db_session, scan_on, queues
     ):
         response = await client.post(

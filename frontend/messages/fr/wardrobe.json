@@ -59,7 +59,9 @@
       "save": "Enregistrer et chercher les photos",
       "saving": "Enregistrement…",
       "saved": "Ajouté. Nous cherchons les photos du magasin : vous les trouverez dans Correspondance des photos.",
-      "saveFailed": "L'article n'a pas pu être ajouté. Veuillez réessayer."
+      "saveFailed": "L'article n'a pas pu être ajouté. Veuillez réessayer.",
+      "skipItem": "Passer, utiliser la photo de l'étiquette pour l'instant",
+      "addItemPhoto": "Ajouter une photo de l'article"
     },
     "letAiDetect": "Laisser l'IA détecter...",
     "nameInputPlaceholder": "ex. Chemise Oxford bleue",
