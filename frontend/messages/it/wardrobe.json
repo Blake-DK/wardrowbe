@@ -42,6 +42,7 @@
       "itemHint": "Il capo intero, steso o su una gruccia.",
       "reading": "Lettura dell'etichetta…",
       "readDone": "Controlla cosa abbiamo letto e correggi gli errori.",
+      "readFound": "Letto dall'etichetta: {found}",
       "readFailed": "Non siamo riusciti a leggere l'etichetta. Compila quello che puoi.",
       "tagAlt": "Foto dell'etichetta",
       "itemAlt": "Foto del capo",

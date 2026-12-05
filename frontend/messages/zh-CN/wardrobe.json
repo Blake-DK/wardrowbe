@@ -42,6 +42,7 @@
       "itemHint": "整件衣物，平铺或挂在衣架上。",
       "reading": "正在读取标签…",
       "readDone": "请检查读取的内容并修正错误。",
+      "readFound": "从标签读取：{found}",
       "readFailed": "无法读取标签。请填写你知道的信息。",
       "tagAlt": "标签照片",
       "itemAlt": "衣物照片",

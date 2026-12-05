@@ -42,6 +42,7 @@
       "itemHint": "Das ganze Teil, flach hingelegt oder auf einem Bügel.",
       "reading": "Etikett wird gelesen…",
       "readDone": "Prüfe, was wir gelesen haben, und korrigiere Fehler.",
+      "readFound": "Vom Etikett gelesen: {found}",
       "readFailed": "Wir konnten das Etikett nicht lesen. Füll aus, was du weißt.",
       "tagAlt": "Foto des Etiketts",
       "itemAlt": "Foto des Teils",

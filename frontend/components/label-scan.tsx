@@ -140,7 +140,7 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
           }
           return { ...current, fields: next };
         });
-        setReadState('done');
+        setReadState(Object.values(found).some(Boolean) ? 'done' : 'failed');
       },
       onError: () => setReadState('failed'),
     });
@@ -241,9 +241,20 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
   );
 
   if (!image) {
+    // Shows what the tag gave straight away, before the review form.
+    const found = [read?.brand, read?.product_name, read?.article_number]
+      .filter(Boolean)
+      .join(' · ');
     return (
       <div className="space-y-4">
-        {status}
+        {readState === 'done' && found ? (
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Tag className="h-4 w-4 shrink-0" />
+            {t('labelScan.readFound', { found })}
+          </p>
+        ) : (
+          status
+        )}
         <PhotoButton
           label={t('labelScan.itemButton')}
           hint={t('labelScan.itemHint')}
