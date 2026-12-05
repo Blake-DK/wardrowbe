@@ -20,9 +20,9 @@ from app.services.shop_search import (
     tag_page,
     want_context,
 )
-from app.utils.shop_countries import code_for, url_country
 from app.services.wardrobe_gaps import Gap
 from app.services.wardrobe_review import ReviewFailed, parse_ideas, summarise
+from app.utils.shop_countries import code_for, url_country
 from app.workers import shop_search as shop_search_job
 from app.workers.shop_search import find_want_products
 from tests.test_photo_search import _active_settings, _client, _reply
