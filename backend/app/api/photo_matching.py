@@ -716,10 +716,6 @@ async def search_again(
                 "The product link must be a web address starting with http:// or https://",
             )
 
-    # Size and article number stay on the item itself as well as in the search hint.
-    on_tag = {"size": (_clean(size) or "")[:32], "article_number": _clean(article_number)}
-    if any(on_tag.values()):
-        item.tags = {**(item.tags or {}), **{k: v for k, v in on_tag.items() if v}}
     hint = PhotoSearchHint(
         item_id=item.id,
         brand=_clean(brand),
@@ -871,6 +867,10 @@ async def create_item_from_label(
         # A bad item photo or a duplicate: nothing is added, so the tag photo goes too.
         ImageService().delete_images(stored_files(paths))
         raise
+    # Size and article number stay on the item itself as well as in the search hint.
+    on_tag = {"size": (_clean(size) or "")[:32], "article_number": _clean(article_number)}
+    if any(on_tag.values()):
+        item.tags = {**(item.tags or {}), **{k: v for k, v in on_tag.items() if v}}
     hint = PhotoSearchHint(
         item_id=item.id,
         brand=_clean(brand),
