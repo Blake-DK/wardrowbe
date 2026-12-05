@@ -12,6 +12,9 @@ export interface TagChanges {
   season?: string[];
   colors?: string[];
   primary_color?: string | null;
+  // Owner-only keys: the AI never sets them.
+  size?: string | null;
+  article_number?: string | null;
 }
 
 // An item update where tags is a change set rather than a full tags object.

@@ -272,6 +272,8 @@
       "wornOn": "Date du port"
     },
     "brand": "Marque",
+    "size": "Taille",
+    "articleNumber": "Référence",
     "name": "Nom",
     "neverSuggest": {
       "error": "Impossible de mettre à jour ce réglage",
@@ -355,7 +357,9 @@
       "wearHistory": "Historique des portés",
       "wears": "ports",
       "wearsSinceWash": "Ports depuis le lavage : {current}/{max}",
-      "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}"
+      "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}",
+      "size": "Taille {size}",
+      "articleNumber": "Réf. {number}"
     },
     "washInterval": "Intervalle de lavage",
     "photoSuggestion": {

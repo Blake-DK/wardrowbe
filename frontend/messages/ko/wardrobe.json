@@ -272,6 +272,8 @@
       "wornOn": "착용 날짜"
     },
     "brand": "브랜드",
+    "size": "사이즈",
+    "articleNumber": "품번",
     "name": "이름",
     "neverSuggest": {
       "error": "설정을 업데이트하지 못했습니다",
@@ -355,7 +357,9 @@
       "wearHistory": "착용 기록",
       "wears": "착용 횟수",
       "wearsSinceWash": "세탁 후 착용: {current}/{max}",
-      "wornCount": "{count, plural, other {#회 착용}}"
+      "wornCount": "{count, plural, other {#회 착용}}",
+      "size": "사이즈 {size}",
+      "articleNumber": "품번 {number}"
     },
     "washInterval": "세탁 주기",
     "photoSuggestion": {

@@ -867,6 +867,10 @@ async def create_item_from_label(
         # A bad item photo or a duplicate: nothing is added, so the tag photo goes too.
         ImageService().delete_images(stored_files(paths))
         raise
+    # Size and article number stay on the item itself as well as in the search hint.
+    on_tag = {"size": (_clean(size) or "")[:32], "article_number": _clean(article_number)}
+    if any(on_tag.values()):
+        item.tags = {**(item.tags or {}), **{k: v for k, v in on_tag.items() if v}}
     hint = PhotoSearchHint(
         item_id=item.id,
         brand=_clean(brand),
@@ -879,6 +883,7 @@ async def create_item_from_label(
     )
     db.add(hint)
     await db.commit()
+    await db.refresh(item, attribute_names=["tags", "updated_at"])
     # The item is added either way; if the queue is down it waits in Not found, details kept.
     await _queue_search(db, item, hint)
     return ItemResponse.model_validate(item).set_image_urls_enabled(

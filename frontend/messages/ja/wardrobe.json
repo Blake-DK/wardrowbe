@@ -272,6 +272,8 @@
       "wornOn": "着用日"
     },
     "brand": "ブランド",
+    "size": "サイズ",
+    "articleNumber": "品番",
     "name": "名前",
     "neverSuggest": {
       "error": "この設定を更新できませんでした",
@@ -355,7 +357,9 @@
       "wearHistory": "着用履歴",
       "wears": "着用回数",
       "wearsSinceWash": "洗濯後の着用：{current}/{max}",
-      "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}"
+      "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
+      "size": "サイズ {size}",
+      "articleNumber": "品番 {number}"
     },
     "washInterval": "洗濯間隔",
     "photoSuggestion": {

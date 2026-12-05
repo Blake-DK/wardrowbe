@@ -12,6 +12,7 @@ import {
   Calendar,
   Tag,
   Palette,
+  Ruler,
   Shirt,
   Sparkles,
   RefreshCw,
@@ -119,6 +120,8 @@ interface EditForm {
   type: string;
   subtype: string;
   brand: string;
+  size: string;
+  article_number: string;
   primary_color: string;
   notes: string;
   favorite: boolean;
@@ -138,6 +141,8 @@ function editFormFromItem(item: Item): EditForm {
     // supported type doesn't lose what the model actually saw.
     subtype: item.subtype || (item.type === 'unknown' && item.ai_unrecognized_type) || '',
     brand: item.brand || '',
+    size: item.tags?.size || '',
+    article_number: item.tags?.article_number || '',
     primary_color: primaryColorOfItem(item) || '',
     notes: item.notes || '',
     favorite: item.favorite,
@@ -178,6 +183,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     type: '',
     subtype: '',
     brand: '',
+    size: '',
+    article_number: '',
     primary_color: '',
     notes: '',
     favorite: false,
@@ -280,6 +287,10 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       editForm.primary_color || undefined,
       primaryColorOfItem(base),
     );
+    for (const key of ['size', 'article_number'] as const) {
+      const value = editForm[key].trim();
+      if (value !== before[key]) tagChanges[key] = value || null;
+    }
     if (Object.keys(tagChanges).length > 0) data.tags = tagChanges;
 
     if (Object.keys(data).length === 0) {
@@ -860,6 +871,28 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       placeholder={t('placeholders.brandName')}
                     />
                   </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="item-size">{t('size')}</Label>
+                      <Input
+                        id="item-size"
+                        maxLength={32}
+                        value={editForm.size}
+                        onChange={(e) => setEditForm({ ...editForm, size: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="item-article-number">{t('articleNumber')}</Label>
+                      <Input
+                        id="item-article-number"
+                        maxLength={100}
+                        value={editForm.article_number}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, article_number: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <Label>{t('primaryColor')}</Label>
                     <div className="flex gap-2">
@@ -959,6 +992,20 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <div className="flex items-center gap-2 text-sm">
                         <Tag className="h-4 w-4 text-muted-foreground" />
                         <span>{item.brand}</span>
+                      </div>
+                    )}
+                    {(item.tags?.size || item.tags?.article_number) && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Ruler className="h-4 w-4 text-muted-foreground" />
+                        <span>
+                          {[
+                            item.tags.size && t('view.size', { size: item.tags.size }),
+                            item.tags.article_number &&
+                              t('view.articleNumber', { number: item.tags.article_number }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
                       </div>
                     )}
                     {colorInfo && (

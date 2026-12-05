@@ -272,6 +272,8 @@
       "wornOn": "穿著日期"
     },
     "brand": "品牌",
+    "size": "尺碼",
+    "articleNumber": "貨號",
     "name": "名稱",
     "neverSuggest": {
       "error": "無法更新此設定",
@@ -355,7 +357,9 @@
       "wearHistory": "穿著紀錄",
       "wears": "次穿著",
       "wearsSinceWash": "洗滌後穿著次數：{current}/{max}",
-      "wornCount": "{count, plural, one {已穿著 # 次} other {已穿著 # 次}}"
+      "wornCount": "{count, plural, one {已穿著 # 次} other {已穿著 # 次}}",
+      "size": "尺碼 {size}",
+      "articleNumber": "貨號 {number}"
     },
     "washInterval": "洗滌間隔",
     "photoSuggestion": {
