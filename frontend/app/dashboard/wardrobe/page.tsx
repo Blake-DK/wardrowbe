@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
@@ -335,7 +335,7 @@ function EmptyWardrobe({ onAddClick }: { onAddClick: () => void }) {
   );
 }
 
-export default function WardrobePage() {
+function WardrobePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const userTimezone = useUserTimezone();
@@ -1023,5 +1023,14 @@ export default function WardrobePage() {
         }}
       />
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary for the page to build.
+export default function WardrobePage() {
+  return (
+    <Suspense fallback={null}>
+      <WardrobePageContent />
+    </Suspense>
   );
 }

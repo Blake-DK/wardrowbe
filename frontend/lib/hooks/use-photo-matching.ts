@@ -125,41 +125,131 @@ export interface SearchAgainInput {
   label?: File | null;
 }
 
+// Multipart POST through the Next.js proxy, with the session token when there is one.
+async function postForm<R>(path: string, form: FormData, token?: string | null): Promise<R> {
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const response = await fetch(`${API_BASE_PATH}${path}`, {
+    method: 'POST',
+    body: form,
+    credentials: 'include',
+    headers,
+  }).catch(() => {
+    throw networkErrorNow();
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw apiErrorFromBody(response.status, data);
+  }
+  return response.json() as Promise<R>;
+}
+
+function appendFields(form: FormData, fields: Array<[string, string | undefined]>) {
+  for (const [name, value] of fields) {
+    if (value && value.trim()) form.append(name, value.trim());
+  }
+}
+
 export function useSearchAgain() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   return useMutation({
     mutationFn: async (input: SearchAgainInput) => {
-      const token = session?.accessToken || getAccessToken();
       const form = new FormData();
-      const fields: Array<[string, string | undefined]> = [
+      appendFields(form, [
         ['brand', input.brand],
         ['shop', input.shop],
         ['product_name', input.productName],
         ['product_url', input.productUrl],
         ['notes', input.notes],
-      ];
-      for (const [name, value] of fields) {
-        if (value && value.trim()) form.append(name, value.trim());
-      }
+      ]);
       if (input.label) form.append('label', input.label);
-
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch(
-        `${API_BASE_PATH}/photo-matching/items/${input.itemId}/search`,
-        { method: 'POST', body: form, credentials: 'include', headers }
-      ).catch(() => {
-        throw networkErrorNow();
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw apiErrorFromBody(response.status, data);
-      }
-      return response.json() as Promise<{ state: 'searching' }>;
+      return postForm<{ state: 'searching' }>(
+        `/photo-matching/items/${input.itemId}/search`,
+        form,
+        session?.accessToken || getAccessToken()
+      );
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
+    },
+  });
+}
+
+// What Scan the label read on a tag; null where the tag does not say.
+export interface LabelFields {
+  brand: string | null;
+  product_name: string | null;
+  article_number: string | null;
+  colour: string | null;
+  size: string | null;
+  material: string | null;
+  shop: string | null;
+  item_type: string | null;
+  primary_color: string | null;
+}
+
+export function useReadLabel() {
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (label: File) => {
+      const form = new FormData();
+      form.append('label', label);
+      return postForm<LabelFields>(
+        '/photo-matching/label/read',
+        form,
+        session?.accessToken || getAccessToken()
+      );
+    },
+  });
+}
+
+export interface AddFromLabelInput {
+  label: File;
+  image: File;
+  type?: string;
+  name?: string;
+  brand?: string;
+  primaryColor?: string;
+  productName?: string;
+  articleNumber?: string;
+  colour?: string;
+  size?: string;
+  material?: string;
+  shop?: string;
+}
+
+export function useAddFromLabel() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (input: AddFromLabelInput) => {
+      const form = new FormData();
+      form.append('image', input.image);
+      form.append('label', input.label);
+      appendFields(form, [
+        ['type', input.type],
+        ['name', input.name],
+        ['brand', input.brand],
+        ['primary_color', input.primaryColor],
+        ['product_name', input.productName],
+        ['article_number', input.articleNumber],
+        ['colour', input.colour],
+        ['size', input.size],
+        ['material', input.material],
+        ['shop', input.shop],
+      ]);
+      return postForm<Item>(
+        '/photo-matching/label/items',
+        form,
+        session?.accessToken || getAccessToken()
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });

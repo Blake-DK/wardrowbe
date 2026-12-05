@@ -157,6 +157,8 @@ class Settings(BaseSettings):
     claude_search_model: str = Field(default="sonnet", pattern=r"^[a-z0-9.\-]{1,40}$")
     # Seconds the CLI search may take before the API takes over; the job allows 540 in all.
     claude_search_timeout: int = Field(default=240, ge=30, le=400)
+    # Reads the tag photo in "Scan the label" (one vision call, photo search key).
+    label_read_model: str = Field(default="claude-haiku-5-5")
 
     # "Find me one" on the shopping list searches only these shops (comma-separated domains,
     # e.g. "next.co.uk, uniqlo.com"); empty searches the whole web. Uses the photo search key,

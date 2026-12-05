@@ -91,6 +91,7 @@
   "ITEM_HAS_NO_IMAGE": "This item doesn't have a photo yet. Add one first.",
   "ITEM_NOT_FOUND": "Item not found",
   "JOB_QUEUE_UNAVAILABLE": "We couldn't start the analysis right now. Please try again in a moment.",
+  "LABEL_NOT_READ": "We couldn't read that tag. Fill in what you can, or take a clearer photo.",
   "LAST_ADMIN_CANNOT_LEAVE": "You're the only admin. Make someone else an admin or remove the other members before leaving.",
   "LEGACY_IDENTITY_CONFLICT": "This username belongs to an older account with a different email address.",
   "LOCATION_NOT_SET": "Set your location in Settings to get weather-based suggestions.",

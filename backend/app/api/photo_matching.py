@@ -13,7 +13,7 @@ from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.api.items import _read_image_or_413
+from app.api.items import _read_image_or_413, _store_new_item
 from app.config import get_settings
 from app.database import DbSession
 from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem
@@ -24,10 +24,18 @@ from app.models.photo_suggestion import (
     PhotoView,
 )
 from app.models.user import User
-from app.schemas.item import ItemResponse
+from app.schemas.item import ItemCreate, ItemResponse
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
-from app.services.photo_search import arrange, parse_view, valid_web_url
+from app.services.label_reader import LabelFields, read_label
+from app.services.photo_search import (
+    ARTICLE_NUMBER_PREFIX,
+    PhotoSearchError,
+    arrange,
+    parse_view,
+    stored_files,
+    valid_web_url,
+)
 from app.services.photo_suggestion_service import (
     ApplyOutcome,
     UndoOutcome,
@@ -49,6 +57,7 @@ router = APIRouter(prefix="/photo-matching", tags=["Photo matching"])
 
 DECISIONS_PER_MINUTE = 30
 SEARCHES_PER_MINUTE = 10
+LABEL_READS_PER_MINUTE = 10
 DEFAULT_PAGE = 50
 MAX_PAGE = 200
 # A search request older than this with no end recorded is taken as lost, not running.
@@ -597,6 +606,52 @@ def _clean(value: str | None) -> str | None:
     return value or None
 
 
+async def _read_label_photo(label: UploadFile) -> bytes:
+    content = await _read_image_or_413(label)
+    if not ImageService().validate_image(content, label.content_type or ""):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "INVALID_IMAGE",
+            "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
+        )
+    return content
+
+
+async def _store_label(label: UploadFile, user_id: UUID, content: bytes) -> dict[str, str]:
+    try:
+        return await ImageService().process_and_store(
+            user_id=user_id, image_data=content, original_filename=label.filename or "label.jpg"
+        )
+    except ValueError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+
+
+async def _queue_search(db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint) -> bool:
+    """Queue the search of the item's main photo with the hint just committed. On failure the
+    hint is marked ended, so the item does not look searching, and False is returned."""
+    try:
+        redis = await create_pool(get_redis_settings())
+        try:
+            # The fixed job id turns this away while a search of the same photo is queued or
+            # running; that search then uses these details if it has not started yet.
+            await redis.enqueue_job(
+                "search_item_photo",
+                str(item.id),
+                item.image_path,
+                [],
+                _job_id=photo_search_job_id(item.id, item.image_path),
+                _queue_name=TAGGING_QUEUE,
+            )
+        finally:
+            await redis.aclose()
+    except Exception as e:
+        logger.warning(f"Could not queue a photo search for item {item.id}: {e}")
+        hint.finished_at = datetime.now(UTC)
+        await db.commit()
+        return False
+    return True
+
+
 @router.post(
     "/items/{item_id}/search",
     response_model=SearchRequested,
@@ -670,20 +725,7 @@ async def search_again(
         notes=(notes or "").strip() or None,
     )
     if label is not None and label.filename:
-        image_service = ImageService()
-        content = await _read_image_or_413(label)
-        if not image_service.validate_image(content, label.content_type or ""):
-            raise CodedHTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "INVALID_IMAGE",
-                "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
-            )
-        try:
-            paths = await image_service.process_and_store(
-                user_id=current_user.id, image_data=content, original_filename=label.filename
-            )
-        except ValueError as e:
-            raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+        paths = await _store_label(label, current_user.id, await _read_label_photo(label))
         hint.label_image_path = paths["image_path"]
         hint.label_medium_path = paths.get("medium_path")
         hint.label_thumbnail_path = paths.get("thumbnail_path")
@@ -731,28 +773,114 @@ async def search_again(
     for paths in old_files:
         image_service.delete_images(paths)
 
-    try:
-        redis = await create_pool(get_redis_settings())
-        try:
-            # The fixed job id turns this away while a search of the same photo is queued or
-            # running; that search then uses these details if it has not started yet.
-            await redis.enqueue_job(
-                "search_item_photo",
-                str(item.id),
-                item.image_path,
-                [],
-                _job_id=photo_search_job_id(item.id, item.image_path),
-                _queue_name=TAGGING_QUEUE,
-            )
-        finally:
-            await redis.aclose()
-    except Exception as e:
-        logger.warning(f"Could not queue a photo search for item {item.id}: {e}")
-        hint.finished_at = datetime.now(UTC)
-        await db.commit()
+    if not await _queue_search(db, item, hint):
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "PHOTO_SEARCH_QUEUE_FAILED",
             "The search could not be started. Try again in a moment.",
-        ) from None
+        )
     return SearchRequested()
+
+
+def _require_photo_search() -> None:
+    if not get_settings().photo_search_active:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "PHOTO_SEARCH_DISABLED", "Photo search is turned off"
+        )
+
+
+@router.post("/label/read", response_model=LabelFields)
+async def read_label_photo(
+    current_user: Annotated[User, Depends(get_current_user)],
+    label: Annotated[UploadFile, File()],
+) -> LabelFields:
+    """Scan the label, step 1: read what the tag says. Nothing is stored."""
+    await rate_limit_by_user(
+        current_user.id, "label-read", max_requests=LABEL_READS_PER_MINUTE, window_seconds=60
+    )
+    _require_photo_search()
+    content = await _read_label_photo(label)
+    try:
+        return await read_label(content)
+    except PhotoSearchError as e:
+        logger.info(f"Label read for user {current_user.id} gave no usable answer: {e}")
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "LABEL_NOT_READ", "The label could not be read"
+        ) from None
+    except ValueError as e:
+        # Too many pixels, or not decodable after all.
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+    except Exception as e:
+        logger.warning(f"Label read for user {current_user.id} failed: {type(e).__name__}: {e}")
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "LABEL_NOT_READ", "The label could not be read"
+        ) from None
+
+
+def _label_notes(
+    article_number: str | None, colour: str | None, size: str | None, material: str | None
+) -> str | None:
+    """The tag's details for the search, the article number first (see item_context)."""
+    lines = [
+        f"{ARTICLE_NUMBER_PREFIX} {article_number}" if article_number else None,
+        f"Colour on the tag: {colour}" if colour else None,
+        f"Size: {size}" if size else None,
+        f"Material: {material}" if material else None,
+    ]
+    return "\n".join(line for line in lines if line) or None
+
+
+@router.post("/label/items", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)
+async def create_item_from_label(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    image: Annotated[UploadFile, File()],
+    label: Annotated[UploadFile, File()],
+    type: Annotated[str | None, Form(max_length=50)] = None,
+    name: Annotated[str | None, Form(max_length=100)] = None,
+    brand: Annotated[str | None, Form(max_length=100)] = None,
+    primary_color: Annotated[str | None, Form(max_length=50)] = None,
+    product_name: Annotated[str | None, Form(max_length=300)] = None,
+    article_number: Annotated[str | None, Form(max_length=100)] = None,
+    colour: Annotated[str | None, Form(max_length=100)] = None,
+    size: Annotated[str | None, Form(max_length=50)] = None,
+    material: Annotated[str | None, Form(max_length=200)] = None,
+    shop: Annotated[str | None, Form(max_length=100)] = None,
+) -> ItemResponse:
+    """Scan the label, step 3: add the item from its photo with the reviewed details, keep the
+    tag photo and details as its search hint, and start its photo search straight away."""
+    await rate_limit_by_user(
+        current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
+    )
+    _require_photo_search()
+    paths = await _store_label(label, current_user.id, await _read_label_photo(label))
+    item_data = ItemCreate(
+        type=_clean(type) or "unknown",
+        name=_clean(name),
+        brand=_clean(brand),
+        primary_color=_clean(primary_color),
+    )
+    try:
+        item = await _store_new_item(db, current_user, image, item_data, skip_ai=False)
+    except Exception:
+        # A bad item photo or a duplicate: nothing is added, so the tag photo goes too.
+        ImageService().delete_images(stored_files(paths))
+        raise
+    hint = PhotoSearchHint(
+        item_id=item.id,
+        brand=_clean(brand),
+        shop=_clean(shop),
+        product_name=_clean(product_name),
+        notes=_label_notes(_clean(article_number), _clean(colour), _clean(size), _clean(material)),
+        label_image_path=paths["image_path"],
+        label_medium_path=paths.get("medium_path"),
+        label_thumbnail_path=paths.get("thumbnail_path"),
+    )
+    db.add(hint)
+    await db.commit()
+    # The item is added either way; if the queue is down it waits in Not found, details kept.
+    await _queue_search(db, item, hint)
+    return ItemResponse.model_validate(item).set_image_urls_enabled(
+        can_include_signed_image_urls(request)
+    )
