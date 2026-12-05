@@ -22,5 +22,8 @@
   "toggleTheme": "Toggle theme",
   "userFallback": "User",
   "wardrobe": "Wardrobe",
-  "wardrobeGaps": "Wardrobe gaps"
+  "wardrobeGaps": "Wardrobe gaps",
+  "switchPerson": "Switch person",
+  "actingAs": "You're using {name}'s account",
+  "switchBack": "Switch back"
 }

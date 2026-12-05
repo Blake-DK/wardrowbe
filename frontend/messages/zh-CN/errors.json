@@ -1,6 +1,8 @@
 {
   "ACCESS_DENIED": "你没有权限访问此内容。",
   "ACCOUNT_INACTIVE": "此账号已停用。",
+  "ACT_AS_BLOCKED": "请切换回你自己的账户再修改。",
+  "ACT_AS_NOT_ALLOWED": "只能切换到你家庭中的成员。",
   "AI_ANALYSIS_FAILED": "分析这张照片时出了问题，请重新分析。",
   "AI_ENDPOINT_FAILED": "无法测试此端点。",
   "AI_ENDPOINT_HTTP_ERROR": "服务器返回了 HTTP {status}。",

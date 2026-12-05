@@ -1,6 +1,8 @@
 {
   "ACCESS_DENIED": "Vous n'avez pas accès à cet élément.",
   "ACCOUNT_INACTIVE": "Ce compte est inactif.",
+  "ACT_AS_BLOCKED": "Revenez à votre propre compte pour modifier ceci.",
+  "ACT_AS_NOT_ALLOWED": "Vous ne pouvez passer qu'à un membre de votre famille.",
   "AI_ANALYSIS_FAILED": "Un problème est survenu pendant l'analyse de cette photo. Relancez l'analyse.",
   "AI_ENDPOINT_FAILED": "Impossible de tester ce point d'accès.",
   "AI_ENDPOINT_HTTP_ERROR": "Le serveur a répondu avec HTTP {status}.",

@@ -22,5 +22,8 @@
   "toggleTheme": "Changer de thème",
   "userFallback": "Utilisateur",
   "wardrobe": "Garde-robe",
-  "wardrobeGaps": "Manques de garde-robe"
+  "wardrobeGaps": "Manques de garde-robe",
+  "switchPerson": "Changer de personne",
+  "actingAs": "Vous utilisez le compte de {name}",
+  "switchBack": "Revenir"
 }

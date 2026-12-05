@@ -22,5 +22,8 @@
   "toggleTheme": "テーマ切替",
   "userFallback": "ユーザー",
   "wardrobe": "ワードローブ",
-  "wardrobeGaps": "ワードローブの不足"
+  "wardrobeGaps": "ワードローブの不足",
+  "switchPerson": "人を切り替え",
+  "actingAs": "{name}さんのアカウントを使用中",
+  "switchBack": "元に戻す"
 }
