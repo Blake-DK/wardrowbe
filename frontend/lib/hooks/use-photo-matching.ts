@@ -188,6 +188,9 @@ export interface LabelFields {
   shop: string | null;
   item_type: string | null;
   primary_color: string | null;
+  // From the tag's QR code and barcode.
+  product_url?: string | null;
+  barcode?: string | null;
 }
 
 export function useReadLabel() {
@@ -220,6 +223,8 @@ export interface AddFromLabelInput {
   size?: string;
   material?: string;
   shop?: string;
+  productUrl?: string;
+  barcode?: string;
 }
 
 export function useAddFromLabel() {
@@ -242,6 +247,8 @@ export function useAddFromLabel() {
         ['size', input.size],
         ['material', input.material],
         ['shop', input.shop],
+        ['product_url', input.productUrl],
+        ['barcode', input.barcode],
       ]);
       return postForm<Item>(
         '/photo-matching/label/items',

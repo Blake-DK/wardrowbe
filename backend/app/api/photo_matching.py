@@ -1,6 +1,7 @@
 """The photo matching page: photos swapped in from online, suggestions waiting for a decision,
 and items without a match, where the owner can give more details and search again."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Generic, Literal, TypeVar
@@ -44,6 +45,7 @@ from app.services.photo_suggestion_service import (
     suggestion_files,
     undo_suggestion,
 )
+from app.services.tag_codes import tag_codes_or_none
 from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
@@ -819,14 +821,17 @@ async def read_label_photo(
     current_user: Annotated[User, Depends(get_current_user)],
     label: Annotated[UploadFile, File()],
 ) -> LabelFields:
-    """Scan the label, step 1: read what the tag says. Nothing is stored."""
+    """Scan the label, step 1: read what the tag says, and its QR code and barcode. Nothing is
+    stored."""
     await rate_limit_by_user(
         current_user.id, "label-read", max_requests=LABEL_READS_PER_MINUTE, window_seconds=60
     )
     _require_photo_search()
     content = await _read_label_photo(label)
     try:
-        return await read_label(content)
+        fields, (product_url, barcode) = await asyncio.gather(
+            read_label(content), asyncio.to_thread(tag_codes_or_none, content)
+        )
     except PhotoSearchError as e:
         logger.info(f"Label read for user {current_user.id} gave no usable answer: {e}")
         raise CodedHTTPException(
@@ -840,14 +845,21 @@ async def read_label_photo(
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "LABEL_NOT_READ", "The label could not be read"
         ) from None
+    fields.product_url, fields.barcode = product_url, barcode
+    return fields
 
 
 def _label_notes(
-    article_number: str | None, colour: str | None, size: str | None, material: str | None
+    article_number: str | None,
+    colour: str | None,
+    size: str | None,
+    material: str | None,
+    barcode: str | None = None,
 ) -> str | None:
     """The tag's details for the search, the article number first (see item_context)."""
     lines = [
         f"{ARTICLE_NUMBER_PREFIX} {article_number}" if article_number else None,
+        f"Barcode (EAN/UPC): {barcode}" if barcode else None,
         f"Colour on the tag: {colour}" if colour else None,
         f"Size: {size}" if size else None,
         f"Material: {material}" if material else None,
@@ -872,6 +884,8 @@ async def create_item_from_label(
     size: Annotated[str | None, Form(max_length=50)] = None,
     material: Annotated[str | None, Form(max_length=200)] = None,
     shop: Annotated[str | None, Form(max_length=100)] = None,
+    product_url: Annotated[str | None, Form(max_length=2048)] = None,
+    barcode: Annotated[str | None, Form(max_length=20, pattern=r"^\d*$")] = None,
 ) -> ItemResponse:
     """Scan the label, step 3: add the item from its photo with the reviewed details, keep the
     tag photo and details as its search hint, and start its photo search straight away.
@@ -906,7 +920,11 @@ async def create_item_from_label(
         brand=_clean(brand),
         shop=_clean(shop),
         product_name=_clean(product_name),
-        notes=_label_notes(_clean(article_number), _clean(colour), _clean(size), _clean(material)),
+        # The page the tag's QR code opens; the search starts from it.
+        product_url=valid_web_url(product_url or ""),
+        notes=_label_notes(
+            _clean(article_number), _clean(colour), _clean(size), _clean(material), _clean(barcode)
+        ),
         label_image_path=paths["image_path"],
         label_medium_path=paths.get("medium_path"),
         label_thumbnail_path=paths.get("thumbnail_path"),

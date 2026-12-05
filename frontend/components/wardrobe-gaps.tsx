@@ -66,6 +66,11 @@ function tagNotes(read: LabelFields): string | null {
     read.size && `Size: ${read.size}`,
     read.material && `Material: ${read.material}`,
     read.shop && `Seen in: ${read.shop}`,
+    read.barcode && `Barcode (EAN/UPC): ${read.barcode}`,
+    // The shop search opens this page first (TAG_PAGE_PREFIX in the backend).
+    read.product_url &&
+      read.product_url.length <= 500 &&
+      `Product page from the tag's QR code: ${read.product_url}`,
   ];
   return lines.filter(Boolean).join('\n') || null;
 }
@@ -180,18 +185,22 @@ function ProductPhoto({ product, size }: { product: ShopProduct; size: number })
   );
 }
 
-function ShopLink({ product }: { product: ShopProduct }) {
+// Opens the product's page in the shop, where the owner buys it.
+function BuyButton({ product, big = false }: { product: ShopProduct; big?: boolean }) {
   const t = useTranslations('wardrobe.gaps.shop');
   return (
-    <a
-      href={product.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+    <Button
+      asChild
+      size={big ? 'lg' : 'sm'}
+      variant={big ? 'default' : 'outline'}
+      className={big ? 'w-full' : undefined}
     >
-      {t('view', { shop: product.shop })}
-      <ExternalLink className="h-3 w-3" />
-    </a>
+      <a href={product.url} target="_blank" rel="noopener noreferrer">
+        <ShoppingBag className="h-4 w-4 mr-1" />
+        <span className="truncate">{t('buy', { shop: product.shop })}</span>
+        <ExternalLink className="h-3 w-3 ml-1 shrink-0" />
+      </a>
+    </Button>
   );
 }
 
@@ -200,7 +209,6 @@ function ProductSummary({ product }: { product: ShopProduct }) {
     <div className="min-w-0 space-y-1">
       <p className="text-sm font-medium line-clamp-2 break-words">{product.name}</p>
       {product.price && <p className="text-sm text-muted-foreground">{product.price}</p>}
-      <ShopLink product={product} />
     </div>
   );
 }
@@ -221,15 +229,17 @@ function FoundProducts({ want }: { want: Want }) {
               <ProductSummary product={product} />
             </div>
             {product.reason && <p className="text-xs text-muted-foreground">{product.reason}</p>}
-            <Button
-              size="sm"
-              className="mt-auto"
-              disabled={choose.isPending}
-              onClick={() => choose.mutate({ id: want.id, index }, { onError })}
-            >
-              <Check className="h-4 w-4 mr-1" />
-              {t('choose')}
-            </Button>
+            <div className="mt-auto grid gap-2">
+              <BuyButton product={product} />
+              <Button
+                size="sm"
+                disabled={choose.isPending}
+                onClick={() => choose.mutate({ id: want.id, index }, { onError })}
+              >
+                <Check className="h-4 w-4 mr-1" />
+                {t('choose')}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
@@ -257,7 +267,12 @@ function WantEntry({ want, label }: { want: Want; label: string }) {
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span className="min-w-0 break-words">{label}</span>
+        <div className="min-w-0 break-words">
+          <span>{label}</span>
+          {want.product?.price && (
+            <span className="ml-2 font-medium text-muted-foreground">{want.product.price}</span>
+          )}
+        </div>
         <div className="flex shrink-0 flex-wrap gap-1">
           {canSearch && (
             <Button
@@ -294,9 +309,12 @@ function WantEntry({ want, label }: { want: Want; label: string }) {
         </div>
       </div>
       {want.product && (
-        <div className="flex items-center gap-3 rounded-md bg-muted/50 p-2">
-          <ProductPhoto product={want.product} size={48} />
-          <ProductSummary product={want.product} />
+        <div className="space-y-2 rounded-md bg-muted/50 p-2">
+          <div className="flex items-center gap-3">
+            <ProductPhoto product={want.product} size={48} />
+            <ProductSummary product={want.product} />
+          </div>
+          <BuyButton product={want.product} big />
         </div>
       )}
       {searching && <p className="text-sm text-muted-foreground">{t('shop.searching')}</p>}

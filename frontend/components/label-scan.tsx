@@ -175,6 +175,8 @@ export function LabelScan({ onDone }: { onDone: () => void }) {
         size: fields.size,
         material: fields.material,
         shop: fields.shop,
+        productUrl: read?.product_url ?? undefined,
+        barcode: read?.barcode ?? undefined,
       });
       toast.success(t('labelScan.saved'));
       onDone();

@@ -88,6 +88,9 @@ class LabelFields(BaseModel):
     shop: str | None = None
     item_type: str | None = None
     primary_color: str | None = None
+    # From the tag's QR code and barcode (tag_codes), not from the vision read.
+    product_url: str | None = None
+    barcode: str | None = None
 
 
 def _clean(value: object, limit: int) -> str | None:
