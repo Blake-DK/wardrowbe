@@ -10,6 +10,7 @@ const OUTFITS = ['outfits'] as const;
 const CALENDAR_OUTFITS = ['calendarOutfits'] as const;
 const PENDING_OUTFITS = ['pendingOutfits'] as const;
 const FAMILY_OUTFITS = ['familyOutfits'] as const;
+const FAMILY_ITEMS = ['familyItems'] as const;
 const ANALYTICS = ['analytics'] as const;
 const LEARNING = ['learning'] as const;
 const PAIRINGS = ['pairings'] as const;
@@ -73,6 +74,10 @@ export const queryKeys = {
   pendingOutfits: {
     all: PENDING_OUTFITS,
     list: (limit: number) => [...PENDING_OUTFITS, limit] as const,
+  },
+  familyItems: {
+    all: FAMILY_ITEMS,
+    list: (memberId: string, page: number) => [...FAMILY_ITEMS, memberId, page] as const,
   },
   familyOutfits: {
     all: FAMILY_OUTFITS,

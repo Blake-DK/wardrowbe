@@ -5,7 +5,13 @@ import { useSession } from 'next-auth/react';
 import { api, ApiError } from '@/lib/api';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
 import { useUserProfile } from '@/lib/hooks/use-user';
-import { Family, FamilyCreateResponse, JoinFamilyResponse, FamilyMember } from '@/lib/types';
+import {
+  Family,
+  FamilyCreateResponse,
+  JoinFamilyResponse,
+  FamilyMember,
+  ItemListResponse,
+} from '@/lib/types';
 import { queryKeys } from '@/lib/hooks/query-keys';
 
 export function useFamily() {
@@ -184,5 +190,20 @@ export function useRemoveMember() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.family });
     },
+  });
+}
+
+// A family member's wardrobe, read-only. The server refuses anyone outside the family.
+export function useFamilyItems(memberId: string, page: number, pageSize = 48) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.familyItems.list(memberId, page),
+    queryFn: () =>
+      api.get<ItemListResponse>('/items', {
+        params: { page: String(page), page_size: String(pageSize), family_member_id: memberId },
+      }),
+    enabled: !!memberId && status !== 'loading',
   });
 }

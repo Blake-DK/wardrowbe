@@ -58,7 +58,8 @@
       "title": "Rimuovere il membro?"
     },
     "removeMember": "Rimuovi {name}",
-    "title": "Membri"
+    "title": "Membri",
+    "viewWardrobe": "Guarda il guardaroba"
   },
   "pendingInvites": {
     "cancelInvite": "Annulla invito per {email}",
@@ -98,5 +99,20 @@
     "joined": "Ti sei unito alla famiglia!",
     "nameUpdateFailed": "Aggiornamento nome famiglia fallito",
     "nameUpdated": "Nome famiglia aggiornato"
+  },
+  "wardrobe": {
+    "title": "Guardaroba di {name}",
+    "titleUnknown": "Guardaroba di famiglia",
+    "back": "Torna alla famiglia",
+    "readOnly": "Puoi sfogliarlo, ma solo questa persona può modificarlo.",
+    "error": "Impossibile caricare questo guardaroba. Controlla di essere ancora entrambi nella famiglia.",
+    "empty": "Questo guardaroba è ancora vuoto.",
+    "showMore": "Mostra altro",
+    "type": "Tipo",
+    "brand": "Marca",
+    "colour": "Colore",
+    "size": "Taglia",
+    "articleNumber": "Codice articolo",
+    "listing": "Vedi l'inserzione"
   }
 }

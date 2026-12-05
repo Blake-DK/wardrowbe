@@ -58,7 +58,8 @@
       "title": "Retirer le membre ?"
     },
     "removeMember": "Retirer {name}",
-    "title": "Membres"
+    "title": "Membres",
+    "viewWardrobe": "Voir la garde-robe"
   },
   "pendingInvites": {
     "cancelInvite": "Annuler l'invitation de {email}",
@@ -98,5 +99,20 @@
     "joined": "Famille rejointe !",
     "nameUpdateFailed": "Échec de la mise à jour du nom de la famille",
     "nameUpdated": "Nom de la famille mis à jour"
+  },
+  "wardrobe": {
+    "title": "Garde-robe de {name}",
+    "titleUnknown": "Garde-robe familiale",
+    "back": "Retour à la famille",
+    "readOnly": "Vous pouvez la parcourir, mais seule cette personne peut la modifier.",
+    "error": "Impossible de charger cette garde-robe. Vérifiez que vous êtes toujours tous les deux dans la famille.",
+    "empty": "Cette garde-robe est encore vide.",
+    "showMore": "Afficher plus",
+    "type": "Type",
+    "brand": "Marque",
+    "colour": "Couleur",
+    "size": "Taille",
+    "articleNumber": "Référence",
+    "listing": "Voir l'annonce"
   }
 }

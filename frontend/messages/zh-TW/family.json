@@ -58,7 +58,8 @@
       "title": "移除成員？"
     },
     "removeMember": "移除 {name}",
-    "title": "成員"
+    "title": "成員",
+    "viewWardrobe": "查看衣櫥"
   },
   "pendingInvites": {
     "cancelInvite": "取消對 {email} 的邀請",
@@ -98,5 +99,20 @@
     "joined": "已加入家庭！",
     "nameUpdateFailed": "更新家庭名稱失敗",
     "nameUpdated": "家庭名稱已更新"
+  },
+  "wardrobe": {
+    "title": "{name}的衣櫥",
+    "titleUnknown": "家庭衣櫥",
+    "back": "返回家庭",
+    "readOnly": "你可以瀏覽，但只有本人可以修改。",
+    "error": "無法載入這個衣櫥。請確認你們兩人仍在同一個家庭中。",
+    "empty": "這個衣櫥裡還沒有東西。",
+    "showMore": "顯示更多",
+    "type": "類型",
+    "brand": "品牌",
+    "colour": "顏色",
+    "size": "尺碼",
+    "articleNumber": "貨號",
+    "listing": "查看商品頁"
   }
 }

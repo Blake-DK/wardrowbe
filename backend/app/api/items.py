@@ -80,6 +80,7 @@ from app.services.item_service import (
     TagVocabularyError,
     stamp_manual_tag_writeback,
 )
+from app.services.outfit_service import OutfitService
 from app.services.user_service import UserService
 from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -172,7 +173,14 @@ async def list_items(
     search: str | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
+    family_member_id: Annotated[
+        UUID | None,
+        Query(description="List this family member's items instead (read-only)."),
+    ] = None,
 ) -> ItemListResponse:
+    owner_id = current_user.id
+    if family_member_id is not None and family_member_id != current_user.id:
+        owner_id = await OutfitService(db).verify_family_access(current_user, family_member_id)
     color_list = colors.split(",") if colors else None
 
     filters = ItemFilter(
@@ -191,7 +199,7 @@ async def list_items(
 
     item_service = ItemService(db)
     items, total = await item_service.get_list(
-        user_id=current_user.id,
+        user_id=owner_id,
         filters=filters,
         page=pagination.page,
         page_size=pagination.page_size,

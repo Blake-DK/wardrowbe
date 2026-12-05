@@ -58,7 +58,8 @@
       "title": "移除成员？"
     },
     "removeMember": "移除 {name}",
-    "title": "成员"
+    "title": "成员",
+    "viewWardrobe": "查看衣橱"
   },
   "pendingInvites": {
     "cancelInvite": "取消对 {email} 的邀请",
@@ -98,5 +99,20 @@
     "joined": "成功加入家庭！",
     "nameUpdateFailed": "更新家庭名称失败",
     "nameUpdated": "家庭名称已更新"
+  },
+  "wardrobe": {
+    "title": "{name}的衣橱",
+    "titleUnknown": "家庭衣橱",
+    "back": "返回家庭",
+    "readOnly": "你可以浏览，但只有本人可以修改。",
+    "error": "无法加载这个衣橱。请确认你们俩仍在同一个家庭中。",
+    "empty": "这个衣橱里还没有东西。",
+    "showMore": "显示更多",
+    "type": "类型",
+    "brand": "品牌",
+    "colour": "颜色",
+    "size": "尺码",
+    "articleNumber": "货号",
+    "listing": "查看商品页"
   }
 }
