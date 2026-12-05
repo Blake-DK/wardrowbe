@@ -37,6 +37,7 @@ from app.services.photo_search import (
     valid_web_url,
 )
 from app.services.photo_suggestion_service import (
+    LABEL_ONLY,
     ApplyOutcome,
     UndoOutcome,
     apply_suggestion,
@@ -469,14 +470,36 @@ async def keep_swap(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
-    """The owner is happy with the swapped photos: the row leaves the Swapped list."""
+    """The owner is happy with the swapped photos: the row leaves the Swapped list.
+
+    When the owner's photo was only a tag, it has done its job and is deleted now; until the
+    swap is kept it stays among the extras so undo can put it back.
+    """
     await rate_limit_by_user(
         current_user.id, "photo-suggestion", max_requests=DECISIONS_PER_MINUTE, window_seconds=60
     )
-    suggestion, _ = await _owned_suggestion(db, suggestion_id, current_user)
+    suggestion, item = await _owned_suggestion(db, suggestion_id, current_user)
     if suggestion.reviewed_at is None:
         suggestion.reviewed_at = datetime.now(UTC)
+        tag_photo = (
+            next(
+                (i for i in item.additional_images if i.image_path == suggestion.for_image_path),
+                None,
+            )
+            if LABEL_ONLY in suggestion.quality_issues
+            else None
+        )
+        if tag_photo is not None:
+            item.additional_images.remove(tag_photo)
         await db.commit()
+        if tag_photo is not None:
+            ImageService().delete_images(
+                {
+                    "image_path": tag_photo.image_path,
+                    "medium_path": tag_photo.medium_path,
+                    "thumbnail_path": tag_photo.thumbnail_path,
+                }
+            )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

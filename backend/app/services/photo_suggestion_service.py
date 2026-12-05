@@ -32,6 +32,8 @@ from app.workers.settings import get_redis_settings
 logger = logging.getLogger(__name__)
 
 ITEM_NAME_MAX = 100
+# The photo issue tagging gives a photo that shows mostly a tag or label (clothing_analysis.txt).
+LABEL_ONLY = "label only"
 
 
 class ApplyOutcome(enum.StrEnum):
