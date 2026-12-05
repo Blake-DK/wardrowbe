@@ -13,7 +13,13 @@ from sqlalchemy import select
 from app.models.item import ClothingItem
 from app.models.wardrobe_want import ShopSearchStatus, WantStatus, WardrobeWant
 from app.services.photo_search import PhotoSearchError
-from app.services.shop_search import ShopProduct, find_products, parse_products, want_context
+from app.services.shop_search import (
+    ShopProduct,
+    find_products,
+    parse_products,
+    tag_page,
+    want_context,
+)
 from app.services.wardrobe_gaps import Gap
 from app.services.wardrobe_review import ReviewFailed, parse_ideas, summarise
 from app.workers import shop_search as shop_search_job
@@ -163,6 +169,25 @@ class TestShopSearchService:
         assert all(tool["allowed_domains"] == ["next.co.uk", "uniqlo.com"] for tool in tools)
         prompt = create.await_args.kwargs["messages"][0]["content"][0]["text"]
         assert "Search only these shops: next.co.uk, uniqlo.com." in prompt
+
+    @pytest.mark.asyncio
+    async def test_the_tags_qr_page_comes_first_and_its_site_is_allowed(self):
+        page = "https://qr.brand.example/p/123"
+        client, create = _client(_reply({"products": []}))
+        settings = _active_settings(shop_search_sites="next.co.uk")
+
+        await find_products(client, settings, "-", page)
+
+        tools = create.await_args.kwargs["tools"]
+        assert all(tool["allowed_domains"] == ["next.co.uk", "qr.brand.example"] for tool in tools)
+        prompt = create.await_args.kwargs["messages"][0]["content"][0]["text"]
+        assert f"The tag's QR code opens this product page: {page}" in prompt
+
+    def test_the_tag_page_is_read_from_the_notes(self):
+        notes = "Article number: 1\nProduct page from the tag's QR code: https://shop.example/p/1"
+        assert tag_page(notes) == "https://shop.example/p/1"
+        assert tag_page("Product page from the tag's QR code: javascript:alert(1)") is None
+        assert tag_page(None) is None
 
     @pytest.mark.asyncio
     async def test_the_country_steers_the_search(self):

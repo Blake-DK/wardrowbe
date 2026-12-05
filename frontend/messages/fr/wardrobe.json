@@ -598,7 +598,7 @@
       "pick": "Voici ce qui a été trouvé. Choisis-en un pour le garder ici, ou passe.",
       "choose": "Choisir",
       "noneOfThese": "Aucun de ceux-ci",
-      "view": "Voir chez {shop}"
+      "buy": "Acheter chez {shop}"
     },
     "scanTag": "Scanner une étiquette",
     "scanHint": "Photographiez une étiquette en magasin. Elle rejoint votre liste d'achats et nous la cherchons en ligne.",

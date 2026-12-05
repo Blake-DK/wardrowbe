@@ -143,6 +143,8 @@ describe('WardrobeGapsView', () => {
           shop: null,
           item_type: 'shirt',
           primary_color: 'cream',
+          product_url: 'https://shop.example.com/p/0912345001',
+          barcode: '0194378492830',
         })
       return json({ ...want, id: 'w2', title: 'Acme Relaxed Shirt' })
     })
@@ -166,5 +168,31 @@ describe('WardrobeGapsView', () => {
     const added = posts().find((c) => c.url === '/api/v1/wardrobe-gaps/wants')
     expect(added?.body).toMatchObject({ title: 'Acme Relaxed Shirt', type: 'shirt', color: 'cream' })
     expect(added?.body.notes.split('\n')[0]).toBe('Article number: 0912345001')
+    expect(added?.body.notes).toContain('Barcode (EAN/UPC): 0194378492830')
+    expect(added?.body.notes).toContain(
+      "Product page from the tag's QR code: https://shop.example.com/p/0912345001"
+    )
+  })
+
+  it('shows Buy buttons and the chosen price', async () => {
+    vi.mocked(global.fetch).mockImplementation(async (input, init) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/v1/health/features') return json({ ai_text: false, photo_search: true })
+      if (url === '/api/v1/wardrobe-gaps' && (init?.method ?? 'GET') === 'GET')
+        return json({
+          ...GAPS,
+          wants: [{ ...want, product: product('Slim chinos', 'https://shop.example.com/a') }],
+        })
+      return json(want)
+    })
+    renderWithClient(<WardrobeGapsView />)
+
+    const entry = (await screen.findByText('Navy chinos')).closest('li') as HTMLElement
+    expect(within(entry).getAllByText('£30').length).toBeGreaterThan(0)
+    const buy = within(entry).getAllByRole('link', { name: /buy/ })
+    // The chosen product's button, then one for each product found.
+    expect(buy).toHaveLength(3)
+    expect(buy[0]).toHaveAttribute('href', 'https://shop.example.com/a')
+    expect(buy[2]).toHaveAttribute('href', 'https://shop.example.com/b')
   })
 })

@@ -725,6 +725,35 @@ class TestHintsInTheSearch:
         assert unfinished is None
 
     @pytest.mark.asyncio
+    async def test_a_qr_code_on_the_tag_photo_gives_the_product_page(
+        self, db_session, test_user, monkeypatch
+    ):
+        from tests.test_label_scan import PAGE, _tag_with_codes
+
+        item = await _plain_item(db_session, test_user, brand=None)
+        label_path = f"{test_user.id}/qr-label.jpg"
+        stored = ImageService().get_image_path(label_path)
+        stored.parent.mkdir(parents=True, exist_ok=True)
+        stored.write_bytes(_tag_with_codes(PAGE))
+        db_session.add(PhotoSearchHint(item_id=item.id, label_image_path=label_path))
+        await db_session.commit()
+        finder = AsyncMock(return_value=[])
+        monkeypatch.setattr(photo_search_job, "get_settings", _active_settings)
+        monkeypatch.setattr(photo_search_job, "find_clearer_photo", finder)
+        try:
+            with (
+                patch("app.workers.photo_search.get_db_session", return_value=db_session),
+                patch.object(db_session, "close", new_callable=AsyncMock),
+            ):
+                await search_item_photo({}, str(item.id), item.image_path)
+        finally:
+            stored.unlink()
+
+        args, kwargs = finder.await_args
+        assert kwargs["product_url"] == PAGE
+        assert f"product page from the tag's QR code (start from it): {PAGE}" in args[2]
+
+    @pytest.mark.asyncio
     async def test_label_photo_and_product_page_go_into_the_search(self, monkeypatch, tmp_path):
         storage = ImageService(storage_path=str(tmp_path))
         owner = await storage.process_and_store(uuid4(), _photo(1), "owner.jpg")

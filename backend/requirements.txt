@@ -27,6 +27,7 @@ certifi>=2026.11.20
 # Image processing
 pillow>=13.0.0
 pillow-heif>=1.8.1
+zxing-cpp==3.2.0.post1  # QR codes and barcodes on clothing tags
 
 # Background jobs
 redis>=5.3.1,<6  # arq requires redis<6

@@ -188,6 +188,9 @@ export interface LabelFields {
   shop: string | null;
   item_type: string | null;
   primary_color: string | null;
+  // From the tag's QR code and barcode.
+  product_url?: string | null;
+  barcode?: string | null;
 }
 
 export function useReadLabel() {

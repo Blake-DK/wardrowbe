@@ -1,10 +1,13 @@
 """Scan the label: read a tag photo, then add the item with its search hint and start the search."""
 
+from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
 import pytest
+import zxingcpp
 from httpx import AsyncClient
+from PIL import Image
 from sqlalchemy import select
 
 from app.models.item import ClothingItem
@@ -13,6 +16,7 @@ from app.services import label_reader
 from app.services.label_reader import LABEL_SCHEMA, LabelFields, parse_label, read_label
 from app.services.photo_search import PhotoSearchError, item_context
 from app.services.photo_suggestion_service import LABEL_ONLY
+from app.services.tag_codes import read_tag_codes
 from app.workers.photo_search import photo_search_job_id
 from tests.test_photo_search import _active_settings, _client, _exists, _jpeg, _reply
 
@@ -48,6 +52,37 @@ def queues(monkeypatch):
     monkeypatch.setattr("app.api.photo_matching.create_pool", AsyncMock(return_value=search))
     monkeypatch.setattr("app.api.items.create_pool", AsyncMock(return_value=tagging))
     return search, tagging
+
+
+def _tag_with_codes(qr_text: str, ean: str = "0194378492830") -> bytes:
+    """A tag photo with a QR code above an EAN-13 barcode."""
+
+    def code(text: str, fmt: zxingcpp.BarcodeFormat, scale: int) -> Image.Image:
+        return Image.fromarray(zxingcpp.create_barcode(text, fmt).to_image(scale=scale))
+
+    qr = code(qr_text, zxingcpp.BarcodeFormat.QRCode, 6)
+    bar = code(ean, zxingcpp.BarcodeFormat.EAN13, 3)
+    size = (max(qr.width, bar.width) + 80, qr.height + bar.height + 120)
+    canvas = Image.new("RGB", size, "white")
+    canvas.paste(qr, (40, 40))
+    canvas.paste(bar, (40, qr.height + 80))
+    out = BytesIO()
+    canvas.save(out, "JPEG", quality=95)
+    return out.getvalue()
+
+
+PAGE = "https://www.shop.example/ae/top-l06126308?colorId=001"
+
+
+class TestTagCodes:
+    def test_reads_the_product_page_and_the_barcode(self):
+        assert read_tag_codes(_tag_with_codes(PAGE)) == (PAGE, "0194378492830")
+
+    def test_a_qr_code_that_is_not_a_web_page_is_ignored(self):
+        assert read_tag_codes(_tag_with_codes("javascript:alert(1)")) == (None, "0194378492830")
+
+    def test_a_tag_without_codes_gives_none(self):
+        assert read_tag_codes(_jpeg()) == (None, None)
 
 
 async def _items_of(db_session, user) -> list:
@@ -109,8 +144,29 @@ class TestReadRoute:
         assert body["article_number"] == "0912345001"
         assert body["item_type"] == "shirt"
         assert body["shop"] is None
+        assert (body["product_url"], body["barcode"]) == (None, None)
         reader.assert_awaited_once()
         assert await _items_of(db_session, test_user) == []
+
+    @pytest.mark.asyncio
+    async def test_gives_the_tags_qr_page_and_barcode(
+        self, client: AsyncClient, auth_headers, scan_on, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "app.api.photo_matching.read_label", AsyncMock(return_value=parse_label(READ))
+        )
+
+        response = await client.post(
+            f"{BASE}/read",
+            headers=auth_headers,
+            files={"label": ("tag.jpg", _tag_with_codes(PAGE), "image/jpeg")},
+        )
+
+        assert response.status_code == 200, response.text
+        assert (response.json()["product_url"], response.json()["barcode"]) == (
+            PAGE,
+            "0194378492830",
+        )
 
     @pytest.mark.asyncio
     async def test_refuses_non_images(
@@ -246,6 +302,24 @@ class TestSaveRoute:
         assert tagging.enqueue_job.call_args.args[0] == "tag_item_image"
         # The search sees the article number before anything else.
         assert item_context(item, hint).splitlines()[0].endswith("0912345001")
+
+    @pytest.mark.asyncio
+    async def test_the_search_starts_from_the_tags_qr_page_and_knows_its_barcode(
+        self, client: AsyncClient, auth_headers, db_session, scan_on, queues
+    ):
+        response = await client.post(
+            f"{BASE}/items",
+            headers=auth_headers,
+            data={"type": "top"},
+            files={"label": ("tag.jpg", _tag_with_codes(PAGE), "image/jpeg")},
+        )
+
+        assert response.status_code == 201, response.text
+        hint = await db_session.scalar(
+            select(PhotoSearchHint).where(PhotoSearchHint.item_id == UUID(response.json()["id"]))
+        )
+        assert hint.product_url == PAGE
+        assert "Barcode (EAN/UPC): 0194378492830" in hint.notes
 
     @pytest.mark.asyncio
     async def test_without_an_item_photo_the_tag_photo_stands_in_and_is_marked(

@@ -20,6 +20,7 @@ from app.services.shop_search import (
     find_products,
     product_files,
     store_photo,
+    tag_page,
     want_context,
 )
 from app.services.wardrobe_gaps import active_items, guess_staples_set
@@ -50,6 +51,7 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
         preferences = await PreferenceService(db).get_preferences(want.user_id)
         chosen = preferences.staples_set if preferences else None
         context = want_context(want, chosen or guess_staples_set(items), items)
+        product_url = tag_page(want.notes)
         user_id = want.user_id
     finally:
         await db.close()
@@ -58,7 +60,7 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
     with track_spend() as spend:
         try:
             products = await asyncio.wait_for(
-                find_products(make_client(settings), settings, context),
+                find_products(make_client(settings), settings, context, product_url),
                 timeout=SHOP_SEARCH_BUDGET_SECONDS,
             )
             for product in products:
