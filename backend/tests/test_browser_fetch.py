@@ -1,0 +1,274 @@
+"""Shop pages that refuse plain requests: the browser-fetch service, the app's fallback to it,
+the tag's colour on the product page, and checking found photos against a tag-only photo."""
+
+import json
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import httpx
+import pytest
+
+from app.services import photo_search
+from app.services.image_service import ImageService
+from app.services.photo_search import (
+    TAG_PHOTO_NOTE,
+    DownloadRefused,
+    colour_variant_url,
+    fetch_page,
+    find_clearer_photo,
+)
+from app.workers.photo_search import photo_is_tag
+from browser_fetch import server
+from tests.test_photo_search import (
+    _active_settings,
+    _client,
+    _distinct_downloads,
+    _photo,
+    _reply,
+    _verdict,
+)
+
+SHOP_PAGE = "https://www.shop.example.com/ae/hoodie-l07558309"
+BROWSER = "http://browser-fetch:8200"
+
+
+class TestService:
+    def test_plain_web_urls_only(self):
+        assert server.check_url(SHOP_PAGE) == SHOP_PAGE
+        for bad in ["", "file:///etc/passwd", "javascript:alert(1)", "http://u:p@x.com/", 42]:
+            with pytest.raises(server.FetchError):
+                server.check_url(bad)
+
+    def test_chromium_reads_the_page_as_a_desktop_chrome_of_its_own_version(self):
+        major = server.chrome_major("Chromium 131.0.6778.85 built on Debian")
+        command = server.build_command(SHOP_PAGE, "/tmp/p", server.user_agent(major))
+
+        assert major == "131"
+        assert "Chrome/131.0.0.0" in next(c for c in command if c.startswith("--user-agent="))
+        assert "--headless=new" in command
+        assert "--disable-blink-features=AutomationControlled" in command
+        assert "--user-data-dir=/tmp/p" in command
+        assert command[-2:] == ["--dump-dom", SHOP_PAGE]
+
+    def test_the_stacks_own_containers_never_resolve(self):
+        rules = server.resolver_rules("backend, postgres,wardrobe_*")
+
+        assert rules == "MAP backend ~NOTFOUND, MAP postgres ~NOTFOUND, MAP wardrobe_* ~NOTFOUND"
+
+
+def _mock(monkeypatch, shop_status, browser=None, addresses=("93.184.216.34",)):
+    """The shop answers shop_status; the browser service answers browser (a Response or an
+    exception), and every request it gets is recorded."""
+    calls = []
+
+    def handler(request):
+        if request.url.host == "browser-fetch":
+            calls.append(json.loads(request.content))
+            if isinstance(browser, Exception):
+                raise browser
+            return browser
+        return httpx.Response(shop_status, headers={"content-type": "text/html"}, text="shop")
+
+    async def _resolve(host, port):
+        return list(addresses)
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(photo_search, "_resolve", _resolve)
+    monkeypatch.setattr(
+        photo_search,
+        "_http_client",
+        lambda: real(transport=httpx.MockTransport(handler), follow_redirects=False),
+    )
+    monkeypatch.setattr(
+        photo_search.httpx,
+        "AsyncClient",
+        lambda **kwargs: real(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    return calls
+
+
+def _browser_on(monkeypatch, url=BROWSER):
+    monkeypatch.setattr(
+        photo_search, "get_settings", lambda: _active_settings(browser_fetch_url=url)
+    )
+
+
+class TestFetchPageFallback:
+    @pytest.mark.asyncio
+    async def test_a_refused_page_is_read_through_the_browser(self, monkeypatch):
+        _browser_on(monkeypatch)
+        calls = _mock(monkeypatch, 403, httpx.Response(200, json={"html": "<html>page</html>"}))
+
+        html, final_url = await fetch_page(SHOP_PAGE)
+
+        assert (html, final_url) == ("<html>page</html>", SHOP_PAGE)
+        assert calls == [{"url": SHOP_PAGE, "timeout": photo_search.BROWSER_FETCH_SECONDS}]
+
+    @pytest.mark.asyncio
+    async def test_a_page_that_is_just_missing_does_not_use_the_browser(self, monkeypatch):
+        _browser_on(monkeypatch)
+        calls = _mock(monkeypatch, 404, httpx.Response(200, json={"html": "x"}))
+
+        with pytest.raises(DownloadRefused, match="HTTP 404"):
+            await fetch_page(SHOP_PAGE)
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_without_the_service_a_refusal_stays_a_refusal(self, monkeypatch):
+        _browser_on(monkeypatch, url="")
+        calls = _mock(monkeypatch, 403, httpx.Response(200, json={"html": "x"}))
+
+        with pytest.raises(DownloadRefused, match="HTTP 403"):
+            await fetch_page(SHOP_PAGE)
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_a_private_address_never_reaches_the_browser(self, monkeypatch):
+        _browser_on(monkeypatch)
+        calls = _mock(
+            monkeypatch, 403, httpx.Response(200, json={"html": "x"}), addresses=("10.0.0.5",)
+        )
+
+        with pytest.raises(DownloadRefused, match="not a public address"):
+            await fetch_page(SHOP_PAGE)
+        assert calls == []
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "browser",
+        [
+            httpx.ConnectError("refused"),
+            httpx.Response(504, json={"error": "the page took too long"}),
+            httpx.Response(200, json={"html": "  "}),
+        ],
+    )
+    async def test_a_browser_failure_is_a_refusal(self, monkeypatch, browser):
+        _browser_on(monkeypatch)
+        _mock(monkeypatch, 429, browser)
+
+        with pytest.raises(DownloadRefused, match="browser-fetch"):
+            await fetch_page(SHOP_PAGE)
+
+
+class TestColourVariant:
+    @pytest.mark.parametrize(
+        ("url", "article", "expected"),
+        [
+            (
+                "https://www.pullandbear.com/ae/hoodie-l07558309",
+                "7558/309/898",
+                "https://www.pullandbear.com/ae/hoodie-l07558309?cS=898",
+            ),
+            (
+                "https://www.pullandbear.com/ae/hoodie-l07558309?cS=803&x=1",
+                " 7558 / 309 / 898 ",
+                "https://www.pullandbear.com/ae/hoodie-l07558309?x=1&cS=898",
+            ),
+            # Not an Inditex article, or a shop whose colour parameter is not known: unchanged.
+            ("https://www.pullandbear.com/ae/hoodie-l07558309", "0912345001", None),
+            ("https://www.pullandbear.com/ae/hoodie-l07558309", None, None),
+            ("https://www.shop.example.com/hoodie", "7558/309/898", None),
+            ("https://notpullandbear.com/hoodie", "7558/309/898", None),
+        ],
+    )
+    def test_the_page_opens_on_the_tags_colour(self, url, article, expected):
+        assert colour_variant_url(url, article) == (expected or url)
+
+
+class TestTagOnlySearch:
+    @pytest.mark.asyncio
+    async def test_reads_the_tags_colour_and_checks_photos_against_what_the_tag_says(
+        self, monkeypatch, tmp_path
+    ):
+        images = ImageService(storage_path=str(tmp_path))
+        tag_paths = await images.process_and_store(uuid4(), _photo(1), "tag.jpg")
+        candidate = {
+            "product_name": "Hoodie with zipper",
+            "product_page_url": "https://www.pullandbear.com/ae/hoodie-l07558309",
+            "image_urls": [],
+            "confidence": 0.85,
+        }
+        client, create = _client(
+            _reply({"candidates": [candidate]}), _reply(_verdict("front", 0.95))
+        )
+        page = AsyncMock(
+            return_value=(
+                '<meta property="og:image" content="https://static.example.net/07558309898.jpg">',
+                "https://www.pullandbear.com/ae/hoodie-l07558309?cS=898",
+            )
+        )
+        monkeypatch.setattr(photo_search, "fetch_page", page)
+        monkeypatch.setattr(
+            photo_search, "download_image", AsyncMock(side_effect=_distinct_downloads())
+        )
+        monkeypatch.setattr(photo_search, "get_settings", _active_settings)
+
+        found = await find_clearer_photo(
+            uuid4(),
+            images.get_image_path(tag_paths["image_path"]),
+            "- brand: Pull&Bear",
+            article_number="7558/309/898",
+            owner_photo_is_tag=True,
+            client=client,
+            image_service=images,
+        )
+
+        page.assert_awaited_once_with("https://www.pullandbear.com/ae/hoodie-l07558309?cS=898")
+        assert [p.source_url for p in found] == [
+            "https://www.pullandbear.com/ae/hoodie-l07558309?cS=898"
+        ]
+        texts = [
+            b["text"] for b in create.await_args.kwargs["messages"][0]["content"] if "text" in b
+        ]
+        assert texts[0] == TAG_PHOTO_NOTE
+        assert "'Hoodie with zipper'" in texts[1] and "cS=898" in texts[1]
+
+    @pytest.mark.asyncio
+    async def test_an_ordinary_photo_gets_the_ordinary_check(self, monkeypatch, tmp_path):
+        images = ImageService(storage_path=str(tmp_path))
+        owner = await images.process_and_store(uuid4(), _photo(1), "owner.jpg")
+        candidate = {
+            "product_name": "Tee",
+            "product_page_url": "https://shop.example.com/tee",
+            "image_urls": ["https://cdn.example.com/tee.jpg"],
+            "confidence": 0.9,
+        }
+        client, create = _client(
+            _reply({"candidates": [candidate]}), _reply(_verdict("front", 0.95))
+        )
+        monkeypatch.setattr(
+            photo_search, "fetch_page", AsyncMock(side_effect=DownloadRefused("no page"))
+        )
+        monkeypatch.setattr(
+            photo_search, "download_image", AsyncMock(side_effect=_distinct_downloads())
+        )
+        monkeypatch.setattr(photo_search, "get_settings", _active_settings)
+
+        await find_clearer_photo(
+            uuid4(),
+            images.get_image_path(owner["image_path"]),
+            "- brand: Acme",
+            client=client,
+            image_service=images,
+        )
+
+        texts = [
+            b["text"] for b in create.await_args.kwargs["messages"][0]["content"] if "text" in b
+        ]
+        assert texts[:2] == ["Photo A (the owner's photo):", "Photo B (found online):"]
+
+
+class TestPhotoIsTag:
+    def test_the_item_photo_made_from_the_tag_upload_is_the_tag(self, tmp_path):
+        tag = tmp_path / "tag.jpg"
+        tag.write_bytes(_photo(7))
+        same = tmp_path / "item.jpg"
+        same.write_bytes(_photo(7))
+        other = tmp_path / "other.jpg"
+        other.write_bytes(_photo(8))
+        images = ImageService(storage_path=str(tmp_path))
+
+        assert photo_is_tag(images, tag, other, same)
+        assert not photo_is_tag(images, tag, other)
+        assert not photo_is_tag(images, None, same)
+        assert not photo_is_tag(images, tag, tmp_path / "missing.jpg")

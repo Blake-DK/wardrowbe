@@ -245,6 +245,16 @@ jobs:
           cache-from: type=gha,scope=claude-search
           cache-to: type=gha,mode=max,scope=claude-search
 
+      - name: Build browser-fetch image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile.browser-fetch
+          push: false
+          tags: wardrowbe/browser-fetch:test
+          cache-from: type=gha,scope=browser-fetch
+          cache-to: type=gha,mode=max,scope=browser-fetch
+
       - name: Build frontend image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, claude-search]
+        service: [backend, frontend, claude-search, browser-fetch]
         platform: [linux/amd64, linux/arm64]
         include:
           - service: backend
@@ -45,6 +45,9 @@ jobs:
           - service: claude-search
             context: ./backend
             file: ./backend/Dockerfile.claude-search
+          - service: browser-fetch
+            context: ./backend
+            file: ./backend/Dockerfile.browser-fetch
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -118,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, claude-search]
+        service: [backend, frontend, claude-search, browser-fetch]
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

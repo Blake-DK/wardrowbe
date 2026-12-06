@@ -893,7 +893,8 @@ async def create_item_from_label(
     tag photo and details as its search hint, and start its photo search straight away.
 
     Without an item photo the tag photo is the item's photo until the search swaps it, and the
-    search is told so ("label only"), so keeping the swap deletes it."""
+    search is told so ("label only"), so keeping the swap deletes it. That tag photo is not
+    AI-tagged: the item keeps the reviewed details until a found photo is used."""
     await rate_limit_by_user(
         current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
     )
@@ -911,7 +912,12 @@ async def create_item_from_label(
     if image is None:
         await label.seek(0)
     try:
-        item = await _store_new_item(db, current_user, image or label, item_data, skip_ai=False)
+        # A tag photo standing in for the item is not tagged as if it were the garment (nor its
+        # background removed): the reviewed details stand until a found photo is used, which
+        # tags the item from the listing.
+        item = await _store_new_item(
+            db, current_user, image or label, item_data, skip_ai=image is None
+        )
     except Exception:
         # A bad item photo or a duplicate: nothing is added, so the tag photo goes too.
         ImageService().delete_images(stored_files(paths))

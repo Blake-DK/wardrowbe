@@ -1,0 +1,22 @@
+# The browser-fetch service: headless Chromium behind a small HTTP endpoint (browser_fetch/),
+# for shop pages that refuse the app's plain requests. Only Chromium, Python's standard library
+# and the one script: no app code, database or secrets.
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && chromium --version
+
+RUN useradd -m -u 1000 browser
+USER browser
+WORKDIR /home/browser
+
+ENV CHROMIUM_BIN=chromium \
+    PYTHONUNBUFFERED=1
+
+COPY browser_fetch/server.py /home/browser/server.py
+
+EXPOSE 8200
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/health', timeout=3)"
+CMD ["python", "/home/browser/server.py"]
