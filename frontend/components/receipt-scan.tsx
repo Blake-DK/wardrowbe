@@ -114,12 +114,12 @@ function LineCard({
         {matches.length > 0 && (
           <>
             <p className="text-sm text-muted-foreground">{t('whichItem')}</p>
-            <ul className="flex gap-2 overflow-x-auto pb-1">
+            <ul className="grid grid-cols-3 gap-2">
               {matches.map((item) => {
                 const name = item.name || typeLabel(item.type);
                 const selected = value.choice === item.id;
                 return (
-                  <li key={item.id} className="w-20 flex-shrink-0">
+                  <li key={item.id} className="min-w-0">
                     <button
                       type="button"
                       aria-pressed={selected}
@@ -130,7 +130,7 @@ function LineCard({
                       }`}
                     >
                       {item.thumbnail_url && (
-                        <Image src={item.thumbnail_url} alt="" fill className="object-cover" sizes="80px" />
+                        <Image src={item.thumbnail_url} alt="" fill className="object-cover" sizes="160px" />
                       )}
                       {selected && (
                         <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground">
