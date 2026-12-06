@@ -273,7 +273,13 @@
       "wearLogged": "已記錄穿著",
       "wearLogError": "記錄穿著失敗",
       "washed": "單品已標記為已洗",
-      "wornOn": "穿著日期"
+      "wornOn": "穿著日期",
+      "moveTo": "移到{name}的衣櫥",
+      "moveConfirm": "移到{name}的衣櫥？",
+      "moveDescription": "{item}會離開你的衣櫥，連同照片和資訊出現在{name}的衣櫥裡。",
+      "move": "移動",
+      "moved": "已移到{name}的衣櫥",
+      "moveError": "操作沒有成功，請再試一次。"
     },
     "brand": "品牌",
     "size": "尺碼",

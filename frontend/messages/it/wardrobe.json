@@ -273,7 +273,13 @@
       "wearLogged": "Utilizzo registrato",
       "wearLogError": "Impossibile registrare l'utilizzo",
       "washed": "Capo segnato come lavato",
-      "wornOn": "Data di utilizzo"
+      "wornOn": "Data di utilizzo",
+      "moveTo": "Sposta nel guardaroba di {name}",
+      "moveConfirm": "Spostare nel guardaroba di {name}?",
+      "moveDescription": "{item} lascerà il tuo guardaroba e comparirà in quello di {name}, con foto e dettagli.",
+      "move": "Sposta",
+      "moved": "Spostato nel guardaroba di {name}",
+      "moveError": "Non ha funzionato. Riprova."
     },
     "brand": "Marca",
     "size": "Taglia",
