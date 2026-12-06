@@ -515,7 +515,28 @@
       "error": "Couldn't start the search.",
       "labelKept": "Your label photo from last time is used again."
     },
-    "viewLarger": "View larger"
+    "viewLarger": "View larger",
+    "receipt": {
+      "open": "Scan a receipt",
+      "title": "Scan a receipt",
+      "subtitle": "Find photos of clothes you already have, from what the receipt says.",
+      "intro": "Take a photo of a shop receipt, or a screenshot of an online order. We read what you bought and match it to your items.",
+      "takeButton": "Take a photo of a receipt",
+      "takeHint": "A paper receipt or a screenshot of an order. Get close so the small print is sharp.",
+      "reading": "Reading the receipt…",
+      "readFailed": "We couldn't read the receipt. Try a sharper photo.",
+      "noLines": "We couldn't find any clothes on this receipt.",
+      "retake": "Scan another receipt",
+      "found": "{count, plural, one {# item found} other {# items found}}",
+      "whichItem": "Which of your items is it?",
+      "notInWardrobe": "Not in my wardrobe",
+      "noMatches": "None of your items looks like this one.",
+      "apply": "{count, plural, =0 {Choose your items above} one {Find photos for # item} other {Find photos for # items}}",
+      "applying": "Saving…",
+      "applied": "{count, plural, one {Looking for photos of # item} other {Looking for photos of # items}}. They'll show up here.",
+      "appliedNoSearch": "Saved. These items already have photos or are being searched.",
+      "applyFailed": "That didn't work. Please try again."
+    }
   },
   "gaps": {
     "title": "Wardrobe gaps",

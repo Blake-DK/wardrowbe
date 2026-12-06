@@ -94,6 +94,7 @@
   "ITEM_NOT_FOUND": "Stück nicht gefunden",
   "JOB_QUEUE_UNAVAILABLE": "Die Analyse konnte gerade nicht gestartet werden. Bitte versuche es gleich noch einmal.",
   "LABEL_NOT_READ": "Wir konnten das Etikett nicht lesen. Füll aus, was du weißt, oder mach ein schärferes Foto.",
+  "RECEIPT_NOT_READ": "Wir konnten den Kassenbon nicht lesen. Versuch ein schärferes Foto, nah an den Artikeln.",
   "LAST_ADMIN_CANNOT_LEAVE": "Du bist der einzige Admin. Ernenne zuerst jemand anderen zum Admin oder entferne die übrigen Mitglieder, bevor du gehst.",
   "LEGACY_IDENTITY_CONFLICT": "Dieser Benutzername gehört zu einem älteren Konto mit einer anderen E-Mail-Adresse.",
   "LOCATION_NOT_SET": "Lege in den Einstellungen deinen Standort fest, um wetterbasierte Vorschläge zu erhalten.",

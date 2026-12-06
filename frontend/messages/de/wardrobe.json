@@ -515,7 +515,28 @@
       "error": "Die Suche konnte nicht gestartet werden.",
       "labelKept": "Dein Etikettfoto vom letzten Mal wird wieder verwendet."
     },
-    "viewLarger": "Größer anzeigen"
+    "viewLarger": "Größer anzeigen",
+    "receipt": {
+      "open": "Kassenbon scannen",
+      "title": "Kassenbon scannen",
+      "subtitle": "Finde Fotos von Kleidung, die du schon hast, anhand des Kassenbons.",
+      "intro": "Fotografiere einen Kassenbon oder mache einen Screenshot einer Online-Bestellung. Wir lesen, was du gekauft hast, und ordnen es deinen Teilen zu.",
+      "takeButton": "Kassenbon fotografieren",
+      "takeHint": "Ein Kassenbon oder ein Screenshot einer Bestellung. Geh nah heran, damit das Kleingedruckte scharf ist.",
+      "reading": "Kassenbon wird gelesen…",
+      "readFailed": "Wir konnten den Kassenbon nicht lesen. Versuch es mit einem schärferen Foto.",
+      "noLines": "Auf diesem Kassenbon haben wir keine Kleidung gefunden.",
+      "retake": "Anderen Kassenbon scannen",
+      "found": "{count, plural, one {# Teil gefunden} other {# Teile gefunden}}",
+      "whichItem": "Welches deiner Teile ist es?",
+      "notInWardrobe": "Nicht in meinem Kleiderschrank",
+      "noMatches": "Keines deiner Teile sieht so aus.",
+      "apply": "{count, plural, =0 {Wähle oben deine Teile} one {Fotos für # Teil suchen} other {Fotos für # Teile suchen}}",
+      "applying": "Wird gespeichert…",
+      "applied": "{count, plural, one {Wir suchen Fotos für # Teil} other {Wir suchen Fotos für # Teile}}. Sie erscheinen hier.",
+      "appliedNoSearch": "Gespeichert. Diese Teile haben schon Fotos oder werden gerade gesucht.",
+      "applyFailed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    }
   },
   "gaps": {
     "title": "Garderobenlücken",
