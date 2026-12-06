@@ -15,6 +15,8 @@ from app.models.wardrobe_want import ShopSearchStatus, WantStatus, WardrobeWant
 from app.services.photo_search import PhotoSearchError
 from app.services.shop_search import (
     ShopProduct,
+    article_page,
+    article_product,
     find_products,
     parse_products,
     tag_page,
@@ -114,6 +116,39 @@ class TestIdeas:
 
 
 class TestShopSearchService:
+    def test_an_inditex_tag_opens_the_brands_own_page(self):
+        notes = "Article number: 3501 / 501/422\nSize: M"
+
+        page = article_page("Pull&Bear", notes, "AE")
+
+        assert page == "https://www.pullandbear.com/ae/x-l03501501?cS=422"
+        assert article_page("Stradivarius top", "Article number: 6126/308/001", "AE") == (
+            "https://www.stradivarius.com/ae/x-l06126308?colorId=001"
+        )
+        # Another brand, another kind of number, or no country: the search finds it instead.
+        assert article_page("Bershka", notes, "AE") is None
+        assert article_page("Pull&Bear", "Article number: 213106447", "AE") is None
+        assert article_page("Pull&Bear", notes, None) is None
+
+    def test_the_brands_page_is_read_as_the_product(self):
+        page = "https://www.pullandbear.com/ae/x-l03501501?cS=422"
+        html = (
+            '<meta property="og:title" content="Hood sweatshirt | Pull&amp;Bear UAE">'
+            '<meta property="og:image" content="https://static.example.com/a.jpg?ts=1&amp;w=2">'
+            '<meta property="og:url" content="https://www.pullandbear.com/ae/hood-l03501501">'
+            '{"@type": "Offer", "price": "269", "priceCurrency": "AED"}'
+        )
+
+        product = article_product(html, page)
+
+        assert product.name == "Hood sweatshirt"
+        assert product.url == "https://www.pullandbear.com/ae/hood-l03501501?cS=422"
+        assert (product.shop, product.price) == ("pullandbear.com", "269 AED")
+        assert product.image_urls == ["https://static.example.com/a.jpg?ts=1&w=2"]
+        # The shop's home page, shown when it does not sell the article.
+        home = html.replace("hood-l03501501", "")
+        assert article_product(home, page) is None
+
     def test_products_are_validated(self):
         data = {
             "products": [
@@ -383,6 +418,25 @@ class TestShopSearchJob:
         assert want.search_results[0]["name"] == "Slim chinos"
         assert "image_urls" not in want.search_results[0]
         assert want.product is None and want.status == WantStatus.wanted
+
+    @pytest.mark.asyncio
+    async def test_the_tags_own_page_needs_no_search(self, db_session, test_user, monkeypatch):
+        want = await _stored_want(
+            db_session, test_user, search_status="searching", search_started_at=datetime.now(UTC)
+        )
+        page = "https://www.pullandbear.com/ae/x-l03501501?cS=422"
+        product = ShopProduct("Hood sweatshirt", "pullandbear.com", page, None, None, [])
+        monkeypatch.setattr(shop_search_job, "article_page", lambda *_: page)
+        read = AsyncMock(return_value=product)
+        monkeypatch.setattr(shop_search_job, "read_article_page", read)
+
+        result = await self._run(db_session, want, monkeypatch, [])
+
+        assert result["status"] == ShopSearchStatus.found
+        read.assert_awaited_once_with(page)
+        shop_search_job.find_products.assert_not_awaited()
+        await db_session.refresh(want)
+        assert want.search_results[0]["url"] == page
 
     @pytest.mark.asyncio
     async def test_a_search_the_owner_cleared_is_dropped(self, db_session, test_user, monkeypatch):

@@ -625,6 +625,7 @@
       "pick": "Ecco cosa ho trovato. Scegline uno da tenere qui, oppure salta.",
       "choose": "Scegli",
       "noneOfThese": "Nessuno di questi",
+      "kept": "La tua scelta",
       "buy": "Compra su {shop}"
     },
     "scanTag": "Scansiona un'etichetta",

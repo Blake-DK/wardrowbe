@@ -10,8 +10,10 @@ through the schema, and every URL is validated before anything is fetched.
 """
 
 import logging
+import re
 from collections import Counter
 from dataclasses import asdict, dataclass
+from html import unescape
 from typing import Any
 
 import anthropic
@@ -23,9 +25,12 @@ from app.models.wardrobe_want import WardrobeWant
 from app.services.image_service import ImageService
 from app.services.photo_search import (
     Candidate,
+    DownloadRefused,
     PhotoSearchError,
     candidate_image_urls,
+    colour_variant_url,
     download_image,
+    fetch_page,
     run_web_search,
     valid_web_url,
 )
@@ -43,6 +48,17 @@ MAX_REASON_LENGTH = 300
 MAX_BRANDS = 8
 # The line the Shopping list's tag scan writes into the notes for the tag's QR code.
 TAG_PAGE_PREFIX = "Product page from the tag's QR code:"
+# The line the tag scan writes for an Inditex article number: model / quality / colour.
+ARTICLE_LINE = re.compile(r"^Article number:\s*(\d{4})\s*/\s*(\d{3})\s*/\s*(\d{3})\s*$", re.M)
+# Shop -> its brand as a want's title may spell it, letters only. These shops' product pages
+# end in "-l0<model><quality>" and open whatever name comes before that.
+ARTICLE_PAGE_SHOPS = {
+    "pullandbear.com": ("pullbear", "pullandbear"),
+    "stradivarius.com": ("stradivarius",),
+}
+PAGE_META = re.compile(r'<meta\s+property="og:(title|url|image)"\s+content="([^"]*)"')
+PAGE_PRICE = re.compile(r'"price"\s*:\s*"?(\d+(?:\.\d+)?)"?')
+PAGE_CURRENCY = re.compile(r'"priceCurrency"\s*:\s*"([A-Z]{3})"')
 
 SHOP_SYSTEM = """You help the owner of a wardrobe app find something to buy for their \
 shopping list. Search the shops for products currently on sale that fit the request, using \
@@ -195,6 +211,52 @@ def tag_page(notes: str | None) -> str | None:
         if line.startswith(TAG_PAGE_PREFIX):
             return valid_web_url(line.removeprefix(TAG_PAGE_PREFIX))
     return None
+
+
+def article_page(title: str, notes: str | None, country_code: str | None) -> str | None:
+    """The brand's own page for the article number on the tag, on its store for the country,
+    for the shops whose page addresses are built from that number; else None."""
+    match = ARTICLE_LINE.search(notes or "")
+    brand = re.sub(r"[^a-z]", "", title.lower())
+    shop = next(
+        (s for s, names in ARTICLE_PAGE_SHOPS.items() if any(name in brand for name in names)),
+        None,
+    )
+    if match is None or shop is None or not country_code:
+        return None
+    model, quality, colour = match.groups()
+    page = f"https://www.{shop}/{country_code.lower()}/x-l0{model}{quality}"
+    return colour_variant_url(page, f"{model}/{quality}/{colour}")
+
+
+def article_product(html: str, page_url: str) -> ShopProduct | None:
+    """The product an article_page address opened, read from the page; None when the page is
+    not that product's (the shop does not sell it there)."""
+    meta = {key: unescape(value) for key, value in PAGE_META.findall(html)}
+    url = valid_web_url(meta.get("url", ""))
+    reference = page_url.split("?")[0].rsplit("-", 1)[-1]
+    name = _clip(meta.get("title", "").split(" | ")[0].split(" - ")[0], MAX_NAME_LENGTH)
+    if not url or not name or not url.endswith(f"-{reference}"):
+        return None
+    price, currency = PAGE_PRICE.search(html), PAGE_CURRENCY.search(html)
+    image = valid_web_url(meta.get("image", ""))
+    return ShopProduct(
+        name=name,
+        shop=_host(url),
+        url=f"{url}?{page_url.split('?', 1)[1]}" if "?" in page_url else url,
+        price=f"{price.group(1)} {currency.group(1)}" if price and currency else None,
+        reason="The exact item from your tag, on the brand's own store.",
+        image_urls=[image] if image else [],
+    )
+
+
+async def read_article_page(page_url: str) -> ShopProduct | None:
+    try:
+        html, _ = await fetch_page(page_url)
+    except DownloadRefused as e:
+        logger.info("The tag's article page could not be read: %s", e)
+        return None
+    return article_product(html, page_url)
 
 
 async def find_products(

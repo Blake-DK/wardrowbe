@@ -17,13 +17,16 @@ from app.services.photo_search import PhotoSearchError, make_client, track_spend
 from app.services.preference_service import PreferenceService
 from app.services.shop_search import (
     ShopProduct,
+    article_page,
     find_products,
     product_files,
+    read_article_page,
     store_photo,
     tag_page,
     want_context,
 )
 from app.services.wardrobe_gaps import active_items, guess_staples_set
+from app.utils.shop_countries import code_for
 from app.workers.db import get_db_session
 from app.workers.photo_search import describe_failure
 
@@ -53,6 +56,9 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
         context = want_context(want, chosen or guess_staples_set(items), items)
         product_url = tag_page(want.notes)
         country_code = preferences.shop_country if preferences else None
+        # A tag without a QR code: the brand's page is built from its article number.
+        shop_country = country_code or code_for(settings.shop_search_country)
+        article_url = None if product_url else article_page(want.title, want.notes, shop_country)
         user_id = want.user_id
     finally:
         await db.close()
@@ -60,10 +66,17 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
     image_service = ImageService()
     with track_spend() as spend:
         try:
-            products = await asyncio.wait_for(
-                find_products(make_client(settings), settings, context, product_url, country_code),
-                timeout=SHOP_SEARCH_BUDGET_SECONDS,
-            )
+            exact = await read_article_page(article_url) if article_url else None
+            if exact:
+                # The exact product needs no search.
+                products = [exact]
+            else:
+                products = await asyncio.wait_for(
+                    find_products(
+                        make_client(settings), settings, context, product_url, country_code
+                    ),
+                    timeout=SHOP_SEARCH_BUDGET_SECONDS,
+                )
             for product in products:
                 await store_photo(product, user_id, image_service)
         except PhotoSearchError as e:
