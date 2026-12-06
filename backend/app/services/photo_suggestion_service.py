@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 ITEM_NAME_MAX = 100
 # The photo issue tagging gives a photo that shows mostly a tag or label (clothing_analysis.txt).
 LABEL_ONLY = "label only"
+# With LABEL_ONLY: the stand-in photo is a receipt (Scan a receipt), searched for one of its lines.
+RECEIPT_LINE = "receipt line"
 # A search request older than this with no end recorded is taken as lost, not running.
 SEARCHING_WINDOW = timedelta(minutes=15)
 

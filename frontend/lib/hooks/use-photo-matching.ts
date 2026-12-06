@@ -303,10 +303,25 @@ export interface ApplyReceiptInput {
   shop: string | null;
   purchase_date: string | null;
   lines: Array<
-    Pick<ReceiptLine, 'description' | 'brand' | 'article_number' | 'colour' | 'size' | 'price'> & {
-      item_id: string;
+    Pick<
+      ReceiptLine,
+      | 'description'
+      | 'brand'
+      | 'article_number'
+      | 'colour'
+      | 'size'
+      | 'price'
+      | 'item_type'
+      | 'primary_color'
+    > & {
+      // Without an item, a new item is added for the line.
+      item_id: string | null;
+      // Whose wardrobe the line goes to; the signed-in person when null.
+      user_id: string | null;
     }
   >;
+  // The receipt photo: a copy stands in for each new item's photo until its search finds one.
+  receipt: File;
 }
 
 export function useApplyReceipt() {
@@ -314,11 +329,14 @@ export function useApplyReceipt() {
   const { data: session } = useSession();
 
   return useMutation({
-    mutationFn: async (input: ApplyReceiptInput) => {
-      applySessionToken(session);
-      return api.post<{ results: Array<{ item_id: string; state: ReceiptLineState }> }>(
+    mutationFn: async ({ receipt, ...data }: ApplyReceiptInput) => {
+      const form = new FormData();
+      form.append('data', JSON.stringify(data));
+      if (data.lines.some((line) => line.item_id === null)) form.append('receipt', receipt);
+      return postForm<{ results: Array<{ item_id: string | null; state: ReceiptLineState }> }>(
         '/photo-matching/receipt/apply',
-        input
+        form,
+        session?.accessToken || getAccessToken()
       );
     },
     onSuccess: () => {

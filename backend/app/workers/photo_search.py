@@ -39,6 +39,7 @@ from app.services.photo_search import (
 )
 from app.services.photo_suggestion_service import (
     LABEL_ONLY,
+    RECEIPT_LINE,
     ApplyOutcome,
     apply_pending_for_item,
 )
@@ -334,6 +335,11 @@ async def _search(
             )
             if product_url:
                 context += f"\n- product page from the tag's QR code (start from it): {product_url}"
+        receipt_line = (
+            "\n".join(filter(None, [hint.shop, hint.product_name, hint.notes]))
+            if RECEIPT_LINE in issues and hint is not None
+            else None
+        )
         found: list[FoundPhoto] = []
         options: list[FoundPhoto] = []
         with track_spend() as spend:
@@ -348,6 +354,7 @@ async def _search(
                         product_name=hint.product_name if hint is not None else None,
                         article_number=tag_article_number(hint),
                         owner_photo_is_tag=LABEL_ONLY in issues,
+                        receipt_line=receipt_line,
                         image_service=image_service,
                         options=options,
                     ),

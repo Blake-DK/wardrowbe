@@ -72,6 +72,7 @@
     "primaryColor": "Colore principale",
     "removePhoto": "Rimuovi foto",
     "scanLabel": "Scansiona l'etichetta",
+    "scanReceipt": "Scontrino",
     "selectPlaceholder": "Seleziona...",
     "singleItem": "Capo singolo",
     "submit": "Aggiungi capo",
@@ -517,10 +518,7 @@
     },
     "viewLarger": "Ingrandisci",
     "receipt": {
-      "open": "Scansiona uno scontrino",
-      "title": "Scansiona uno scontrino",
-      "subtitle": "Trova le foto dei capi che hai già, partendo dallo scontrino.",
-      "intro": "Fotografa uno scontrino o fai uno screenshot di un ordine online. Leggiamo cosa hai comprato e lo abbiniamo ai tuoi capi.",
+      "intro": "Fotografa uno scontrino o fai uno screenshot di un ordine online. Aggiungiamo gli acquisti al guardaroba, o li abbiniamo a capi già presenti, e cerchiamo le loro foto online.",
       "takeButton": "Fotografa uno scontrino",
       "takeHint": "Uno scontrino cartaceo o lo screenshot di un ordine. Avvicinati perché le scritte piccole siano nitide.",
       "reading": "Lettura dello scontrino…",
@@ -528,14 +526,15 @@
       "noLines": "Non abbiamo trovato capi su questo scontrino.",
       "retake": "Scansiona un altro scontrino",
       "found": "{count, plural, one {# capo trovato} other {# capi trovati}}",
-      "whichItem": "Quale dei tuoi capi è?",
-      "notInWardrobe": "Non è nel mio guardaroba",
-      "noMatches": "Nessuno dei tuoi capi somiglia a questo.",
-      "apply": "{count, plural, =0 {Scegli i tuoi capi qui sopra} one {Cerca foto per # capo} other {Cerca foto per # capi}}",
+      "whichItem": "È uno di questi?",
+      "apply": "{count, plural, =0 {Scegli sopra cosa aggiungere} one {Salva # capo} other {Salva # capi}}",
       "applying": "Salvataggio…",
-      "applied": "{count, plural, one {Cerchiamo foto per # capo} other {Cerchiamo foto per # capi}}. Le troverai qui.",
+      "applied": "{count, plural, one {Cerco foto per # capo} other {Cerco foto per # capi}}. Compariranno nel guardaroba.",
       "appliedNoSearch": "Salvato. Questi capi hanno già delle foto o sono in ricerca.",
-      "applyFailed": "Non ha funzionato. Riprova."
+      "applyFailed": "Non ha funzionato. Riprova.",
+      "forWhom": "Di chi è?",
+      "newItem": "Aggiungi come nuovo capo",
+      "skip": "Non aggiungere"
     }
   },
   "gaps": {

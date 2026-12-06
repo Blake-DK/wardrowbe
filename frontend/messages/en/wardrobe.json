@@ -72,6 +72,7 @@
     "primaryColor": "Primary Color",
     "removePhoto": "Remove photo",
     "scanLabel": "Scan the label",
+    "scanReceipt": "Receipt",
     "selectPlaceholder": "Select...",
     "singleItem": "Single Item",
     "submit": "Add Item",
@@ -517,10 +518,7 @@
     },
     "viewLarger": "View larger",
     "receipt": {
-      "open": "Scan a receipt",
-      "title": "Scan a receipt",
-      "subtitle": "Find photos of clothes you already have, from what the receipt says.",
-      "intro": "Take a photo of a shop receipt, or a screenshot of an online order. We read what you bought and match it to your items.",
+      "intro": "Take a photo of a shop receipt, or a screenshot of an online order. We add what you bought to the wardrobe, or match it to clothes already in it, and find photos of it online.",
       "takeButton": "Take a photo of a receipt",
       "takeHint": "A paper receipt or a screenshot of an order. Get close so the small print is sharp.",
       "reading": "Reading the receipt…",
@@ -528,14 +526,15 @@
       "noLines": "We couldn't find any clothes on this receipt.",
       "retake": "Scan another receipt",
       "found": "{count, plural, one {# item found} other {# items found}}",
-      "whichItem": "Which of your items is it?",
-      "notInWardrobe": "Not in my wardrobe",
-      "noMatches": "None of your items looks like this one.",
-      "apply": "{count, plural, =0 {Choose your items above} one {Find photos for # item} other {Find photos for # items}}",
+      "whichItem": "Is it one of these?",
+      "apply": "{count, plural, =0 {Choose what to add above} one {Save # item} other {Save # items}}",
       "applying": "Saving…",
-      "applied": "{count, plural, one {Looking for photos of # item} other {Looking for photos of # items}}. They'll show up here.",
+      "applied": "{count, plural, one {Looking for photos of # item} other {Looking for photos of # items}}. They'll show up in the wardrobe.",
       "appliedNoSearch": "Saved. These items already have photos or are being searched.",
-      "applyFailed": "That didn't work. Please try again."
+      "applyFailed": "That didn't work. Please try again.",
+      "forWhom": "Whose is it?",
+      "newItem": "Add as a new item",
+      "skip": "Leave it out"
     }
   },
   "gaps": {

@@ -13,7 +13,9 @@ import {
   type ReceiptLine,
   type ReceiptRead,
 } from '@/lib/hooks/use-photo-matching';
+import { useFamily } from '@/lib/hooks/use-family';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useUserProfile } from '@/lib/hooks/use-user';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { useDescribeError } from '@/lib/errors';
 
@@ -33,20 +35,45 @@ function lineText(line: ReceiptLine, currency: string | null): string {
   return [line.article_number, line.colour, line.size, price].filter(Boolean).join(' · ');
 }
 
+// What a line becomes: one of the owner's items, a new item ('new'), or nothing (null).
+type Choice = string | 'new' | null;
+
+interface LineChoice {
+  owner: string | null;
+  choice: Choice;
+}
+
 function LineCard({
   line,
   currency,
-  chosen,
-  onChoose,
+  members,
+  me,
+  value,
+  onChange,
 }: {
   line: ReceiptLine;
   currency: string | null;
-  chosen: string | null;
-  onChoose: (itemId: string | null) => void;
+  members: Array<{ id: string; display_name: string }>;
+  me: string | null;
+  value: LineChoice;
+  onChange: (value: LineChoice) => void;
 }) {
   const t = useTranslations('wardrobe.photoMatching.receipt');
   const typeLabel = useTypeLabel();
   const details = lineText(line, currency);
+  const owner = value.owner ?? me;
+  const matches = line.matches.filter((item) => (item.user_id ?? me) === owner);
+  const option = (label: string, choice: Choice) => (
+    <Button
+      type="button"
+      variant={value.choice === choice ? 'secondary' : 'outline'}
+      aria-pressed={value.choice === choice}
+      className="h-11 flex-1"
+      onClick={() => onChange({ ...value, choice })}
+    >
+      {label}
+    </Button>
+  );
 
   return (
     <Card>
@@ -55,20 +82,49 @@ function LineCard({
           <p className="font-medium">{line.description || line.article_number}</p>
           {details && <p className="text-xs text-muted-foreground">{details}</p>}
         </div>
-        {line.matches.length > 0 ? (
+        {members.length > 1 && (
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">{t('forWhom')}</p>
+            <div className="flex flex-wrap gap-2">
+              {members.map((member) => (
+                <Button
+                  key={member.id}
+                  type="button"
+                  size="sm"
+                  variant={owner === member.id ? 'secondary' : 'outline'}
+                  aria-pressed={owner === member.id}
+                  className="h-9"
+                  // Another person's line cannot stay on this person's item.
+                  onClick={() =>
+                    onChange({
+                      owner: member.id,
+                      choice:
+                        value.choice !== 'new' && value.choice !== null && member.id !== owner
+                          ? 'new'
+                          : value.choice,
+                    })
+                  }
+                >
+                  {member.display_name}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        {matches.length > 0 && (
           <>
             <p className="text-sm text-muted-foreground">{t('whichItem')}</p>
             <ul className="flex gap-2 overflow-x-auto pb-1">
-              {line.matches.map((item) => {
+              {matches.map((item) => {
                 const name = item.name || typeLabel(item.type);
-                const selected = chosen === item.id;
+                const selected = value.choice === item.id;
                 return (
                   <li key={item.id} className="w-20 flex-shrink-0">
                     <button
                       type="button"
                       aria-pressed={selected}
                       aria-label={name}
-                      onClick={() => onChoose(selected ? null : item.id)}
+                      onClick={() => onChange({ ...value, choice: selected ? 'new' : item.id })}
                       className={`relative block aspect-square w-full overflow-hidden rounded-md bg-muted ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         selected ? 'ring-2 ring-primary' : ''
                       }`}
@@ -89,19 +145,12 @@ function LineCard({
                 );
               })}
             </ul>
-            <Button
-              type="button"
-              variant={chosen === null ? 'secondary' : 'outline'}
-              aria-pressed={chosen === null}
-              className="h-11 w-full"
-              onClick={() => onChoose(null)}
-            >
-              {t('notInWardrobe')}
-            </Button>
           </>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
         )}
+        <div className="flex gap-2">
+          {option(t('newItem'), 'new')}
+          {option(t('skip'), null)}
+        </div>
       </CardContent>
     </Card>
   );
@@ -112,56 +161,74 @@ export function ReceiptScan({ onDone }: { onDone: () => void }) {
   const describeError = useDescribeError();
   const readReceipt = useReadReceipt();
   const applyReceipt = useApplyReceipt();
+  const { data: family } = useFamily();
+  const { data: profile } = useUserProfile();
+  const me = profile?.id ?? null;
+  const members = family?.members ?? [];
+  const [photo, setPhoto] = useState<File | null>(null);
   const [read, setRead] = useState<ReceiptRead | null>(null);
-  // The item chosen for each line, by its index; null when it is not in the wardrobe.
-  const [chosen, setChosen] = useState<Array<string | null>>([]);
+  // What each line becomes, by its index.
+  const [chosen, setChosen] = useState<LineChoice[]>([]);
 
   const pick = (file: File) => {
     setRead(null);
+    setPhoto(file);
     readReceipt.mutate(file, {
       onSuccess: (data) => {
         setRead(data);
-        setChosen(data.lines.map((line) => line.suggested_item_id));
+        setChosen(
+          data.lines.map((line) => ({
+            owner:
+              line.matches.find((item) => item.id === line.suggested_item_id)?.user_id ?? null,
+            choice: line.suggested_item_id ?? 'new',
+          }))
+        );
       },
     });
   };
 
-  const choose = (index: number, itemId: string | null) => {
+  const choose = (index: number, value: LineChoice) => {
     setChosen((current) =>
-      current.map((value, n) => {
-        if (n === index) return itemId;
-        // One item belongs to one line: choosing it here takes it off any other line.
-        return itemId !== null && value === itemId ? null : value;
+      current.map((other, n) => {
+        if (n === index) return value;
+        // One item belongs to one line: choosing it here makes the other line a new item.
+        return value.choice !== 'new' && value.choice !== null && other.choice === value.choice
+          ? { ...other, choice: 'new' }
+          : other;
       })
     );
   };
 
-  const matched = read
-    ? read.lines.flatMap((line, n) => {
-        const itemId = chosen[n];
-        return itemId
-          ? [
-              {
-                item_id: itemId,
-                description: line.description,
-                brand: line.brand,
-                article_number: line.article_number,
-                colour: line.colour,
-                size: line.size,
-                price: line.price,
-              },
-            ]
-          : [];
-      })
-    : [];
+  const lines =
+    read && photo
+      ? read.lines.flatMap((line, n) => {
+          const value = chosen[n];
+          if (!value || value.choice === null) return [];
+          return [
+            {
+              item_id: value.choice === 'new' ? null : value.choice,
+              user_id: value.owner,
+              description: line.description,
+              brand: line.brand,
+              article_number: line.article_number,
+              colour: line.colour,
+              size: line.size,
+              price: line.price,
+              item_type: line.item_type,
+              primary_color: line.primary_color,
+            },
+          ];
+        })
+      : [];
 
   const apply = async () => {
-    if (!read || matched.length === 0) return;
+    if (!read || !photo || lines.length === 0) return;
     try {
       const { results } = await applyReceipt.mutateAsync({
         shop: read.shop,
         purchase_date: read.purchase_date,
-        lines: matched,
+        lines,
+        receipt: photo,
       });
       const searching = results.filter((r) => r.state === 'searching').length;
       toast.success(
@@ -245,8 +312,10 @@ export function ReceiptScan({ onDone }: { onDone: () => void }) {
             key={n}
             line={line}
             currency={read.currency}
-            chosen={chosen[n] ?? null}
-            onChoose={(itemId) => choose(n, itemId)}
+            members={members}
+            me={me}
+            value={chosen[n] ?? { owner: null, choice: null }}
+            onChange={(value) => choose(n, value)}
           />
         ))}
       </div>
@@ -254,7 +323,7 @@ export function ReceiptScan({ onDone }: { onDone: () => void }) {
         type="button"
         className="h-12 w-full text-base"
         onClick={apply}
-        disabled={matched.length === 0 || applyReceipt.isPending}
+        disabled={lines.length === 0 || applyReceipt.isPending}
       >
         {applyReceipt.isPending ? (
           <>
@@ -262,7 +331,7 @@ export function ReceiptScan({ onDone }: { onDone: () => void }) {
             {t('applying')}
           </>
         ) : (
-          t('apply', { count: matched.length })
+          t('apply', { count: lines.length })
         )}
       </Button>
       {takeButton(t('retake'), false)}

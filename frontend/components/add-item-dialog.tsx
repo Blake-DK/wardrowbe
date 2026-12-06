@@ -47,6 +47,7 @@ import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
 import { useTranslations } from 'next-intl';
 import { useAiUiEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
 import { LabelScan } from '@/components/label-scan';
+import { ReceiptScan } from '@/components/receipt-scan';
 
 interface AddItemDialogProps {
   open: boolean;
@@ -302,15 +303,24 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`grid w-full ${labelScanEnabled ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <TabsList
+            className={`grid w-full grid-cols-2 ${labelScanEnabled ? 'h-auto sm:grid-cols-4' : ''}`}
+          >
             <TabsTrigger value="single">{t('singleItem')}</TabsTrigger>
             {labelScanEnabled && <TabsTrigger value="label">{t('scanLabel')}</TabsTrigger>}
+            {labelScanEnabled && <TabsTrigger value="receipt">{t('scanReceipt')}</TabsTrigger>}
             <TabsTrigger value="bulk">{t('bulkUpload')}</TabsTrigger>
           </TabsList>
 
           {labelScanEnabled && (
             <TabsContent value="label">
               <LabelScan onDone={handleClose} />
+            </TabsContent>
+          )}
+
+          {labelScanEnabled && (
+            <TabsContent value="receipt">
+              <ReceiptScan onDone={handleClose} />
             </TabsContent>
           )}
 
