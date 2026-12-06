@@ -92,6 +92,7 @@
     "confident": "{percent}% confident",
     "dismiss": "Dismiss",
     "failedCount": "{count} failed",
+    "findingPhotosElapsed": "Finding photos online… {elapsed}",
     "queue": {
       "title": "AI analysis queue",
       "description": "What the analyser is working on right now, and how the current batch is going.",

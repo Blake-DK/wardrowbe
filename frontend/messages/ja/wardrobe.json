@@ -92,6 +92,7 @@
     "confident": "信頼度 {percent}%",
     "dismiss": "閉じる",
     "failedCount": "{count} 件が失敗",
+    "findingPhotosElapsed": "オンラインで写真を検索中… {elapsed}",
     "queue": {
       "title": "AI分析キュー",
       "description": "分析中のアイテムと、現在のバッチの進行状況です。",

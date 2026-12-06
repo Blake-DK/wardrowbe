@@ -52,6 +52,8 @@ export interface Item {
   ai_unrecognized_type?: string | null;
   ai_started_at?: string | null;
   processing_kind?: 'background_removal' | 'rotate' | null;
+  // Set while the item's photo search runs (e.g. after Scan the label).
+  photo_search_started_at?: string | null;
   tagging_status: 'pending' | 'tagged';
   tagged_by?: 'auto' | 'manual' | null;
   tagged_at?: string | null;

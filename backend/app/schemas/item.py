@@ -148,6 +148,9 @@ class ItemResponse(ItemBase):
     ai_started_at: datetime | None = None
     processing_kind: ProcessingKind | None = None
     tagging_status: TaggingStatus = TaggingStatus.pending
+    # Set while the item's photo search runs (e.g. after Scan the label), so the wardrobe can
+    # show it is still being worked on.
+    photo_search_started_at: datetime | None = None
     tagged_by: str | None = None
     tagged_at: datetime | None = None
     wear_count: int = 0

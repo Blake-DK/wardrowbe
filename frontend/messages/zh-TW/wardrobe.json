@@ -92,6 +92,7 @@
     "confident": "信心 {percent}%",
     "dismiss": "關閉",
     "failedCount": "{count} 件失敗",
+    "findingPhotosElapsed": "正在網上尋找照片… {elapsed}",
     "queue": {
       "title": "AI 分析佇列",
       "description": "分析器目前正在處理的內容，以及本批次的進度。",

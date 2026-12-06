@@ -193,6 +193,16 @@ function ItemCard({
             )}
           </div>
         )}
+        {!isProcessing && item.photo_search_started_at && (
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 p-2">
+            <Loader2 className="h-6 w-6 text-white animate-spin" />
+            <span className="text-white text-xs font-medium text-center">
+              {t('ai.findingPhotosElapsed', {
+                elapsed: formatAnalyzingElapsed(item.photo_search_started_at),
+              })}
+            </span>
+          </div>
+        )}
         {isError && (
           <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 p-2">
             <AlertCircle className="h-6 w-6 text-red-400" />

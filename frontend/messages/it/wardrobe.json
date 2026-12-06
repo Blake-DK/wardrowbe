@@ -92,6 +92,7 @@
     "confident": "{percent}% fiducia",
     "dismiss": "Ignora",
     "failedCount": "{count} falliti",
+    "findingPhotosElapsed": "Ricerca di foto online… {elapsed}",
     "queue": {
       "title": "Coda di analisi IA",
       "description": "Cosa sta analizzando l’IA in questo momento e come procede il lotto attuale.",

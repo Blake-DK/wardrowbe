@@ -81,6 +81,7 @@ from app.services.item_service import (
     stamp_manual_tag_writeback,
 )
 from app.services.outfit_service import OutfitService
+from app.services.photo_suggestion_service import searches_running
 from app.services.user_service import UserService
 from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -102,10 +103,14 @@ router = APIRouter(prefix="/items", tags=["Items"])
 RECENT_ANALYSIS_LIMIT = 10
 
 
-def _item_response(item: ClothingItem, request: Request) -> ItemResponse:
-    return ItemResponse.model_validate(item).set_image_urls_enabled(
+def _item_response(
+    item: ClothingItem, request: Request, searching_since: datetime | None = None
+) -> ItemResponse:
+    response = ItemResponse.model_validate(item).set_image_urls_enabled(
         can_include_signed_image_urls(request)
     )
+    response.photo_search_started_at = searching_since
+    return response
 
 
 async def _resolve_bulk_item_ids(
@@ -205,8 +210,9 @@ async def list_items(
         page_size=pagination.page_size,
     )
 
+    searching = await searches_running(db, [item.id for item in items])
     return ItemListResponse(
-        items=[_item_response(item, request) for item in items],
+        items=[_item_response(item, request, searching.get(item.id)) for item in items],
         total=total,
         page=pagination.page,
         page_size=pagination.page_size,
@@ -1350,7 +1356,8 @@ async def get_item(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    return _item_response(item, request)
+    searching = await searches_running(db, [item.id])
+    return _item_response(item, request, searching.get(item.id))
 
 
 @router.patch("/{item_id}", response_model=ItemResponse)

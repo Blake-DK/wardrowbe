@@ -10,16 +10,17 @@ import enum
 import logging
 from collections import Counter
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from arq import create_pool
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem, ItemImage, ItemStatus
 from app.models.photo_suggestion import (
+    PhotoSearchHint,
     PhotoSuggestion,
     PhotoSuggestionImage,
     PhotoSuggestionStatus,
@@ -34,6 +35,8 @@ logger = logging.getLogger(__name__)
 ITEM_NAME_MAX = 100
 # The photo issue tagging gives a photo that shows mostly a tag or label (clothing_analysis.txt).
 LABEL_ONLY = "label only"
+# A search request older than this with no end recorded is taken as lost, not running.
+SEARCHING_WINDOW = timedelta(minutes=15)
 
 
 class ApplyOutcome(enum.StrEnum):
@@ -68,6 +71,27 @@ async def pending_suggestion(
     return await db.scalar(query)
 
 
+def running_search_filter():
+    """A search request with no end recorded that is recent enough to still be running."""
+    return and_(
+        PhotoSearchHint.finished_at.is_(None),
+        PhotoSearchHint.requested_at > datetime.now(UTC) - SEARCHING_WINDOW,
+    )
+
+
+async def searches_running(db: AsyncSession, item_ids: list[UUID]) -> dict[UUID, datetime]:
+    """When the running photo search of each of these items started; items without one are left
+    out. Lets the wardrobe show that an item is still being worked on."""
+    if not item_ids:
+        return {}
+    rows = await db.execute(
+        select(PhotoSearchHint.item_id, func.min(PhotoSearchHint.requested_at))
+        .where(PhotoSearchHint.item_id.in_(item_ids), running_search_filter())
+        .group_by(PhotoSearchHint.item_id)
+    )
+    return dict(rows.all())
+
+
 async def apply_suggestion(
     db: AsyncSession, item: ClothingItem, suggestion: PhotoSuggestion
 ) -> ApplyOutcome:
@@ -75,23 +99,30 @@ async def apply_suggestion(
     photo) becomes the main photo, the owner's photo is kept as the first extra one, and the
     back and other views fill the extra slots that are left. Photos that do not fit are deleted.
 
+    When the owner's photo was only the item's tag (Scan the label), it has done its job: it is
+    deleted rather than kept, and the swap counts as reviewed, since undo would only bring the
+    tag back. The tag photo itself stays on the item's search hint.
+
     The caller holds the item and the suggestion locked (SELECT ... FOR UPDATE) with
     additional_images loaded. Nothing changes and nothing is committed when the outcome is
     busy or extras_full.
     """
     if item.status == ItemStatus.processing and item.processing_kind is not None:
         return ApplyOutcome.busy
+    tag_only = LABEL_ONLY in (suggestion.quality_issues or [])
+    owner_slots = 0 if tag_only else 1
     room = MAX_ADDITIONAL_IMAGES - len(item.additional_images)
-    if room < 1:
+    if room < owner_slots:
         return ApplyOutcome.extras_full
 
     main, *others = arrange(list(suggestion.images))
     # The owner's own photo always comes first among the extras; found photos fill what is left.
+    owner_photo = (item.image_path, item.thumbnail_path, item.medium_path)
     kept_extras = [
-        (item.image_path, item.thumbnail_path, item.medium_path),
-        *[(o.image_path, o.thumbnail_path, o.medium_path) for o in others[: room - 1]],
+        *([] if tag_only else [owner_photo]),
+        *[(o.image_path, o.thumbnail_path, o.medium_path) for o in others[: room - owner_slots]],
     ]
-    unused = others[room - 1 :]
+    unused = others[room - owner_slots :]
     position = max((img.position for img in item.additional_images), default=-1) + 1
     for offset, (image_path, thumbnail_path, medium_path) in enumerate(kept_extras):
         item.additional_images.append(
@@ -122,6 +153,8 @@ async def apply_suggestion(
         item.tags = {**(item.tags or {}), "source_url": suggestion.source_url}
     suggestion.status = PhotoSuggestionStatus.accepted
     suggestion.decided_at = datetime.now(UTC)
+    if tag_only:
+        suggestion.reviewed_at = suggestion.decided_at
     unused_files = [suggestion_files(image) for image in unused]
     for image in unused:
         suggestion.images.remove(image)
@@ -144,6 +177,14 @@ async def apply_suggestion(
     image_service = ImageService()
     if old_backup:
         image_service.delete_images({"original_backup_path": old_backup})
+    if tag_only:
+        image_service.delete_images(
+            {
+                "image_path": owner_photo[0],
+                "thumbnail_path": owner_photo[1],
+                "medium_path": owner_photo[2],
+            }
+        )
     for files in unused_files:
         image_service.delete_images(files)
     await _tag_again(db, item, listing)

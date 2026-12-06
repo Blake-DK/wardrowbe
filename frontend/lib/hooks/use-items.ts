@@ -63,7 +63,7 @@ function itemListQuery(filters: ItemFilter, page: number, pageSize: number) {
       return api.get<ItemListResponse>('/items', { params });
     },
     refetchInterval: (query: { state: { data: ItemListResponse | undefined } }) =>
-      processingPollInterval(!!query.state.data?.items?.some((item) => item.status === 'processing')),
+      processingPollInterval(!!query.state.data?.items?.some(isItemBusy)),
     // Tagging runs server-side in the worker, so it keeps going while the tab is
     // hidden. Without this the polling stops and the UI looks frozen, which reads
     // as "analysis stopped when I switched tabs".
@@ -139,7 +139,7 @@ export function useItem(itemId: string) {
     queryFn: () => api.get<Item>(`/items/${itemId}`),
     enabled: !!itemId && status !== 'loading',
     refetchInterval: (query) =>
-      query.state.data?.status === 'processing' ? processingPollInterval(true) : false,
+      query.state.data && isItemBusy(query.state.data) ? processingPollInterval(true) : false,
   });
 }
 
@@ -1190,6 +1190,11 @@ export function mergeBulkUploadResponses(responses: BulkUploadResponse[]): BulkU
     }),
     { total: 0, successful: 0, failed: 0, results: [] }
   );
+}
+
+/** Still being worked on server-side: tagging, an image job, or a photo search. */
+export function isItemBusy(item: Pick<Item, 'status' | 'photo_search_started_at'>): boolean {
+  return item.status === 'processing' || !!item.photo_search_started_at;
 }
 
 export function tagProcessingLabel(

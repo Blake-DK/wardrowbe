@@ -92,6 +92,7 @@
     "confident": "{percent} % de confiance",
     "dismiss": "Fermer",
     "failedCount": "{count} échoué(s)",
+    "findingPhotosElapsed": "Recherche de photos en ligne… {elapsed}",
     "queue": {
       "title": "File d’attente d’analyse IA",
       "description": "Ce que l’analyseur traite en ce moment et l’avancement du lot en cours.",
