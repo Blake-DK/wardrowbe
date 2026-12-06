@@ -191,9 +191,10 @@ export function ReceiptScan({ onDone }: { onDone: () => void }) {
     setChosen((current) =>
       current.map((other, n) => {
         if (n === index) return value;
-        // One item belongs to one line: choosing it here makes the other line a new item.
+        // One item belongs to one line: choosing it here makes the other line a new item, and
+        // no longer its owner's.
         return value.choice !== 'new' && value.choice !== null && other.choice === value.choice
-          ? { ...other, choice: 'new' }
+          ? { owner: null, choice: 'new' }
           : other;
       })
     );

@@ -256,6 +256,17 @@ class TestMatching:
         assert second is None
         assert third is None and ranked == []
 
+    def test_the_same_colour_and_shop_is_offered_but_not_chosen_without_the_type(self):
+        tee = ClothingItem(id=uuid4(), type="t-shirt", primary_color="white", brand="Lefties")
+        receipt = parse_receipt(
+            {**READ, "lines": [{**LINE, "item_type": "", "primary_color": "white"}]}
+        )
+
+        ((ranked, chosen),) = match_receipt_lines(receipt, [tee], {}, set())
+
+        assert ranked == [tee]
+        assert chosen is None
+
 
 class TestApplyRoute:
     @pytest.mark.asyncio

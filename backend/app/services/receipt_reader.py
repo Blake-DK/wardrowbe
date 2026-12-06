@@ -54,7 +54,8 @@ Rules:
 wrap, delivery, discounts, vouchers, totals, tax, payment and returned items. A line bought \
 twice is one entry.
 - description: the item's name as printed (e.g. "Basic poplin shirt", "Floral Print Maxi Skirt").
-- brand: the brand when the line names one other than the shop.
+- brand: the brand the line names. When it names none and the shop sells its own label \
+(e.g. "SKIMS", "H&M", "Lefties"), the shop's name; "" for a shop that sells many brands.
 - article_number: the item's reference, article, style or SKU as printed (e.g. "5902/322/406", \
 "0970819001", "sw2304123456789"). Not the barcode of the receipt, an order number or a price.
 - colour, size: as printed on the line.

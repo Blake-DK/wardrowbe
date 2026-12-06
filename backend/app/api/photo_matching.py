@@ -1070,8 +1070,8 @@ def match_receipt_lines(
 ) -> list[tuple[list[ClothingItem], ClothingItem | None]]:
     """For each line: the items that may be it, best first, and the one chosen for the owner.
 
-    An item is chosen for one line at most, the best scores first; one only scoring for being
-    without photos is never chosen.
+    An item is chosen for one line at most, the best scores first, and only for a line of its
+    own type: the same colour from the same shop is offered, not chosen.
     """
     scored = [
         [
@@ -1098,7 +1098,7 @@ def match_receipt_lines(
     for score, n, item in pairs:
         if score < SUGGEST_SCORE:
             break
-        if chosen[n] is None and item.id not in taken:
+        if chosen[n] is None and item.id not in taken and receipt.lines[n].item_type == item.type:
             chosen[n] = item
             taken.add(item.id)
     return list(zip(ranked, chosen, strict=True))
