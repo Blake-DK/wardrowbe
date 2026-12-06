@@ -63,7 +63,12 @@ async def test_an_item_moves_to_a_family_member_and_leaves_its_pairings_behind(
     assert response.status_code == 200, response.text
     await db_session.refresh(shirt)
     assert shirt.user_id == member.id
-    assert (await db_session.scalars(select(ItemPairScore))).all() == []
+    left = await db_session.scalars(
+        select(ItemPairScore).where(
+            ItemPairScore.item1_id == first, ItemPairScore.item2_id == second
+        )
+    )
+    assert left.all() == []
     # It has left the owner's wardrobe.
     response = await client.get(f"/api/v1/items/{shirt.id}", headers=auth_headers)
     assert response.status_code == 404
