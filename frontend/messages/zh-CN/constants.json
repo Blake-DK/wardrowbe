@@ -108,7 +108,8 @@
     "neckwear": "颈部配饰",
     "outer_layer": "外层",
     "socks": "袜子",
-    "suit": "西装"
+    "suit": "西装",
+    "underwear": "内衣"
   },
   "seasons": {
     "all-season": "四季",

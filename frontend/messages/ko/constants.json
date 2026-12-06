@@ -108,7 +108,8 @@
     "neckwear": "넥웨어",
     "outer_layer": "아우터",
     "socks": "양말",
-    "suit": "정장"
+    "suit": "정장",
+    "underwear": "속옷"
   },
   "seasons": {
     "all-season": "사계절",

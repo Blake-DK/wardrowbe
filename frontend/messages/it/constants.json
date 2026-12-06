@@ -108,7 +108,8 @@
     "neckwear": "Collo",
     "outer_layer": "Strato esterno",
     "socks": "Calzini",
-    "suit": "Completo"
+    "suit": "Completo",
+    "underwear": "Intimo"
   },
   "seasons": {
     "all-season": "Tutte le stagioni",

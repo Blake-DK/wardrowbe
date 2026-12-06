@@ -108,7 +108,8 @@
     "neckwear": "Halsbekleidung",
     "outer_layer": "Äußere Schicht",
     "socks": "Socken",
-    "suit": "Anzug"
+    "suit": "Anzug",
+    "underwear": "Unterwäsche"
   },
   "seasons": {
     "all-season": "Ganzjährig",

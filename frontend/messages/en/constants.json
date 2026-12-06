@@ -108,7 +108,8 @@
     "neckwear": "Neckwear",
     "outer_layer": "Outer layer",
     "socks": "Socks",
-    "suit": "Suit"
+    "suit": "Suit",
+    "underwear": "Underwear"
   },
   "seasons": {
     "all-season": "All Season",
