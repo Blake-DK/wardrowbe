@@ -1317,6 +1317,14 @@ async def find_clearer_photo(
         )
         image_service.delete_images(stored_files(paths))
 
+    def log_unsure(verdict: Verdict) -> None:
+        logger.info(
+            "Candidate photo kept as an option (match=%s, confidence=%.2f): %s",
+            verdict.same_item,
+            verdict.confidence,
+            verdict.reason,
+        )
+
     def as_option(candidate: Candidate, paths: dict[str, str], view: str) -> FoundPhoto:
         return FoundPhoto(
             paths, candidate.product_page_url, candidate.product_name, candidate.confidence, view
@@ -1420,8 +1428,10 @@ async def find_clearer_photo(
                                 image_service.delete_images(stored_files(held_paths))
                                 raise
                     elif verdict.same_item:
+                        log_unsure(verdict)
                         held.append((paths, photo_b64))
                     elif option is None and verdict.confidence < MAX_OPTION_REJECT_CONFIDENCE:
+                        log_unsure(verdict)
                         option = as_option(candidate, paths, verdict.view)
                     else:
                         reject(paths, verdict, "Candidate")
