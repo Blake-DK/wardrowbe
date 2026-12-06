@@ -291,6 +291,11 @@ class ArchiveRequest(BaseModel):
     reason: str | None = Field(None, max_length=50)
 
 
+class MoveItemRequest(BaseModel):
+    # The family member whose wardrobe the item moves to.
+    user_id: UUID
+
+
 BulkUploadErrorCode = Literal[
     "too_large", "unsupported_format", "duplicate", "invalid_image", "processing_failed"
 ]

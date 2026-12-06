@@ -273,7 +273,13 @@
       "wearLogged": "Wear logged",
       "wearLogError": "Failed to log wear",
       "washed": "Item marked as washed",
-      "wornOn": "Date worn"
+      "wornOn": "Date worn",
+      "moveTo": "Move to {name}'s wardrobe",
+      "moveConfirm": "Move to {name}'s wardrobe?",
+      "moveDescription": "{item} will leave your wardrobe and show up in {name}'s, with its photos and details.",
+      "move": "Move",
+      "moved": "Moved to {name}'s wardrobe",
+      "moveError": "That didn't work. Please try again."
     },
     "brand": "Brand",
     "size": "Size",

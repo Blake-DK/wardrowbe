@@ -273,7 +273,13 @@
       "wearLogged": "착용을 기록했어요",
       "wearLogError": "착용 기록 실패",
       "washed": "세탁 완료로 표시되었어요",
-      "wornOn": "착용 날짜"
+      "wornOn": "착용 날짜",
+      "moveTo": "{name}님의 옷장으로 옮기기",
+      "moveConfirm": "{name}님의 옷장으로 옮길까요?",
+      "moveDescription": "{item}이(가) 내 옷장에서 빠지고 사진과 정보와 함께 {name}님의 옷장에 표시돼요.",
+      "move": "옮기기",
+      "moved": "{name}님의 옷장으로 옮겼어요",
+      "moveError": "잘 되지 않았어요. 다시 시도해 주세요."
     },
     "brand": "브랜드",
     "size": "사이즈",

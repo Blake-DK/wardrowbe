@@ -377,6 +377,22 @@ export function useArchiveItem() {
   });
 }
 
+// Moves the item to another family member's wardrobe.
+export function useMoveItem() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async ({ id, userId }: { id: string; userId: string }) => {
+      applySessionToken(session);
+      return api.post<Item>(`/items/${id}/move`, { user_id: userId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    },
+  });
+}
+
 export function useLogWear() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();

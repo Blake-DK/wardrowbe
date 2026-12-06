@@ -273,7 +273,13 @@
       "wearLogged": "Tragen erfasst",
       "wearLogError": "Tragen konnte nicht erfasst werden",
       "washed": "Stück als gewaschen markiert",
-      "wornOn": "Tragedatum"
+      "wornOn": "Tragedatum",
+      "moveTo": "In {name}s Kleiderschrank verschieben",
+      "moveConfirm": "In {name}s Kleiderschrank verschieben?",
+      "moveDescription": "{item} verlässt deinen Kleiderschrank und erscheint mit Fotos und Angaben bei {name}.",
+      "move": "Verschieben",
+      "moved": "In {name}s Kleiderschrank verschoben",
+      "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal."
     },
     "brand": "Marke",
     "size": "Größe",

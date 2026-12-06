@@ -7,6 +7,7 @@ import {
   Heart,
   Pencil,
   Trash2,
+  Users,
   X,
   Loader2,
   Calendar,
@@ -71,7 +72,9 @@ import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { usePreferences, useSetItemExcluded } from '@/lib/hooks/use-preferences';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
-import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, tagProcessingLabel } from '@/lib/hooks/use-items';
+import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, useMoveItem, tagProcessingLabel } from '@/lib/hooks/use-items';
+import { useFamily } from '@/lib/hooks/use-family';
+import { useUserProfile } from '@/lib/hooks/use-user';
 import { CLOTHING_SUBTYPES, Item } from '@/lib/types';
 import {
   useClothingTypes,
@@ -206,6 +209,12 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
+  const moveItem = useMoveItem();
+  const { data: family } = useFamily();
+  const { data: profile } = useUserProfile();
+  // The people this item can be moved to: everyone else in the family.
+  const otherMembers = (family?.members ?? []).filter((m) => m.id !== profile?.id);
+  const [moveTo, setMoveTo] = useState<{ id: string; display_name: string } | null>(null);
   const reanalyzeItem = useReanalyzeItem();
   const rotateImage = useRotateImage();
   const removeBackground = useRemoveBackground();
@@ -324,6 +333,19 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     } catch (error) {
       console.error('Failed to log wash:', error);
       toast.error(t('actions.washError'));
+    }
+  };
+
+  const handleMove = async () => {
+    if (!moveTo) return;
+    try {
+      await moveItem.mutateAsync({ id: item.id, userId: moveTo.id });
+      setMoveTo(null);
+      onOpenChange(false);
+      toast.success(t('actions.moved', { name: moveTo.display_name }));
+    } catch (error) {
+      console.error('Failed to move item:', error);
+      toast.error(t('actions.moveError'));
     }
   };
 
@@ -1298,7 +1320,18 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
             {/* Delete button - separated from other actions for safety */}
             {!isEditing && (
-              <div className="pt-4 border-t mt-4">
+              <div className="pt-4 border-t mt-4 flex flex-wrap gap-2">
+                {otherMembers.map((member) => (
+                  <Button
+                    key={member.id}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setMoveTo(member)}
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    {t('actions.moveTo', { name: member.display_name })}
+                  </Button>
+                ))}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1329,6 +1362,29 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
         onOpenChange={setShowReplaceConfirm}
         onConfirm={() => handleReanalyze(true)}
       />
+
+      <AlertDialog open={moveTo !== null} onOpenChange={(open) => !open && setMoveTo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('actions.moveConfirm', { name: moveTo?.display_name ?? '' })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('actions.moveDescription', {
+                item: item.name || typeLabel(item.type),
+                name: moveTo?.display_name ?? '',
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleMove} disabled={moveItem.isPending}>
+              {moveItem.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {t('actions.move')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation */}
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>

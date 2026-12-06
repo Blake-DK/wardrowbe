@@ -273,7 +273,13 @@
       "wearLogged": "Port enregistré",
       "wearLogError": "Échec de l'enregistrement du port",
       "washed": "Article marqué comme lavé",
-      "wornOn": "Date du port"
+      "wornOn": "Date du port",
+      "moveTo": "Déplacer dans la garde-robe de {name}",
+      "moveConfirm": "Déplacer dans la garde-robe de {name} ?",
+      "moveDescription": "{item} quittera votre garde-robe et apparaîtra dans celle de {name}, avec ses photos et ses détails.",
+      "move": "Déplacer",
+      "moved": "Déplacé dans la garde-robe de {name}",
+      "moveError": "Cela n'a pas fonctionné. Veuillez réessayer."
     },
     "brand": "Marque",
     "size": "Taille",
