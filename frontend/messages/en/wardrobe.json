@@ -625,6 +625,7 @@
       "pick": "Found these. Choose one to keep it here, or skip them.",
       "choose": "Choose",
       "noneOfThese": "None of these",
+      "kept": "Your choice",
       "buy": "Buy at {shop}"
     },
     "scanTag": "Scan a tag",

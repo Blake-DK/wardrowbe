@@ -244,8 +244,8 @@ function FoundProducts({ want }: { want: Want }) {
         ))}
       </ul>
       <Button
-        size="sm"
-        variant="ghost"
+        variant="outline"
+        className="w-full"
         disabled={clear.isPending}
         onClick={() => clear.mutate(want.id, { onError })}
       >
@@ -310,6 +310,10 @@ function WantEntry({ want, label }: { want: Want; label: string }) {
       </div>
       {want.product && (
         <div className="space-y-2 rounded-md bg-muted/50 p-2">
+          <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <Check className="h-3 w-3" />
+            {t('shop.kept')}
+          </p>
           <div className="flex items-center gap-3">
             <ProductPhoto product={want.product} size={48} />
             <ProductSummary product={want.product} />

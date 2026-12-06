@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
@@ -30,7 +30,7 @@ import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
@@ -376,10 +376,9 @@ function WardrobePageContent() {
     searchParams.get('favorite') === 'true' ? true : undefined
   );
   const [showFilters, setShowFilters] = useState(false);
-  const [page, setPage] = useState(() => {
-    const raw = Number(searchParams.get('page'));
-    return Number.isInteger(raw) && raw > 0 ? raw : 1;
-  });
+  // How many pages of the list are loaded: the next one loads as the end scrolls into view.
+  const [page, setPage] = useState(1);
+  const listEnd = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(() => {
     const raw = Number(searchParams.get('pageSize'));
     return PAGE_SIZE_OPTIONS.includes(raw) ? raw : DEFAULT_PAGE_SIZE;
@@ -413,7 +412,7 @@ function WardrobePageContent() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keep filters/page/sort in the URL so a refresh or shared link preserves them
+  // Keep filters/sort in the URL so a refresh or shared link preserves them
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -422,14 +421,14 @@ function WardrobePageContent() {
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
-    if (page !== 1) params.set('page', String(page)); else params.delete('page');
+    params.delete('page');
     if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
 
     const next = params.toString();
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, pageSize, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -449,7 +448,23 @@ function WardrobePageContent() {
   ].filter(Boolean).length;
 
   // Fetch items with automatic polling (faster when items are processing)
-  const { data, isLoading, error } = useItems(filters, page, pageSize);
+  const { items, total, hasMore, isLoading, isFetching, isError: error } = useItemPages(
+    filters,
+    page,
+    pageSize
+  );
+  useEffect(() => {
+    const end = listEnd.current;
+    if (!end || !hasMore || isFetching) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setPage((count) => count + 1);
+      },
+      { rootMargin: '600px' }
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasMore, isFetching]);
   const { data: taggingProgress } = useTaggingProgress();
   const { data: itemTypes } = useItemTypes();
   const reanalyze = useReanalyzeItem();
@@ -461,9 +476,6 @@ function WardrobePageContent() {
   const bulkRemoveBackground = useBulkRemoveBackgroundItems();
   const removeBackground = useRemoveBackground();
   const aiUiEnabled = useAiUiEnabled();
-
-  const items = data?.items || [];
-  const total = data?.total || 0;
 
   // Get selected item: try from list first, then fetch individually (for deep-link from outfit pages)
   const listItem = detailItemId ? items.find((i) => i.id === detailItemId) || null : null;
@@ -671,10 +683,6 @@ function WardrobePageContent() {
     } catch {
       toast.error(t('bulkActions.removeBackgroundError'));
     }
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
   };
 
   return (
@@ -974,6 +982,8 @@ function WardrobePageContent() {
         </div>
       )}
 
+      <div ref={listEnd} />
+
       <BulkActionToolbar
         selection={selection}
         totalItems={total}
@@ -991,7 +1001,6 @@ function WardrobePageContent() {
         isRotating={bulkRotate.isPending}
         isRemovingBackground={bulkRemoveBackground.isPending}
         variant="items"
-        pagination={{ page, pageSize, onPageChange: handlePageChange }}
       />
 
       <ExportDialog

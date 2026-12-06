@@ -108,6 +108,7 @@ export function useItemPages(filters: ItemFilter, pageCount: number, pageSize = 
         total: results[0]?.data?.total ?? 0,
         hasMore: loaded[loaded.length - 1]?.data?.has_more ?? false,
         isLoading: results[0]?.isLoading ?? false,
+        isError: results[0]?.isError ?? false,
         isFetching: results.some((result) => result.isFetching),
       };
     },

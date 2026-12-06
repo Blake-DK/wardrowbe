@@ -13,7 +13,14 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
   const mutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
   return {
     ...actual,
-    useItems: () => ({ ...query, data: { items: [], total: 0 } }),
+    useItemPages: () => ({
+      items: [],
+      total: 0,
+      hasMore: false,
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    }),
     useItem: () => query,
     useItemTypes: () => query,
     useTaggingProgress: () => query,
