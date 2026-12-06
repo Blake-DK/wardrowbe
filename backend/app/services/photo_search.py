@@ -1060,14 +1060,24 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
     for url in candidate.image_urls:
         seen.add(url)
         yield url
+    page = candidate.product_page_url
     try:
-        html, final_url = await asyncio.wait_for(
-            fetch_page(candidate.product_page_url), timeout=PAGE_BUDGET_SECONDS
-        )
+        html, final_url = await asyncio.wait_for(fetch_page(page), timeout=PAGE_BUDGET_SECONDS)
+        found = extract_image_urls(html, final_url)
+        browser = get_settings().browser_fetch_url
+        if not found and browser:
+            # A bot check served as an ordinary page (e.g. Akamai's "bm-verify" refresh page)
+            # has no product photos: read the page through the browser too.
+            logger.info("No product photos on %s; reading it through the browser", page)
+            html = await asyncio.wait_for(
+                fetch_page_in_browser(browser, page), timeout=PAGE_BUDGET_SECONDS
+            )
+            final_url = page
+            found = extract_image_urls(html, final_url)
     except Exception as e:
-        logger.info("Could not read the product page %s: %s", candidate.product_page_url, e)
+        logger.info("Could not read the product page %s: %s", page, e)
         return
-    for url in extract_image_urls(html, final_url):
+    for url in found:
         if url not in seen:
             seen.add(url)
             yield url

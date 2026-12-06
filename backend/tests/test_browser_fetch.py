@@ -272,3 +272,42 @@ class TestPhotoIsTag:
         assert not photo_is_tag(images, tag, other)
         assert not photo_is_tag(images, None, same)
         assert not photo_is_tag(images, tag, tmp_path / "missing.jpg")
+
+
+CHALLENGE = (
+    '<html><head><meta http-equiv="refresh" content="5; URL=\'/p?bm-verify=x\'"></head></html>'
+)
+PRODUCT = '<meta property="og:image" content="https://static.example.net/hoodie-898.jpg">'
+
+
+class TestPageWithoutPhotos:
+    async def _urls(self, monkeypatch, plain_html, browser_url=BROWSER):
+        monkeypatch.setattr(
+            photo_search, "fetch_page", AsyncMock(return_value=(plain_html, SHOP_PAGE))
+        )
+        browser = AsyncMock(return_value=PRODUCT)
+        monkeypatch.setattr(photo_search, "fetch_page_in_browser", browser)
+        _browser_on(monkeypatch, url=browser_url)
+        candidate = photo_search.Candidate("Hoodie", SHOP_PAGE, [], 0.9)
+        return [u async for u in photo_search.candidate_image_urls(candidate)], browser
+
+    @pytest.mark.asyncio
+    async def test_a_bot_check_page_is_read_again_through_the_browser(self, monkeypatch):
+        urls, browser = await self._urls(monkeypatch, CHALLENGE)
+
+        assert urls == ["https://static.example.net/hoodie-898.jpg"]
+        browser.assert_awaited_once_with(BROWSER, SHOP_PAGE)
+
+    @pytest.mark.asyncio
+    async def test_a_page_with_photos_does_not_use_the_browser(self, monkeypatch):
+        urls, browser = await self._urls(monkeypatch, PRODUCT)
+
+        assert urls == ["https://static.example.net/hoodie-898.jpg"]
+        browser.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_without_the_service_a_page_without_photos_gives_none(self, monkeypatch):
+        urls, browser = await self._urls(monkeypatch, CHALLENGE, browser_url="")
+
+        assert urls == []
+        browser.assert_not_awaited()
