@@ -21,6 +21,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
@@ -1061,10 +1062,10 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
         seen.add(url)
         yield url
     page = candidate.product_page_url
+    browser = get_settings().browser_fetch_url
     try:
         html, final_url = await asyncio.wait_for(fetch_page(page), timeout=PAGE_BUDGET_SECONDS)
         found = extract_image_urls(html, final_url)
-        browser = get_settings().browser_fetch_url
         if not found and browser:
             # A bot check served as an ordinary page (e.g. Akamai's "bm-verify" refresh page)
             # has no product photos: read the page through the browser too.
@@ -1077,6 +1078,17 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
     except Exception as e:
         logger.info("Could not read the product page %s: %s", page, e)
         return
+    detail_url = inditex_detail_url(html, page) if browser else None
+    if detail_url:
+        try:
+            detail = await asyncio.wait_for(
+                fetch_page_in_browser(browser, detail_url), timeout=PAGE_BUDGET_SECONDS
+            )
+            gallery = inditex_gallery(detail, _colour_parameter(page))
+            logger.info("The shop's gallery for %s has %d photo(s)", page, len(gallery))
+            found = gallery + [url for url in found if url not in gallery]
+        except Exception as e:
+            logger.info("Could not read the shop's gallery for %s: %s", page, e)
     for url in found:
         if url not in seen:
             seen.add(url)
@@ -1126,19 +1138,82 @@ INDITEX_ARTICLE = re.compile(r"^\s*\d{4}\s*/\s*\d{3}\s*/\s*(\d{3})\s*$")
 COLOUR_PARAMETERS = {"pullandbear.com": "cS"}
 
 
+# Inditex shops whose product pages name their store, catalogue and product ids, and whose
+# product detail feed lists every photo of each colour.
+INDITEX_SHOPS = ("pullandbear.com",)
+INDITEX_PAGE_ID = re.compile(r"inditex\.i(StoreId|CatalogId|ProductId|LangId)\s*=\s*(-?\d+)\s*;")
+# Chromium shows a JSON response as a page with the text in a <pre>.
+BROWSER_TEXT = re.compile(r"<pre[^>]*>(.*)</pre>", re.S)
+
+
+def _shop(url: str, shops: Any) -> str | None:
+    """The entry of shops whose host url is on (itself or a subdomain), else None."""
+    host = (urlsplit(url).hostname or "").lower()
+    return next((shop for shop in shops if host == shop or host.endswith(f".{shop}")), None)
+
+
+def _colour_parameter(url: str) -> str | None:
+    """The colour a product page URL opens on, for shops whose colour parameter is known."""
+    shop = _shop(url, COLOUR_PARAMETERS)
+    if shop is None:
+        return None
+    return dict(parse_qsl(urlsplit(url).query)).get(COLOUR_PARAMETERS[shop])
+
+
+def inditex_detail_url(html: str, page_url: str) -> str | None:
+    """The product detail feed of an Inditex product page, from the ids the page names."""
+    if _shop(page_url, INDITEX_SHOPS) is None:
+        return None
+    ids = dict(INDITEX_PAGE_ID.findall(html))
+    if not {"StoreId", "CatalogId", "ProductId"} <= ids.keys():
+        return None
+    parts = urlsplit(page_url)
+    return (
+        f"{parts.scheme}://{parts.netloc}/itxrest/2/catalog/store/{ids['StoreId']}/"
+        f"{ids['CatalogId']}/category/0/product/{ids['ProductId']}/detail"
+        f"?languageId={ids.get('LangId', '-1')}&appId=1"
+    )
+
+
+def inditex_gallery(detail_page: str, colour: str | None) -> list[str]:
+    """The photos of one colour (the first if colour is not listed), in the gallery's order."""
+    match = BROWSER_TEXT.search(detail_page)
+    try:
+        detail = json.loads(unescape(match.group(1)) if match else detail_page)["detail"]
+        colours = [c for c in detail["xmedia"] if isinstance(c, dict)]
+        chosen = next((c for c in colours if c.get("colorCode") == colour), colours[0])
+        # Product photos (class 1) by id; class 2 is the colour swatch, 3 a video still.
+        photos: dict[str, str] = {}
+        for item in chosen.get("xmediaItems") or []:
+            for media in item.get("medias") or []:
+                url = (media.get("extraInfo") or {}).get("url")
+                if media.get("clazz") == 1 and isinstance(url, str):
+                    photos.setdefault(media.get("idMedia"), url)
+        # Set 0, location 0 is the product page's own gallery.
+        order: list[str] = next(
+            (
+                place.get("mediaLocations") or []
+                for group in chosen.get("xmediaLocations") or []
+                for place in group.get("locations") or []
+                if place.get("location") == 0
+            ),
+            [],
+        )
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, RecursionError):
+        return []
+    ids = [i for i in order if i in photos] or list(photos)
+    urls = [valid_web_url(photos[i]) for i in ids]
+    return list(dict.fromkeys(u for u in urls if u))[:MAX_PAGE_IMAGES]
+
+
 def colour_variant_url(url: str, article_number: str | None) -> str:
     """The product page opened on the tag's colour when the shop's pages allow it, else url."""
     match = INDITEX_ARTICLE.match(article_number or "")
-    if match is None:
+    shop = _shop(url, COLOUR_PARAMETERS) if match else None
+    if match is None or shop is None:
         return url
+    parameter = COLOUR_PARAMETERS[shop]
     parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    parameter = next(
-        (p for shop, p in COLOUR_PARAMETERS.items() if host == shop or host.endswith(f".{shop}")),
-        None,
-    )
-    if parameter is None:
-        return url
     query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != parameter]
     query.append((parameter, match.group(1)))
     return urlunsplit(parts._replace(query=urlencode(query)))
