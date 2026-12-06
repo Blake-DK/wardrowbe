@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from app.models.item import ClothingItem
 from app.models.wardrobe_want import ShopSearchStatus, WantStatus, WardrobeWant
+from app.services import shop_search
 from app.services.photo_search import PhotoSearchError
 from app.services.shop_search import (
     ShopProduct,
@@ -309,6 +310,26 @@ async def _stored_want(db_session, user, **fields) -> WardrobeWant:
     await db_session.commit()
     await db_session.refresh(want)
     return want
+
+
+class TestArticlePageRead:
+    @pytest.mark.asyncio
+    async def test_a_bot_check_page_is_read_again_through_the_browser(self, monkeypatch):
+        page = "https://www.pullandbear.com/ae/x-l03501501?cS=422"
+        product_page = (
+            '<meta property="og:title" content="Hood sweatshirt | Pull&amp;Bear UAE">'
+            '<meta property="og:url" content="https://www.pullandbear.com/ae/hood-l03501501">'
+        )
+        settings = _active_settings(browser_fetch_url="http://browser:8080")
+        monkeypatch.setattr(shop_search, "get_settings", lambda: settings)
+        monkeypatch.setattr(shop_search, "fetch_page", AsyncMock(return_value=("<html>", page)))
+        browser = AsyncMock(return_value=product_page)
+        monkeypatch.setattr(shop_search, "fetch_page_in_browser", browser)
+
+        product = await shop_search.read_article_page(page)
+
+        assert product.name == "Hood sweatshirt"
+        browser.assert_awaited_once_with("http://browser:8080", page)
 
 
 class TestShopSearchApi:
