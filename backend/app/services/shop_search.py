@@ -19,7 +19,7 @@ from typing import Any
 import anthropic
 from pydantic import BaseModel, ValidationError
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models.item import ClothingItem
 from app.models.wardrobe_want import WardrobeWant
 from app.services.image_service import ImageService
@@ -31,6 +31,7 @@ from app.services.photo_search import (
     colour_variant_url,
     download_image,
     fetch_page,
+    fetch_page_in_browser,
     run_web_search,
     valid_web_url,
 )
@@ -251,12 +252,17 @@ def article_product(html: str, page_url: str) -> ShopProduct | None:
 
 
 async def read_article_page(page_url: str) -> ShopProduct | None:
+    browser = get_settings().browser_fetch_url
     try:
         html, _ = await fetch_page(page_url)
+        product = article_product(html, page_url)
+        if product is None and browser:
+            # A bot check served as an ordinary page is not the product: ask the browser.
+            product = article_product(await fetch_page_in_browser(browser, page_url), page_url)
     except DownloadRefused as e:
         logger.info("The tag's article page could not be read: %s", e)
         return None
-    return article_product(html, page_url)
+    return product
 
 
 async def find_products(
