@@ -1135,12 +1135,16 @@ def _put_first(candidates: list[Candidate], url: str | None, name: str | None) -
 # product page opens on its first colour unless the URL names one.
 INDITEX_ARTICLE = re.compile(r"^\s*\d{4}\s*/\s*\d{3}\s*/\s*(\d{3})\s*$")
 # Shop host -> the query parameter that picks the colour on its product pages.
-COLOUR_PARAMETERS = {"pullandbear.com": "cS"}
+COLOUR_PARAMETERS = {
+    "pullandbear.com": "cS",
+    "stradivarius.com": "colorId",
+    "lefties.com": "colorId",
+}
 
 
 # Inditex shops whose product pages name their store, catalogue and product ids, and whose
 # product detail feed lists every photo of each colour.
-INDITEX_SHOPS = ("pullandbear.com",)
+INDITEX_SHOPS = ("pullandbear.com", "stradivarius.com", "lefties.com")
 INDITEX_PAGE_ID = re.compile(r"inditex\.i(StoreId|CatalogId|ProductId|LangId)\s*=\s*(-?\d+)\s*;")
 # Chromium shows a JSON response as a page with the text in a <pre>.
 BROWSER_TEXT = re.compile(r"<pre[^>]*>(.*)</pre>", re.S)
@@ -1179,8 +1183,12 @@ def inditex_gallery(detail_page: str, colour: str | None) -> list[str]:
     """The photos of one colour (the first if colour is not listed), in the gallery's order."""
     match = BROWSER_TEXT.search(detail_page)
     try:
-        detail = json.loads(unescape(match.group(1)) if match else detail_page)["detail"]
-        colours = [c for c in detail["xmedia"] if isinstance(c, dict)]
+        product = json.loads(unescape(match.group(1)) if match else detail_page)
+        # Some shops (Stradivarius, Lefties) keep the photos on the product's bundle entries.
+        details = [product["detail"]] + [
+            bundle.get("detail") or {} for bundle in product.get("bundleProductSummaries") or []
+        ]
+        colours = [c for d in details for c in d.get("xmedia") or [] if isinstance(c, dict)]
         chosen = next((c for c in colours if c.get("colorCode") == colour), colours[0])
         # Product photos (class 1) by id; class 2 is the colour swatch, 3 a video still.
         photos: dict[str, str] = {}

@@ -172,6 +172,16 @@ class TestColourVariant:
             ("https://www.pullandbear.com/ae/hoodie-l07558309", None, None),
             ("https://www.shop.example.com/hoodie", "7558/309/898", None),
             ("https://notpullandbear.com/hoodie", "7558/309/898", None),
+            (
+                "https://www.stradivarius.com/gb/cardigan-l05025430?pelement=1&colorId=001",
+                "5025/430/550",
+                "https://www.stradivarius.com/gb/cardigan-l05025430?pelement=1&colorId=550",
+            ),
+            (
+                "https://www.lefties.com/ae/blouse-c1030267513p748900913.html",
+                "5902/322/406",
+                "https://www.lefties.com/ae/blouse-c1030267513p748900913.html?colorId=406",
+            ),
         ],
     )
     def test_the_page_opens_on_the_tags_colour(self, url, article, expected):
@@ -406,3 +416,24 @@ class TestInditexGallery:
         urls = [u async for u in photo_search.candidate_image_urls(candidate)]
 
         assert urls == ["https://static.example.net/hoodie-898.jpg"]
+
+    def test_photos_kept_on_the_bundle_entries_are_found_too(self):
+        # Stradivarius and Lefties: the product's own detail has no photos, its bundle does.
+        bundled = json.loads(
+            html.unescape(FEED[len("<html><body><pre>") : -len("</pre></body></html>")])
+        )
+        product = {
+            "detail": {"xmedia": []},
+            "bundleProductSummaries": [{"detail": bundled["detail"]}],
+        }
+        page = f"<pre>{html.escape(json.dumps(product))}</pre>"
+
+        names = [u.rsplit("/", 1)[-1] for u in inditex_gallery(page, "898")]
+
+        assert names == ["898-M.jpg", "898-A2M.jpg"]
+
+    def test_the_other_inditex_shops_are_read_the_same_way(self):
+        page = PB_IDS + PB_PRODUCT
+        for shop in ("www.stradivarius.com", "www.lefties.com"):
+            url = inditex_detail_url(page, f"https://{shop}/gb/top-l05025430?colorId=550")
+            assert url == PB_FEED_URL.replace("www.pullandbear.com", shop)
