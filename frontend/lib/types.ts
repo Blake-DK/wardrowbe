@@ -288,6 +288,8 @@ export interface MatchedPhoto extends PhotoUrls {
 
 export interface MatchingItem extends PhotoUrls {
   id: string;
+  // Whose item it is; set where a family's items are offered together (Scan a receipt).
+  user_id?: string | null;
   name: string | null;
   type: string;
   primary_color: string | null;

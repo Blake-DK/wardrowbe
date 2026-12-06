@@ -186,10 +186,12 @@ describe('Add item dialog', () => {
   it('offers Scan the label only when photo search is on', () => {
     renderDialog(true)
     expect(screen.getByRole('tab', { name: 'scanLabel' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'scanReceipt' })).toBeInTheDocument()
   })
 
   it('hides Scan the label when photo search is off', () => {
     renderDialog(false)
     expect(screen.queryByRole('tab', { name: 'scanLabel' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'scanReceipt' })).toBeNull()
   })
 })

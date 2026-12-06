@@ -11,7 +11,8 @@ from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
-from pydantic import BaseModel, Field
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -27,6 +28,7 @@ from app.models.photo_suggestion import (
     PhotoView,
 )
 from app.models.user import User
+from app.schemas.color import ColorName
 from app.schemas.item import ItemCreate, ItemResponse
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
@@ -41,6 +43,7 @@ from app.services.photo_search import (
 )
 from app.services.photo_suggestion_service import (
     LABEL_ONLY,
+    RECEIPT_LINE,
     ApplyOutcome,
     UndoOutcome,
     apply_suggestion,
@@ -94,6 +97,7 @@ class MatchedPhoto(PhotoUrls):
 
 class MatchingItem(PhotoUrls):
     id: UUID
+    user_id: UUID | None = None
     name: str | None = None
     type: str
     primary_color: str | None = None
@@ -171,6 +175,7 @@ def _urls(urls_on: bool, image: str | None, medium: str | None, thumb: str | Non
 def _item(item: ClothingItem, urls_on: bool) -> MatchingItem:
     return MatchingItem(
         id=item.id,
+        user_id=item.user_id,
         name=item.name,
         type=item.type,
         primary_color=item.primary_color,
@@ -1000,7 +1005,12 @@ class ReceiptOut(BaseModel):
 
 
 class ReceiptApplyLine(BaseModel):
-    item_id: UUID
+    # The item the line is; without one, a new item is added for the line.
+    item_id: UUID | None = None
+    # Whose wardrobe the line belongs to (a family member); the signed-in person by default.
+    user_id: UUID | None = None
+    item_type: str | None = Field(default=None, max_length=50)
+    primary_color: ColorName | None = None
     description: str | None = Field(default=None, max_length=300)
     brand: str | None = Field(default=None, max_length=100)
     article_number: str | None = Field(default=None, max_length=100)
@@ -1016,7 +1026,7 @@ class ReceiptApply(BaseModel):
 
 
 class ReceiptLineResult(BaseModel):
-    item_id: UUID
+    item_id: UUID | None
     state: Literal["searching", "has_photos", "running", "not_found", "failed"]
 
 
@@ -1125,10 +1135,12 @@ async def read_receipt_photo(
             status.HTTP_503_SERVICE_UNAVAILABLE, "RECEIPT_NOT_READ", "The receipt could not be read"
         ) from None
 
+    # A receipt can hold clothes for the whole family: every member's items are offered.
     items = (
         await db.scalars(
             select(ClothingItem).where(
-                ClothingItem.user_id == current_user.id, ClothingItem.is_archived.is_(False)
+                ClothingItem.user_id.in_(await _household(db, current_user)),
+                ClothingItem.is_archived.is_(False),
             )
         )
     ).all()
@@ -1169,40 +1181,130 @@ async def read_receipt_photo(
     )
 
 
+async def _household(db: AsyncSession, user: User) -> list[UUID]:
+    """The user and the active members of their family."""
+    if user.family_id is None:
+        return [user.id]
+    return list(
+        (
+            await db.scalars(
+                select(User.id).where(User.family_id == user.family_id, User.is_active.is_(True))
+            )
+        ).all()
+    )
+
+
+def _receipt_hint(item: ClothingItem, shop: str | None, line: ReceiptApplyLine) -> PhotoSearchHint:
+    return PhotoSearchHint(
+        item_id=item.id,
+        brand=_clean(line.brand),
+        shop=_clean(shop),
+        product_name=_clean(line.description),
+        notes=_label_notes(
+            _clean(line.article_number), _clean(line.colour), _clean(line.size), None
+        ),
+    )
+
+
+def _keep_receipt_details(item: ClothingItem, body: ReceiptApply, line: ReceiptApplyLine) -> None:
+    """What the owner did not fill in themselves comes from the receipt."""
+    if item.purchase_price is None and line.price is not None:
+        item.purchase_price = line.price
+    if item.purchase_date is None and body.purchase_date is not None:
+        item.purchase_date = body.purchase_date
+    on_receipt = {
+        "size": (_clean(line.size) or "")[:32],
+        "article_number": _clean(line.article_number),
+    }
+    new_tags = {k: v for k, v in on_receipt.items() if v and not (item.tags or {}).get(k)}
+    if new_tags:
+        item.tags = {**(item.tags or {}), **new_tags}
+
+
+async def _add_receipt_item(
+    db: AsyncSession,
+    owner_id: UUID,
+    receipt: bytes,
+    body: ReceiptApply,
+    line: ReceiptApplyLine,
+) -> ReceiptLineResult:
+    """A new item for a line: a copy of the receipt stands in for its photo until the search
+    finds the product (as a tag photo does for Scan the label), so keeping the swap deletes it."""
+    paths = await ImageService().process_and_store(
+        user_id=owner_id, image_data=receipt, original_filename="receipt.jpg"
+    )
+    # Every line of the receipt has this picture: it is no sign of a duplicate item.
+    paths.pop("image_hash", None)
+    item_service = ItemService(db)
+    item = await item_service.create(
+        owner_id,
+        ItemCreate(
+            type=line.item_type or "unknown",
+            name=(_clean(line.description) or "")[:100] or None,
+            brand=_clean(line.brand),
+            primary_color=line.primary_color,
+        ),
+        paths,
+    )
+    # Not AI-tagged: a receipt is no photo of the garment. A found photo tags it once used.
+    await item_service.mark_pending(item, set_ready=True)
+    _keep_receipt_details(item, body, line)
+    hint = _receipt_hint(item, body.shop, line)
+    db.add(hint)
+    await db.commit()
+    queued = await _queue_search(db, item, hint, [LABEL_ONLY, RECEIPT_LINE])
+    return ReceiptLineResult(item_id=item.id, state="searching" if queued else "failed")
+
+
 @router.post("/receipt/apply", response_model=ReceiptApplied)
 async def apply_receipt(
-    body: ReceiptApply,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    data: Annotated[str, Form(max_length=50_000)],
+    receipt: Annotated[UploadFile | None, File()] = None,
 ) -> ReceiptApplied:
-    """Scan a receipt, step 2: for each line the owner matched to an item, keep the receipt's
-    details on the item and search for its photos with them."""
+    """Scan a receipt, step 2: for each line matched to an item, keep the receipt's details on
+    the item and search for its photos with them; for each line without one, add a new item to
+    the chosen family member's wardrobe and search for its photos. data is the ReceiptApply
+    JSON; the receipt photo is needed only for new items."""
     await rate_limit_by_user(
         current_user.id, "receipt-apply", max_requests=RECEIPT_APPLIES_PER_MINUTE, window_seconds=60
     )
     _require_photo_search()
+    try:
+        body = ReceiptApply.model_validate_json(data)
+    except ValidationError as e:
+        raise RequestValidationError(e.errors()) from None
+    content = None
+    if any(line.item_id is None for line in body.lines):
+        if receipt is None:
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST, "INVALID_IMAGE", "The receipt photo is missing"
+            )
+        content = await _read_label_photo(receipt)
+    household = set(await _household(db, current_user))
     results: list[ReceiptLineResult] = []
     seen: set[UUID] = set()
     for line in body.lines:
+        owner_id = line.user_id or current_user.id
+        if owner_id not in household:
+            results.append(ReceiptLineResult(item_id=line.item_id, state="not_found"))
+            continue
+        if line.item_id is None:
+            assert content is not None
+            try:
+                results.append(await _add_receipt_item(db, owner_id, content, body, line))
+            except ValueError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+            continue
         if line.item_id in seen:
             continue
         seen.add(line.item_id)
-        item = await ItemService(db).get_by_id_for_update(line.item_id, current_user.id)
+        item = await ItemService(db).get_by_id_for_update(line.item_id, owner_id)
         if item is None:
             results.append(ReceiptLineResult(item_id=line.item_id, state="not_found"))
             continue
-        # What the owner did not fill in themselves comes from the receipt.
-        if item.purchase_price is None and line.price is not None:
-            item.purchase_price = line.price
-        if item.purchase_date is None and body.purchase_date is not None:
-            item.purchase_date = body.purchase_date
-        on_receipt = {
-            "size": (_clean(line.size) or "")[:32],
-            "article_number": _clean(line.article_number),
-        }
-        new_tags = {k: v for k, v in on_receipt.items() if v and not (item.tags or {}).get(k)}
-        if new_tags:
-            item.tags = {**(item.tags or {}), **new_tags}
+        _keep_receipt_details(item, body, line)
         await db.commit()
         try:
             await _check_searchable(db, item)
@@ -1210,15 +1312,7 @@ async def apply_receipt(
             state = "running" if e.error_code == "PHOTO_SEARCH_RUNNING" else "has_photos"
             results.append(ReceiptLineResult(item_id=item.id, state=state))
             continue
-        hint = PhotoSearchHint(
-            item_id=item.id,
-            brand=_clean(line.brand),
-            shop=_clean(body.shop),
-            product_name=_clean(line.description),
-            notes=_label_notes(
-                _clean(line.article_number), _clean(line.colour), _clean(line.size), None
-            ),
-        )
+        hint = _receipt_hint(item, body.shop, line)
         await _reuse_last_label(db, item, hint)
         try:
             await _store_hint_and_queue(db, item, hint)

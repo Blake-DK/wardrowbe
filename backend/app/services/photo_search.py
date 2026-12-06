@@ -753,6 +753,13 @@ TAG_PHOTO_NOTE = (
     "Say same_item true when B is the product the tag names, in the tag's colour."
 )
 
+RECEIPT_PHOTO_NOTE = (
+    "Photo A (the owner's photo) is a receipt or an order screenshot, not the garment: there is "
+    "no photo of the garment itself. The item is this line on it:\n{line}\n"
+    "Judge from that line (shop, description, article number, colour) together with the listing "
+    "below. Say same_item true when B is the product that line names, in its colour."
+)
+
 
 async def verify_same_item(
     client: anthropic.AsyncAnthropic,
@@ -760,9 +767,16 @@ async def verify_same_item(
     owner_b64: str,
     candidate_b64: str,
     listing: Candidate | None = None,
+    receipt_line: str | None = None,
 ) -> Verdict:
-    """listing: the product page B came from, given when A is only the item's tag."""
-    first = TAG_PHOTO_NOTE if listing is not None else "Photo A (the owner's photo):"
+    """listing: the product page B came from, given when A is only the item's tag, or a receipt
+    with receipt_line the item's line on it."""
+    if listing is None:
+        first = "Photo A (the owner's photo):"
+    elif receipt_line:
+        first = RECEIPT_PHOTO_NOTE.format(line=receipt_line)
+    else:
+        first = TAG_PHOTO_NOTE
     about_b = (
         f"Photo B (found online, from the listing {listing.product_name!r} at "
         f"{listing.product_page_url}):"
@@ -1237,6 +1251,7 @@ async def find_clearer_photo(
     product_name: str | None = None,
     article_number: str | None = None,
     owner_photo_is_tag: bool = False,
+    receipt_line: str | None = None,
     client: anthropic.AsyncAnthropic | None = None,
     image_service: ImageService | None = None,
     options: list[FoundPhoto] | None = None,
@@ -1249,6 +1264,7 @@ async def find_clearer_photo(
 
     owner_photo_is_tag: the item's only photo is its tag (Scan the label without an item
     photo), so found photos are checked against what the tag says rather than its looks.
+    receipt_line: with owner_photo_is_tag, that photo is a receipt and this is the item's line.
     """
     settings = get_settings()
     client = client or make_client(settings)
@@ -1375,6 +1391,7 @@ async def find_clearer_photo(
                             owner_b64,
                             photo_b64,
                             listing=candidate if owner_photo_is_tag else None,
+                            receipt_line=receipt_line,
                         )
                         strict_checks += 1
                     except BaseException:

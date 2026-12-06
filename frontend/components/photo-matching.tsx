@@ -2,22 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, ExternalLink, Loader2, Receipt, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ReceiptScan } from '@/components/receipt-scan';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useDescribeError } from '@/lib/errors';
@@ -723,7 +715,6 @@ export function PhotoMatchingView() {
   const enabled = usePhotoSearchEnabled();
   const { data: summary } = usePhotoMatchingSummary(enabled);
   const [section, setSection] = useState<MatchingSection>('swapped');
-  const [receiptOpen, setReceiptOpen] = useState(false);
   const counts: Record<MatchingSection, number | undefined> = {
     swapped: summary?.swapped,
     waiting: summary?.waiting,
@@ -737,32 +728,10 @@ export function PhotoMatchingView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t('title')}</h1>
-          <p className="text-muted-foreground">{t('intro')}</p>
-        </div>
-        {enabled && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 shrink-0"
-            onClick={() => setReceiptOpen(true)}
-          >
-            <Receipt className="mr-2 h-4 w-4" />
-            {t('receipt.open')}
-          </Button>
-        )}
+      <div>
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('intro')}</p>
       </div>
-      <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t('receipt.title')}</DialogTitle>
-            <DialogDescription>{t('receipt.subtitle')}</DialogDescription>
-          </DialogHeader>
-          {receiptOpen && <ReceiptScan onDone={() => setReceiptOpen(false)} />}
-        </DialogContent>
-      </Dialog>
       {!enabled ? (
         <p className="text-muted-foreground">{t('off')}</p>
       ) : (

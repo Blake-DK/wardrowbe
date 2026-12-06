@@ -72,6 +72,7 @@
     "primaryColor": "主要颜色",
     "removePhoto": "移除照片",
     "scanLabel": "扫描标签",
+    "scanReceipt": "小票",
     "selectPlaceholder": "选择...",
     "singleItem": "单件",
     "submit": "添加单品",
@@ -517,10 +518,7 @@
     },
     "viewLarger": "查看大图",
     "receipt": {
-      "open": "扫描小票",
-      "title": "扫描小票",
-      "subtitle": "根据小票内容，为你已有的衣物查找照片。",
-      "intro": "拍下商店小票，或截取网购订单的屏幕。我们会读取你买了什么，并与你的单品匹配。",
+      "intro": "拍下购物小票，或选择网购订单的截图。我们会把买到的衣物加入衣橱，或与衣橱里已有的衣物对应，并在网上查找它们的照片。",
       "takeButton": "拍摄小票",
       "takeHint": "纸质小票或订单截图。靠近拍摄，让小字清晰。",
       "reading": "正在读取小票…",
@@ -528,14 +526,15 @@
       "noLines": "这张小票上没有找到衣物。",
       "retake": "扫描另一张小票",
       "found": "{count, plural, other {找到 # 件单品}}",
-      "whichItem": "是你的哪件单品？",
-      "notInWardrobe": "不在我的衣橱里",
-      "noMatches": "你的单品中没有相似的。",
-      "apply": "{count, plural, =0 {请在上方选择单品} other {为 # 件单品查找照片}}",
+      "whichItem": "是其中一件吗？",
+      "apply": "{count, plural, =0 {请在上方选择要添加的衣物} other {保存 # 件}}",
       "applying": "正在保存…",
-      "applied": "{count, plural, other {正在为 # 件单品查找照片}}。结果会显示在这里。",
+      "applied": "{count, plural, other {正在查找 # 件衣物的照片}}。照片会显示在衣橱里。",
       "appliedNoSearch": "已保存。这些单品已有照片或正在搜索中。",
-      "applyFailed": "操作失败，请重试。"
+      "applyFailed": "操作失败，请重试。",
+      "forWhom": "这是谁的？",
+      "newItem": "作为新衣物添加",
+      "skip": "不添加"
     }
   },
   "gaps": {

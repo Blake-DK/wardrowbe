@@ -72,6 +72,7 @@
     "primaryColor": "主色",
     "removePhoto": "移除照片",
     "scanLabel": "掃描標籤",
+    "scanReceipt": "收據",
     "selectPlaceholder": "選擇...",
     "singleItem": "單件",
     "submit": "新增單品",
@@ -517,10 +518,7 @@
     },
     "viewLarger": "查看大圖",
     "receipt": {
-      "open": "掃描收據",
-      "title": "掃描收據",
-      "subtitle": "依據收據內容，為你已有的衣物尋找照片。",
-      "intro": "拍下商店收據，或擷取網購訂單的畫面。我們會讀取你買了什麼，並與你的單品配對。",
+      "intro": "拍下購物收據，或選擇網購訂單的截圖。我們會把買到的衣物加入衣櫥，或與衣櫥裡已有的衣物對應，並在網路上尋找它們的照片。",
       "takeButton": "拍攝收據",
       "takeHint": "紙本收據或訂單截圖。靠近拍攝，讓小字清楚。",
       "reading": "正在讀取收據…",
@@ -528,14 +526,15 @@
       "noLines": "這張收據上沒有找到衣物。",
       "retake": "掃描另一張收據",
       "found": "{count, plural, other {找到 # 件單品}}",
-      "whichItem": "是你的哪件單品？",
-      "notInWardrobe": "不在我的衣櫥裡",
-      "noMatches": "你的單品中沒有相似的。",
-      "apply": "{count, plural, =0 {請在上方選擇單品} other {為 # 件單品尋找照片}}",
+      "whichItem": "是其中一件嗎？",
+      "apply": "{count, plural, =0 {請在上方選擇要新增的衣物} other {儲存 # 件}}",
       "applying": "正在儲存…",
-      "applied": "{count, plural, other {正在為 # 件單品尋找照片}}。結果會顯示在這裡。",
+      "applied": "{count, plural, other {正在尋找 # 件衣物的照片}}。照片會顯示在衣櫥裡。",
       "appliedNoSearch": "已儲存。這些單品已有照片或正在搜尋中。",
-      "applyFailed": "操作失敗，請再試一次。"
+      "applyFailed": "操作失敗，請再試一次。",
+      "forWhom": "這是誰的？",
+      "newItem": "新增為新衣物",
+      "skip": "不新增"
     }
   },
   "gaps": {

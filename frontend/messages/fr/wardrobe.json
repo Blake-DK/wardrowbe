@@ -72,6 +72,7 @@
     "primaryColor": "Couleur principale",
     "removePhoto": "Retirer la photo",
     "scanLabel": "Scanner l'étiquette",
+    "scanReceipt": "Ticket",
     "selectPlaceholder": "Sélectionner...",
     "singleItem": "Article unique",
     "submit": "Ajouter un article",
@@ -517,10 +518,7 @@
     },
     "viewLarger": "Agrandir",
     "receipt": {
-      "open": "Scanner un ticket",
-      "title": "Scanner un ticket",
-      "subtitle": "Trouvez des photos des vêtements que vous avez déjà, grâce au ticket de caisse.",
-      "intro": "Prenez en photo un ticket de caisse, ou une capture d'écran d'une commande en ligne. Nous lisons ce que vous avez acheté et l'associons à vos articles.",
+      "intro": "Prenez en photo un ticket de caisse ou une capture d'écran d'une commande en ligne. Nous ajoutons vos achats à la garde-robe, ou les associons à des vêtements déjà présents, et cherchons leurs photos en ligne.",
       "takeButton": "Photographier un ticket",
       "takeHint": "Un ticket papier ou une capture d'une commande. Approchez-vous pour que les petits caractères soient nets.",
       "reading": "Lecture du ticket…",
@@ -528,14 +526,15 @@
       "noLines": "Nous n'avons trouvé aucun vêtement sur ce ticket.",
       "retake": "Scanner un autre ticket",
       "found": "{count, plural, one {# article trouvé} other {# articles trouvés}}",
-      "whichItem": "Lequel de vos articles est-ce ?",
-      "notInWardrobe": "Pas dans ma garde-robe",
-      "noMatches": "Aucun de vos articles ne ressemble à celui-ci.",
-      "apply": "{count, plural, =0 {Choisissez vos articles ci-dessus} one {Chercher des photos pour # article} other {Chercher des photos pour # articles}}",
+      "whichItem": "Est-ce l'un de ceux-ci ?",
+      "apply": "{count, plural, =0 {Choisissez ce qu'il faut ajouter} one {Enregistrer # article} other {Enregistrer # articles}}",
       "applying": "Enregistrement…",
-      "applied": "{count, plural, one {Recherche de photos pour # article} other {Recherche de photos pour # articles}}. Elles apparaîtront ici.",
+      "applied": "{count, plural, one {Recherche de photos pour # article} other {Recherche de photos pour # articles}}. Elles apparaîtront dans la garde-robe.",
       "appliedNoSearch": "Enregistré. Ces articles ont déjà des photos ou sont en cours de recherche.",
-      "applyFailed": "Cela n'a pas fonctionné. Veuillez réessayer."
+      "applyFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "forWhom": "À qui est-ce ?",
+      "newItem": "Ajouter comme nouvel article",
+      "skip": "Ne pas ajouter"
     }
   },
   "gaps": {
