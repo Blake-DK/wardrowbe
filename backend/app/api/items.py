@@ -1796,7 +1796,7 @@ async def rotate_item_image(
     current_user: Annotated[User, Depends(get_current_user)],
     direction: str = Query(
         "cw",
-        regex="^(cw|ccw)$",
+        pattern="^(cw|ccw)$",
         description="Rotation direction: cw (clockwise) or ccw (counter-clockwise)",
     ),
 ) -> ItemResponse:
