@@ -159,6 +159,9 @@ class Settings(BaseSettings):
     claude_search_timeout: int = Field(default=240, ge=30, le=400)
     # Reads the tag photo in "Scan the label" (one vision call, photo search key).
     label_read_model: str = Field(default="claude-haiku-5-5")
+    # The browser-fetch service (headless Chromium), used for a product page the shop refuses
+    # to plain requests; empty leaves it off.
+    browser_fetch_url: str = Field(default="")
 
     # "Find me one" on the shopping list searches only these shops (comma-separated domains,
     # e.g. "next.co.uk, uniqlo.com"); empty searches the whole web. Uses the photo search key,

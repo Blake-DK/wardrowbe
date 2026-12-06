@@ -325,7 +325,7 @@ class TestSaveRoute:
     async def test_without_an_item_photo_the_tag_photo_stands_in_and_is_marked(
         self, client: AsyncClient, auth_headers, test_user, db_session, scan_on, queues
     ):
-        search, _ = queues
+        search, tagging = queues
 
         response = await client.post(
             f"{BASE}/items",
@@ -337,6 +337,9 @@ class TestSaveRoute:
         assert response.status_code == 201, response.text
         item = await db_session.get(ClothingItem, UUID(response.json()["id"]))
         assert item.image_path and _exists(item.image_path)
+        # The tag is not AI-tagged as if it were the garment; the reviewed details stand.
+        tagging.enqueue_job.assert_not_awaited()
+        assert item.status == "ready"
         args, _ = search.enqueue_job.call_args
         assert args == ("search_item_photo", str(item.id), item.image_path, [LABEL_ONLY])
 

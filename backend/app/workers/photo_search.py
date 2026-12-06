@@ -8,6 +8,7 @@ import asyncio
 import hashlib
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -27,14 +28,20 @@ from app.models.photo_suggestion import (
 from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
+    SAME_PICTURE_DISTANCE,
     FoundPhoto,
     PhotoSearchError,
     find_clearer_photo,
     item_context,
     stored_files,
+    tag_article_number,
     track_spend,
 )
-from app.services.photo_suggestion_service import ApplyOutcome, apply_pending_for_item
+from app.services.photo_suggestion_service import (
+    LABEL_ONLY,
+    ApplyOutcome,
+    apply_pending_for_item,
+)
 from app.services.tag_codes import tag_page_on_files
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
@@ -266,6 +273,25 @@ async def latest_hint(db: AsyncSession, item_id: UUID) -> PhotoSearchHint | None
     )
 
 
+def photo_is_tag(image_service: ImageService, label_photo: Path | None, *photos: Path) -> bool:
+    """True when the item's photo is its tag photo (Scan the label without an item photo), so
+    "Search again" knows it too, not only the first search."""
+    if label_photo is None:
+        return False
+    try:
+        label_hash = image_service.compute_phash_from_path(label_photo)
+    except Exception:
+        return False
+    for photo in photos:
+        try:
+            other = image_service.compute_phash_from_path(photo)
+        except Exception:
+            continue
+        if ImageService.hash_distance(label_hash, other) <= SAME_PICTURE_DISTANCE:
+            return True
+    return False
+
+
 async def _search(
     ctx: dict, item_id: str, for_image_path: str, quality_issues: list[str] | None
 ) -> dict[str, Any]:
@@ -281,6 +307,7 @@ async def _search(
             hint = await latest_hint(db, item_uuid)
             context = item_context(item, hint)
             user_id = item.user_id
+            original_path = item.original_image_path
         finally:
             await db.close()
 
@@ -290,6 +317,15 @@ async def _search(
             if hint is not None and hint.label_image_path
             else None
         )
+        issues = list(quality_issues or [])
+        if LABEL_ONLY not in issues and await asyncio.to_thread(
+            photo_is_tag,
+            image_service,
+            label_photo,
+            image_service.get_image_path(for_image_path),
+            *([image_service.get_image_path(original_path)] if original_path else []),
+        ):
+            issues.append(LABEL_ONLY)
         product_url = hint.product_url if hint is not None else None
         if product_url is None:
             # Any search: a QR code on the tag photo or the item's photo gives the product page.
@@ -310,6 +346,8 @@ async def _search(
                         label_photo=label_photo,
                         product_url=product_url,
                         product_name=hint.product_name if hint is not None else None,
+                        article_number=tag_article_number(hint),
+                        owner_photo_is_tag=LABEL_ONLY in issues,
                         image_service=image_service,
                         options=options,
                     ),
@@ -341,7 +379,7 @@ async def _search(
             item_uuid,
             for_image_path,
             found,
-            list(quality_issues or []),
+            issues,
             image_service,
             options,
         )

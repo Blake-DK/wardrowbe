@@ -52,6 +52,7 @@ x-backend-env: &backend-env
   CLAUDE_SEARCH_MODEL: ${CLAUDE_SEARCH_MODEL:-sonnet}
   CLAUDE_SEARCH_TIMEOUT: ${CLAUDE_SEARCH_TIMEOUT:-240}
   LABEL_READ_MODEL: ${LABEL_READ_MODEL:-claude-haiku-5-5}
+  BROWSER_FETCH_URL: ${BROWSER_FETCH_URL:-}
   MCP_ENABLED: ${MCP_ENABLED:-false}
   MAX_IMAGE_MEGAPIXELS: ${MAX_IMAGE_MEGAPIXELS:-50}
   MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-}
@@ -142,6 +143,7 @@ services:
       retries: 3
     networks:
       - wardrobe_net
+      - browser_net
 
   # arq Worker for background jobs
   worker:
@@ -166,6 +168,7 @@ services:
         condition: service_healthy
     networks:
       - wardrobe_net
+      - browser_net
 
   # Optional: photo matching's web search through Claude Code on a Claude plan
   # (PHOTO_SEARCH_BACKEND=cli). Start it with --profile claude-search and a token from
@@ -184,6 +187,23 @@ services:
       - no-new-privileges:true
     networks:
       - wardrobe_net
+
+  # Optional: shop pages through headless Chromium, for shops that refuse the app's plain
+  # requests (photo matching reads product photos from them). Start it with
+  # --profile browser-fetch and set BROWSER_FETCH_URL=http://browser-fetch:8200. It gets no
+  # database, storage or secrets, and shares only browser_net with the backend and worker.
+  browser-fetch:
+    image: ghcr.io/anyesh/wardrowbe:browser-fetch-latest
+    container_name: wardrobe_browser_fetch
+    profiles: [browser-fetch]
+    restart: unless-stopped
+    mem_limit: 1g
+    shm_size: 256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - browser_net
 
   # Local image work (rotation, background removal) on its own queue, so a bulk
   # batch of it cannot block AI tagging behind it.
@@ -282,4 +302,6 @@ volumes:
 
 networks:
   wardrobe_net:
+    driver: bridge
+  browser_net:
     driver: bridge

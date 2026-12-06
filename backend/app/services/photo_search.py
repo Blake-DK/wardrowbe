@@ -15,15 +15,16 @@ import base64
 import ipaddress
 import json
 import logging
+import re
 import socket
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
-from urllib.parse import urljoin
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import anthropic
 import httpx
@@ -82,6 +83,11 @@ MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
 MAX_REDIRECTS = 3
 DOWNLOAD_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 DOWNLOAD_BUDGET_SECONDS = 30
+# A product page may go through the browser-fetch service, which runs the page's scripts first.
+PAGE_BUDGET_SECONDS = 60
+BROWSER_FETCH_SECONDS = 45
+# Shop answers that mean "not to this client"; the page is then read through the browser.
+BLOCKED_STATUSES = frozenset({401, 403, 429, 503})
 DEFAULT_PORTS = {"http": 80, "https": 443}
 VIEWS = tuple(PhotoView)
 # Older answers (and rows) said "worn" for any photo of a person wearing it.
@@ -294,6 +300,10 @@ def _record_usage(step: str, model: str, response: Any) -> None:
 class DownloadRefused(Exception):
     """A candidate URL that this server will not fetch, or whose content is not a usable image."""
 
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
 
 @dataclass(frozen=True)
 class Candidate:
@@ -495,13 +505,13 @@ def item_context(item: ClothingItem, hint: PhotoSearchHint | None = None) -> str
             }
         )
     lines = [f"- {key}: {value}" for key, value in details.items() if value]
-    article = _article_number(hint)
+    article = tag_article_number(hint)
     if article:
         lines.insert(0, f"- article / style number from the tag (search for it first): {article}")
     return "\n".join(lines) or "- (no details given)"
 
 
-def _article_number(hint: PhotoSearchHint | None) -> str | None:
+def tag_article_number(hint: PhotoSearchHint | None) -> str | None:
     first = ((hint.notes if hint is not None else None) or "").split("\n", 1)[0]
     if not first.startswith(ARTICLE_NUMBER_PREFIX):
         return None
@@ -735,18 +745,38 @@ async def _screened(
     )
 
 
+TAG_PHOTO_NOTE = (
+    "Photo A (the owner's photo) shows the item's tag, not the garment: there is no photo of the "
+    "garment itself. Judge from what the tag says (brand, article or style number, colour code, "
+    "size range) and any of the garment that shows around it, together with the listing below. "
+    "Say same_item true when B is the product the tag names, in the tag's colour."
+)
+
+
 async def verify_same_item(
-    client: anthropic.AsyncAnthropic, settings: Settings, owner_b64: str, candidate_b64: str
+    client: anthropic.AsyncAnthropic,
+    settings: Settings,
+    owner_b64: str,
+    candidate_b64: str,
+    listing: Candidate | None = None,
 ) -> Verdict:
+    """listing: the product page B came from, given when A is only the item's tag."""
+    first = TAG_PHOTO_NOTE if listing is not None else "Photo A (the owner's photo):"
+    about_b = (
+        f"Photo B (found online, from the listing {listing.product_name!r} at "
+        f"{listing.product_page_url}):"
+        if listing is not None
+        else "Photo B (found online):"
+    )
     return await _screened(
         client,
         settings,
         "verify",
         VERIFY_SYSTEM,
         [
-            {"type": "text", "text": "Photo A (the owner's photo):"},
+            {"type": "text", "text": first},
             _image_block(owner_b64, cache=True),
-            {"type": "text", "text": "Photo B (found online):"},
+            {"type": "text", "text": about_b},
             _image_block(candidate_b64),
             {"type": "text", "text": "Do A and B show the very same item?"},
         ],
@@ -864,7 +894,9 @@ async def _fetch(
                     current = str(target.join(location))
                     continue
                 if response.status_code != 200:
-                    raise DownloadRefused(f"HTTP {response.status_code}")
+                    raise DownloadRefused(
+                        f"HTTP {response.status_code}", status=response.status_code
+                    )
                 content_type = response.headers.get("content-type", "").split(";")[0]
                 content_type = content_type.strip().lower()
                 if content_type not in allowed_types:
@@ -898,11 +930,45 @@ async def fetch_page(url: str) -> tuple[str, str]:
     """Fetch an HTML page from a public host: (text, final URL), or DownloadRefused.
 
     A longer page is cut short rather than refused: the product photo tags are near the top.
+    A shop that refuses the request (403, 429...) is asked again through the browser-fetch
+    service when it is set up.
     """
-    body, _, final_url = await _fetch(
-        url, "text/html,application/xhtml+xml", HTML_TYPES, MAX_PAGE_BYTES, cut_off=True
-    )
+    try:
+        body, _, final_url = await _fetch(
+            url, "text/html,application/xhtml+xml", HTML_TYPES, MAX_PAGE_BYTES, cut_off=True
+        )
+    except DownloadRefused as e:
+        browser = get_settings().browser_fetch_url
+        if not browser or e.status not in BLOCKED_STATUSES:
+            raise
+        logger.info("The shop refused %s (%s); reading it through the browser", url, e)
+        return await fetch_page_in_browser(browser, url), url
     return body.decode("utf-8", errors="replace"), final_url
+
+
+async def fetch_page_in_browser(service_url: str, url: str) -> str:
+    """The page's HTML from the browser-fetch service, or DownloadRefused.
+
+    The URL is checked to be on a public host first, like any other fetch.
+    """
+    await _vetted(url)
+    try:
+        async with httpx.AsyncClient(timeout=BROWSER_FETCH_SECONDS + 10) as client:
+            response = await client.post(
+                f"{service_url.rstrip('/')}/fetch",
+                json={"url": url, "timeout": BROWSER_FETCH_SECONDS},
+            )
+    except httpx.HTTPError as e:
+        raise DownloadRefused(f"browser-fetch unreachable: {type(e).__name__}") from None
+    if response.status_code != 200:
+        raise DownloadRefused(f"browser-fetch answered {response.status_code}")
+    try:
+        html = response.json()["html"]
+    except (ValueError, KeyError, TypeError):
+        raise DownloadRefused("browser-fetch gave no page") from None
+    if not isinstance(html, str) or not html.strip():
+        raise DownloadRefused("browser-fetch gave no page")
+    return html[:MAX_PAGE_BYTES]
 
 
 class _ProductImageParser(HTMLParser):
@@ -996,7 +1062,7 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
         yield url
     try:
         html, final_url = await asyncio.wait_for(
-            fetch_page(candidate.product_page_url), timeout=DOWNLOAD_BUDGET_SECONDS
+            fetch_page(candidate.product_page_url), timeout=PAGE_BUDGET_SECONDS
         )
     except Exception as e:
         logger.info("Could not read the product page %s: %s", candidate.product_page_url, e)
@@ -1043,6 +1109,31 @@ def _put_first(candidates: list[Candidate], url: str | None, name: str | None) -
     return [first, *[c for c in candidates if c.product_page_url != page]][:MAX_CANDIDATES]
 
 
+# Inditex tags print the article as model/quality/colour, e.g. "7558/309/898"; the brand's
+# product page opens on its first colour unless the URL names one.
+INDITEX_ARTICLE = re.compile(r"^\s*\d{4}\s*/\s*\d{3}\s*/\s*(\d{3})\s*$")
+# Shop host -> the query parameter that picks the colour on its product pages.
+COLOUR_PARAMETERS = {"pullandbear.com": "cS"}
+
+
+def colour_variant_url(url: str, article_number: str | None) -> str:
+    """The product page opened on the tag's colour when the shop's pages allow it, else url."""
+    match = INDITEX_ARTICLE.match(article_number or "")
+    if match is None:
+        return url
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    parameter = next(
+        (p for shop, p in COLOUR_PARAMETERS.items() if host == shop or host.endswith(f".{shop}")),
+        None,
+    )
+    if parameter is None:
+        return url
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != parameter]
+    query.append((parameter, match.group(1)))
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 async def find_clearer_photo(
     user_id: Any,
     owner_photo: Path,
@@ -1051,6 +1142,8 @@ async def find_clearer_photo(
     label_photo: Path | None = None,
     product_url: str | None = None,
     product_name: str | None = None,
+    article_number: str | None = None,
+    owner_photo_is_tag: bool = False,
     client: anthropic.AsyncAnthropic | None = None,
     image_service: ImageService | None = None,
     options: list[FoundPhoto] | None = None,
@@ -1060,6 +1153,9 @@ async def find_clearer_photo(
     When none matches and options is given, it is filled with up to MAX_OPTIONS stored photos,
     one per product that might be the item, best product first; the caller then owns their
     files. Raises on API errors and refusals; the caller records the outcome.
+
+    owner_photo_is_tag: the item's only photo is its tag (Scan the label without an item
+    photo), so found photos are checked against what the tag says rather than its looks.
     """
     settings = get_settings()
     client = client or make_client(settings)
@@ -1074,6 +1170,10 @@ async def find_clearer_photo(
             logger.info("Could not read the label photo: %s", e)
     candidates = await find_candidates(client, settings, context, owner_b64, label_b64)
     candidates = _put_first(candidates, product_url, product_name)
+    candidates = [
+        replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
+        for c in candidates
+    ]
     logger.info("Photo search found %d candidate(s)", len(candidates))
     for candidate in candidates:
         logger.info(
@@ -1176,7 +1276,13 @@ async def find_clearer_photo(
                         if confirmed_b64 is not None:
                             await check_gallery(candidate, confirmed_b64, paths, photo_b64)
                             continue
-                        verdict = await verify_same_item(client, settings, owner_b64, photo_b64)
+                        verdict = await verify_same_item(
+                            client,
+                            settings,
+                            owner_b64,
+                            photo_b64,
+                            listing=candidate if owner_photo_is_tag else None,
+                        )
                         strict_checks += 1
                     except BaseException:
                         image_service.delete_images(stored_files(paths))
