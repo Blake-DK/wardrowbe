@@ -92,6 +92,7 @@
     "confident": "{percent}% 확신",
     "dismiss": "닫기",
     "failedCount": "{count}개 실패",
+    "findingPhotosElapsed": "온라인에서 사진 찾는 중… {elapsed}",
     "queue": {
       "title": "AI 분석 대기열",
       "description": "지금 분석 중인 아이템과 현재 작업 진행 상황이에요.",

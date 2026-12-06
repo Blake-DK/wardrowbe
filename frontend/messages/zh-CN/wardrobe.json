@@ -92,6 +92,7 @@
     "confident": "{percent}% 置信度",
     "dismiss": "关闭",
     "failedCount": "{count} 件失败",
+    "findingPhotosElapsed": "正在网上查找照片… {elapsed}",
     "queue": {
       "title": "AI 分析队列",
       "description": "分析器当前正在处理的内容，以及本批次的进度。",

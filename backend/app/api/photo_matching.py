@@ -3,7 +3,7 @@ and items without a match, where the owner can give more details and search agai
 
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 
@@ -42,6 +42,7 @@ from app.services.photo_suggestion_service import (
     ApplyOutcome,
     UndoOutcome,
     apply_suggestion,
+    running_search_filter,
     suggestion_files,
     undo_suggestion,
 )
@@ -63,8 +64,6 @@ SEARCHES_PER_MINUTE = 10
 LABEL_READS_PER_MINUTE = 10
 DEFAULT_PAGE = 50
 MAX_PAGE = 200
-# A search request older than this with no end recorded is taken as lost, not running.
-SEARCHING_WINDOW = timedelta(minutes=15)
 
 NotFoundState = Literal["failed", "declined", "not_searched", "searching"]
 
@@ -246,10 +245,7 @@ def _not_found_query(user_id: UUID):
 
 
 def _running_hint_filter():
-    return and_(
-        PhotoSearchHint.finished_at.is_(None),
-        PhotoSearchHint.requested_at > datetime.now(UTC) - SEARCHING_WINDOW,
-    )
+    return running_search_filter()
 
 
 async def _count(db: AsyncSession, query) -> int:

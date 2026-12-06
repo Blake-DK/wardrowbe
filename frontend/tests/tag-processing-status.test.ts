@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tagProcessingLabel, formatAnalyzingElapsed } from '@/lib/hooks/use-items'
+import { tagProcessingLabel, formatAnalyzingElapsed, isItemBusy } from '@/lib/hooks/use-items'
 
 describe('tagProcessingLabel', () => {
   it('reports queued when ai_started_at is not set', () => {
@@ -41,5 +41,17 @@ describe('formatAnalyzingElapsed', () => {
     const started = '2026-08-12T10:00:05.000Z'
     const now = new Date('2026-08-12T10:00:00.000Z').getTime()
     expect(formatAnalyzingElapsed(started, now)).toBe('0s')
+  })
+})
+
+describe('isItemBusy', () => {
+  it('is busy while processing or while a photo search runs', () => {
+    expect(isItemBusy({ status: 'processing', photo_search_started_at: null })).toBe(true)
+    expect(isItemBusy({ status: 'ready', photo_search_started_at: '2026-12-06T09:24:54Z' })).toBe(true)
+  })
+
+  it('is not busy when ready with no search running', () => {
+    expect(isItemBusy({ status: 'ready', photo_search_started_at: null })).toBe(false)
+    expect(isItemBusy({ status: 'ready' })).toBe(false)
   })
 })

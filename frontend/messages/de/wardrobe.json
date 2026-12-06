@@ -92,6 +92,7 @@
     "confident": "{percent} % sicher",
     "dismiss": "Schließen",
     "failedCount": "{count} fehlgeschlagen",
+    "findingPhotosElapsed": "Fotos werden online gesucht… {elapsed}",
     "queue": {
       "title": "KI-Analyse-Warteschlange",
       "description": "Woran die Analyse gerade arbeitet und wie der aktuelle Durchlauf voranschreitet.",

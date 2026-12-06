@@ -187,7 +187,7 @@ class TestKeep:
         assert body["total"] == 0
 
     @pytest.mark.asyncio
-    async def test_keep_deletes_the_owners_photo_when_it_was_only_a_tag(
+    async def test_a_swap_of_a_tag_photo_deletes_the_tag_at_once(
         self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
     ):
         item, suggestion = await _pending_suggestion(
@@ -198,19 +198,22 @@ class TestKeep:
         tag_paths = (item.image_path, item.medium_path, item.thumbnail_path)
         for path in tag_paths:
             _write(path)
+
         accepted = await client.post(
             f"/api/v1/items/{item.id}/photo-suggestion/accept", headers=auth_headers
         )
+
         assert accepted.status_code == 200, accepted.text
-        # Until the swap is kept, the tag photo stays so undo can put it back.
-        assert all(_exists(path) for path in tag_paths)
-
-        response = await client.post(f"{BASE}/swapped/{suggestion.id}/keep", headers=auth_headers)
-
-        assert response.status_code == 204
+        # The tag has done its job: not kept among the extras, its files gone, and nothing
+        # left to review in Swapped.
         kept = await _item_state(db_session, item.id)
         assert tag_paths[0] not in [image.image_path for image in kept.additional_images]
+        assert kept.image_path != tag_paths[0]
         assert not any(_exists(path) for path in tag_paths)
+        await db_session.refresh(suggestion)
+        assert suggestion.reviewed_at is not None
+        body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
+        assert body["total"] == 0
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("action", ["keep", "undo"])
@@ -918,3 +921,32 @@ class TestOptions:
         db_session.expire_all()
         assert await db_session.get(PhotoSuggestion, suggestion_id) is None
         assert not any(_exists(path) for path in paths)
+
+
+class TestSearchingOnTheItem:
+    @pytest.mark.asyncio
+    async def test_items_show_when_their_photo_search_is_running(
+        self, client: AsyncClient, auth_headers, test_user, db_session
+    ):
+        searching = await _plain_item(db_session, test_user)
+        finished = await _plain_item(db_session, test_user)
+        lost = await _plain_item(db_session, test_user)
+        db_session.add_all(
+            [
+                PhotoSearchHint(item_id=searching.id),
+                PhotoSearchHint(item_id=finished.id, finished_at=datetime.now(UTC)),
+                PhotoSearchHint(
+                    item_id=lost.id, requested_at=datetime.now(UTC) - timedelta(hours=1)
+                ),
+            ]
+        )
+        await db_session.commit()
+
+        listed = (await client.get("/api/v1/items", headers=auth_headers)).json()["items"]
+        started = {i["id"]: i["photo_search_started_at"] for i in listed}
+        one = (await client.get(f"/api/v1/items/{searching.id}", headers=auth_headers)).json()
+
+        assert started[str(searching.id)] is not None
+        assert started[str(finished.id)] is None
+        assert started[str(lost.id)] is None
+        assert one["photo_search_started_at"] is not None
