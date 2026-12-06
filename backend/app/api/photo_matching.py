@@ -3,13 +3,15 @@ and items without a match, where the owner can give more details and search agai
 
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from difflib import SequenceMatcher
 from typing import Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -45,6 +47,13 @@ from app.services.photo_suggestion_service import (
     running_search_filter,
     suggestion_files,
     undo_suggestion,
+)
+from app.services.receipt_reader import (
+    MAX_LINES,
+    MAX_PRICE,
+    Receipt,
+    ReceiptLine,
+    read_receipt,
 )
 from app.services.tag_codes import tag_codes_or_none
 from app.utils.auth import can_include_signed_image_urls, get_current_user
@@ -675,34 +684,8 @@ async def _queue_search(
     return True
 
 
-@router.post(
-    "/items/{item_id}/search",
-    response_model=SearchRequested,
-    status_code=status.HTTP_202_ACCEPTED,
-)
-async def search_again(
-    item_id: UUID,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-    brand: Annotated[str | None, Form(max_length=100)] = None,
-    shop: Annotated[str | None, Form(max_length=100)] = None,
-    product_name: Annotated[str | None, Form(max_length=300)] = None,
-    product_url: Annotated[str | None, Form(max_length=2048)] = None,
-    notes: Annotated[str | None, Form(max_length=1000)] = None,
-    label: Annotated[UploadFile | None, File()] = None,
-) -> SearchRequested:
-    """Store what the owner told us about the item and search for its photos again."""
-    await rate_limit_by_user(
-        current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
-    )
-    if not get_settings().photo_search_active:
-        raise CodedHTTPException(
-            status.HTTP_409_CONFLICT, "PHOTO_SEARCH_DISABLED", "Photo search is turned off"
-        )
-    item = await ItemService(db).get_by_id_for_update(item_id, current_user.id)
-    if item is None:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-
+async def _check_searchable(db: AsyncSession, item: ClothingItem) -> None:
+    """Raises 409 when the item's photo already has found photos or a search running."""
     blocking = await db.scalar(
         select(PhotoSuggestion.id).where(
             PhotoSuggestion.item_id == item.id,
@@ -729,48 +712,26 @@ async def search_again(
             status.HTTP_409_CONFLICT, "PHOTO_SEARCH_RUNNING", "A search for this item is running"
         )
 
-    url = _clean(product_url)
-    if url is not None:
-        url = valid_web_url(url)
-        if url is None:
-            raise CodedHTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "INVALID_PRODUCT_URL",
-                "The product link must be a web address starting with http:// or https://",
-            )
 
-    hint = PhotoSearchHint(
-        item_id=item.id,
-        brand=_clean(brand),
-        shop=_clean(shop),
-        product_name=_clean(product_name),
-        product_url=url,
-        notes=(notes or "").strip() or None,
+async def _reuse_last_label(db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint) -> None:
+    """No new label photo: the last one the owner gave for this item is used again."""
+    previous = await db.scalar(
+        select(PhotoSearchHint)
+        .where(PhotoSearchHint.item_id == item.id, PhotoSearchHint.label_image_path.is_not(None))
+        .order_by(PhotoSearchHint.requested_at.desc())
+        .limit(1)
     )
-    if label is not None and label.filename:
-        label_content = await _read_label_photo(label)
-        if hint.product_url is None:
-            # The tag's QR code, read from the full-size photo before it is scaled down.
-            hint.product_url, _ = await asyncio.to_thread(tag_codes_or_none, label_content)
-        paths = await _store_label(label, current_user.id, label_content)
-        hint.label_image_path = paths["image_path"]
-        hint.label_medium_path = paths.get("medium_path")
-        hint.label_thumbnail_path = paths.get("thumbnail_path")
-    else:
-        # No new label photo: the last one the owner gave for this item is used again.
-        previous = await db.scalar(
-            select(PhotoSearchHint)
-            .where(
-                PhotoSearchHint.item_id == item.id, PhotoSearchHint.label_image_path.is_not(None)
-            )
-            .order_by(PhotoSearchHint.requested_at.desc())
-            .limit(1)
-        )
-        if previous is not None:
-            hint.label_image_path = previous.label_image_path
-            hint.label_medium_path = previous.label_medium_path
-            hint.label_thumbnail_path = previous.label_thumbnail_path
+    if previous is not None:
+        hint.label_image_path = previous.label_image_path
+        hint.label_medium_path = previous.label_medium_path
+        hint.label_thumbnail_path = previous.label_thumbnail_path
 
+
+async def _store_hint_and_queue(
+    db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint
+) -> None:
+    """Store the hint and queue the search of the item's photo; raises 503 if it cannot be
+    queued."""
     # The earlier search of this photo found nothing, its photos were declined, or it left
     # options the owner has not chosen from: this request replaces it, so the photo may be
     # searched again.
@@ -806,6 +767,67 @@ async def search_again(
             "PHOTO_SEARCH_QUEUE_FAILED",
             "The search could not be started. Try again in a moment.",
         )
+
+
+@router.post(
+    "/items/{item_id}/search",
+    response_model=SearchRequested,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def search_again(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    brand: Annotated[str | None, Form(max_length=100)] = None,
+    shop: Annotated[str | None, Form(max_length=100)] = None,
+    product_name: Annotated[str | None, Form(max_length=300)] = None,
+    product_url: Annotated[str | None, Form(max_length=2048)] = None,
+    notes: Annotated[str | None, Form(max_length=1000)] = None,
+    label: Annotated[UploadFile | None, File()] = None,
+) -> SearchRequested:
+    """Store what the owner told us about the item and search for its photos again."""
+    await rate_limit_by_user(
+        current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
+    )
+    if not get_settings().photo_search_active:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "PHOTO_SEARCH_DISABLED", "Photo search is turned off"
+        )
+    item = await ItemService(db).get_by_id_for_update(item_id, current_user.id)
+    if item is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    await _check_searchable(db, item)
+
+    url = _clean(product_url)
+    if url is not None:
+        url = valid_web_url(url)
+        if url is None:
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "INVALID_PRODUCT_URL",
+                "The product link must be a web address starting with http:// or https://",
+            )
+
+    hint = PhotoSearchHint(
+        item_id=item.id,
+        brand=_clean(brand),
+        shop=_clean(shop),
+        product_name=_clean(product_name),
+        product_url=url,
+        notes=(notes or "").strip() or None,
+    )
+    if label is not None and label.filename:
+        label_content = await _read_label_photo(label)
+        if hint.product_url is None:
+            # The tag's QR code, read from the full-size photo before it is scaled down.
+            hint.product_url, _ = await asyncio.to_thread(tag_codes_or_none, label_content)
+        paths = await _store_label(label, current_user.id, label_content)
+        hint.label_image_path = paths["image_path"]
+        hint.label_medium_path = paths.get("medium_path")
+        hint.label_thumbnail_path = paths.get("thumbnail_path")
+    else:
+        await _reuse_last_label(db, item, hint)
+    await _store_hint_and_queue(db, item, hint)
     return SearchRequested()
 
 
@@ -944,3 +966,264 @@ async def create_item_from_label(
     return ItemResponse.model_validate(item).set_image_urls_enabled(
         can_include_signed_image_urls(request)
     )
+
+
+# --- Scan a receipt --------------------------------------------------------------------------
+
+RECEIPT_READS_PER_MINUTE = 10
+RECEIPT_APPLIES_PER_MINUTE = 5
+# Items offered for each receipt line, best first.
+MAX_LINE_MATCHES = 6
+# A line's best item is chosen for the owner only from this score up (see _match_score).
+SUGGEST_SCORE = 5
+SAME_SHOP_RATIO = 0.8
+
+
+class ReceiptLineOut(BaseModel):
+    description: str | None = None
+    brand: str | None = None
+    article_number: str | None = None
+    colour: str | None = None
+    size: str | None = None
+    price: Decimal | None = None
+    item_type: str | None = None
+    primary_color: str | None = None
+    matches: list[MatchingItem] = []
+    suggested_item_id: UUID | None = None
+
+
+class ReceiptOut(BaseModel):
+    shop: str | None = None
+    purchase_date: date | None = None
+    currency: str | None = None
+    lines: list[ReceiptLineOut] = []
+
+
+class ReceiptApplyLine(BaseModel):
+    item_id: UUID
+    description: str | None = Field(default=None, max_length=300)
+    brand: str | None = Field(default=None, max_length=100)
+    article_number: str | None = Field(default=None, max_length=100)
+    colour: str | None = Field(default=None, max_length=100)
+    size: str | None = Field(default=None, max_length=50)
+    price: Decimal | None = Field(default=None, ge=0, le=MAX_PRICE, decimal_places=2)
+
+
+class ReceiptApply(BaseModel):
+    shop: str | None = Field(default=None, max_length=100)
+    purchase_date: date | None = None
+    lines: list[ReceiptApplyLine] = Field(min_length=1, max_length=MAX_LINES)
+
+
+class ReceiptLineResult(BaseModel):
+    item_id: UUID
+    state: Literal["searching", "has_photos", "running", "not_found", "failed"]
+
+
+class ReceiptApplied(BaseModel):
+    results: list[ReceiptLineResult]
+
+
+def _shop_key(value: str | None) -> str:
+    return "".join(c for c in (value or "").lower() if c.isalnum())
+
+
+def _same_shop(a: str | None, b: str | None) -> bool:
+    """'H&m' and 'H&M', 'Berska' and 'Bershka' are the same shop."""
+    a, b = _shop_key(a), _shop_key(b)
+    return bool(a and b) and (a == b or SequenceMatcher(None, a, b).ratio() >= SAME_SHOP_RATIO)
+
+
+def _match_score(
+    line: ReceiptLine, item: ClothingItem, shops: set[str], has_photos: bool, shop: str | None
+) -> int:
+    """How well an item fits a receipt line: type 4, colour 3, shop or brand 3, and 1 for an
+    item still without found photos, which is what a receipt is mostly scanned for."""
+    score = 0
+    if line.item_type and line.item_type == item.type:
+        score += 4
+    if line.primary_color and line.primary_color == item.primary_color:
+        score += 3
+    names = [line.brand, shop]
+    if any(_same_shop(name, known) for name in names for known in [*shops, item.brand]):
+        score += 3
+    if not has_photos:
+        score += 1
+    return score
+
+
+def match_receipt_lines(
+    receipt: Receipt,
+    items: list[ClothingItem],
+    shops: dict[UUID, set[str]],
+    with_photos: set[UUID],
+) -> list[tuple[list[ClothingItem], ClothingItem | None]]:
+    """For each line: the items that may be it, best first, and the one chosen for the owner.
+
+    An item is chosen for one line at most, the best scores first; one only scoring for being
+    without photos is never chosen.
+    """
+    scored = [
+        [
+            (
+                _match_score(
+                    line, item, shops.get(item.id, set()), item.id in with_photos, receipt.shop
+                ),
+                item,
+            )
+            for item in items
+        ]
+        for line in receipt.lines
+    ]
+    ranked = [
+        [item for score, item in sorted(row, key=lambda p: -p[0]) if score > 1][:MAX_LINE_MATCHES]
+        for row in scored
+    ]
+    chosen: list[ClothingItem | None] = [None] * len(receipt.lines)
+    taken: set[UUID] = set()
+    pairs = sorted(
+        ((score, n, item) for n, row in enumerate(scored) for score, item in row),
+        key=lambda p: -p[0],
+    )
+    for score, n, item in pairs:
+        if score < SUGGEST_SCORE:
+            break
+        if chosen[n] is None and item.id not in taken:
+            chosen[n] = item
+            taken.add(item.id)
+    return list(zip(ranked, chosen, strict=True))
+
+
+@router.post("/receipt/read", response_model=ReceiptOut)
+async def read_receipt_photo(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    receipt: Annotated[UploadFile, File()],
+) -> ReceiptOut:
+    """Scan a receipt, step 1: read the clothing on a receipt or an order screenshot, and offer
+    the owner's items that may be each line. Nothing is stored."""
+    await rate_limit_by_user(
+        current_user.id, "receipt-read", max_requests=RECEIPT_READS_PER_MINUTE, window_seconds=60
+    )
+    _require_photo_search()
+    content = await _read_label_photo(receipt)
+    try:
+        read = await read_receipt(content)
+    except PhotoSearchError as e:
+        logger.info(f"Receipt read for user {current_user.id} gave no usable answer: {e}")
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "RECEIPT_NOT_READ",
+            "The receipt could not be read",
+        ) from None
+    except ValueError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+    except Exception as e:
+        logger.warning(f"Receipt read for user {current_user.id} failed: {type(e).__name__}: {e}")
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "RECEIPT_NOT_READ", "The receipt could not be read"
+        ) from None
+
+    items = (
+        await db.scalars(
+            select(ClothingItem).where(
+                ClothingItem.user_id == current_user.id, ClothingItem.is_archived.is_(False)
+            )
+        )
+    ).all()
+    ids = [item.id for item in items]
+    shops: dict[UUID, set[str]] = {}
+    for item_id, shop in (
+        await db.execute(
+            select(PhotoSearchHint.item_id, PhotoSearchHint.shop)
+            .where(PhotoSearchHint.item_id.in_(ids), PhotoSearchHint.shop.is_not(None))
+            .distinct()
+        )
+    ).all():
+        shops.setdefault(item_id, set()).add(shop)
+    with_photos = set(
+        (
+            await db.scalars(
+                select(PhotoSuggestion.item_id).where(
+                    PhotoSuggestion.item_id.in_(ids),
+                    PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
+                )
+            )
+        ).all()
+    )
+    urls_on = can_include_signed_image_urls(request)
+    matched = match_receipt_lines(read, list(items), shops, with_photos)
+    return ReceiptOut(
+        shop=read.shop,
+        purchase_date=read.purchase_date,
+        currency=read.currency,
+        lines=[
+            ReceiptLineOut(
+                **line.model_dump(),
+                matches=[_item(item, urls_on) for item in ranked],
+                suggested_item_id=chosen.id if chosen else None,
+            )
+            for line, (ranked, chosen) in zip(read.lines, matched, strict=True)
+        ],
+    )
+
+
+@router.post("/receipt/apply", response_model=ReceiptApplied)
+async def apply_receipt(
+    body: ReceiptApply,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ReceiptApplied:
+    """Scan a receipt, step 2: for each line the owner matched to an item, keep the receipt's
+    details on the item and search for its photos with them."""
+    await rate_limit_by_user(
+        current_user.id, "receipt-apply", max_requests=RECEIPT_APPLIES_PER_MINUTE, window_seconds=60
+    )
+    _require_photo_search()
+    results: list[ReceiptLineResult] = []
+    seen: set[UUID] = set()
+    for line in body.lines:
+        if line.item_id in seen:
+            continue
+        seen.add(line.item_id)
+        item = await ItemService(db).get_by_id_for_update(line.item_id, current_user.id)
+        if item is None:
+            results.append(ReceiptLineResult(item_id=line.item_id, state="not_found"))
+            continue
+        # What the owner did not fill in themselves comes from the receipt.
+        if item.purchase_price is None and line.price is not None:
+            item.purchase_price = line.price
+        if item.purchase_date is None and body.purchase_date is not None:
+            item.purchase_date = body.purchase_date
+        on_receipt = {
+            "size": (_clean(line.size) or "")[:32],
+            "article_number": _clean(line.article_number),
+        }
+        new_tags = {k: v for k, v in on_receipt.items() if v and not (item.tags or {}).get(k)}
+        if new_tags:
+            item.tags = {**(item.tags or {}), **new_tags}
+        await db.commit()
+        try:
+            await _check_searchable(db, item)
+        except CodedHTTPException as e:
+            state = "running" if e.error_code == "PHOTO_SEARCH_RUNNING" else "has_photos"
+            results.append(ReceiptLineResult(item_id=item.id, state=state))
+            continue
+        hint = PhotoSearchHint(
+            item_id=item.id,
+            brand=_clean(line.brand),
+            shop=_clean(body.shop),
+            product_name=_clean(line.description),
+            notes=_label_notes(
+                _clean(line.article_number), _clean(line.colour), _clean(line.size), None
+            ),
+        )
+        await _reuse_last_label(db, item, hint)
+        try:
+            await _store_hint_and_queue(db, item, hint)
+        except CodedHTTPException:
+            results.append(ReceiptLineResult(item_id=item.id, state="failed"))
+            continue
+        results.append(ReceiptLineResult(item_id=item.id, state="searching"))
+    return ReceiptApplied(results=results)

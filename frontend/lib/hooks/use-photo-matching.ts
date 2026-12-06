@@ -14,6 +14,7 @@ import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
 import type {
   Item,
+  MatchingItem,
   MatchingPage,
   MatchingSection,
   MatchingSummary,
@@ -250,6 +251,74 @@ export function useAddFromLabel() {
         '/photo-matching/label/items',
         form,
         session?.accessToken || getAccessToken()
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
+    },
+  });
+}
+
+// One piece of clothing Scan a receipt read, with the owner's items that may be it.
+export interface ReceiptLine {
+  description: string | null;
+  brand: string | null;
+  article_number: string | null;
+  colour: string | null;
+  size: string | null;
+  price: string | null;
+  item_type: string | null;
+  primary_color: string | null;
+  matches: MatchingItem[];
+  suggested_item_id: string | null;
+}
+
+export interface ReceiptRead {
+  shop: string | null;
+  purchase_date: string | null;
+  currency: string | null;
+  lines: ReceiptLine[];
+}
+
+export type ReceiptLineState = 'searching' | 'has_photos' | 'running' | 'not_found' | 'failed';
+
+export function useReadReceipt() {
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (receipt: File) => {
+      const form = new FormData();
+      form.append('receipt', receipt);
+      return postForm<ReceiptRead>(
+        '/photo-matching/receipt/read',
+        form,
+        session?.accessToken || getAccessToken()
+      );
+    },
+  });
+}
+
+export interface ApplyReceiptInput {
+  shop: string | null;
+  purchase_date: string | null;
+  lines: Array<
+    Pick<ReceiptLine, 'description' | 'brand' | 'article_number' | 'colour' | 'size' | 'price'> & {
+      item_id: string;
+    }
+  >;
+}
+
+export function useApplyReceipt() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (input: ApplyReceiptInput) => {
+      applySessionToken(session);
+      return api.post<{ results: Array<{ item_id: string; state: ReceiptLineState }> }>(
+        '/photo-matching/receipt/apply',
+        input
       );
     },
     onSuccess: () => {

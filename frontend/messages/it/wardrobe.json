@@ -515,7 +515,28 @@
       "error": "Impossibile avviare la ricerca.",
       "labelKept": "Viene riutilizzata la foto dell'etichetta dell'ultima volta."
     },
-    "viewLarger": "Ingrandisci"
+    "viewLarger": "Ingrandisci",
+    "receipt": {
+      "open": "Scansiona uno scontrino",
+      "title": "Scansiona uno scontrino",
+      "subtitle": "Trova le foto dei capi che hai già, partendo dallo scontrino.",
+      "intro": "Fotografa uno scontrino o fai uno screenshot di un ordine online. Leggiamo cosa hai comprato e lo abbiniamo ai tuoi capi.",
+      "takeButton": "Fotografa uno scontrino",
+      "takeHint": "Uno scontrino cartaceo o lo screenshot di un ordine. Avvicinati perché le scritte piccole siano nitide.",
+      "reading": "Lettura dello scontrino…",
+      "readFailed": "Non siamo riusciti a leggere lo scontrino. Prova con una foto più nitida.",
+      "noLines": "Non abbiamo trovato capi su questo scontrino.",
+      "retake": "Scansiona un altro scontrino",
+      "found": "{count, plural, one {# capo trovato} other {# capi trovati}}",
+      "whichItem": "Quale dei tuoi capi è?",
+      "notInWardrobe": "Non è nel mio guardaroba",
+      "noMatches": "Nessuno dei tuoi capi somiglia a questo.",
+      "apply": "{count, plural, =0 {Scegli i tuoi capi qui sopra} one {Cerca foto per # capo} other {Cerca foto per # capi}}",
+      "applying": "Salvataggio…",
+      "applied": "{count, plural, one {Cerchiamo foto per # capo} other {Cerchiamo foto per # capi}}. Le troverai qui.",
+      "appliedNoSearch": "Salvato. Questi capi hanno già delle foto o sono in ricerca.",
+      "applyFailed": "Non ha funzionato. Riprova."
+    }
   },
   "gaps": {
     "title": "Lacune del guardaroba",
