@@ -108,7 +108,8 @@
     "neckwear": "颈部配饰",
     "outer_layer": "外层",
     "socks": "袜子",
-    "suit": "西装"
+    "suit": "西装",
+    "underwear": "内衣"
   },
   "seasons": {
     "all-season": "四季",
@@ -221,6 +222,7 @@
     "blouse": "女士衬衫",
     "bodysuit": "连体紧身衣",
     "boots": "靴子",
+    "bra": "文胸",
     "camisole": "吊带背心",
     "cardigan": "开衫",
     "coat": "大衣",
@@ -253,6 +255,7 @@
     "tie": "领带",
     "tights": "连裤袜",
     "top": "上装",
+    "underwear": "内衣",
     "vest": "马甲",
     "watch": "手表"
   },

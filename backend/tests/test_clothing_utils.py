@@ -273,6 +273,7 @@ def test_canonical_role_order_is_the_vocabulary_role_order():
         "socks",
         "neckwear",
         "accessory",
+        "underwear",
     )
 
 
@@ -658,3 +659,9 @@ def test_fill_dresses_all_three_regions():
     ranked, ranked_types = _typed("dress", "shirt", "jeans", "boots")
     filled = fill_missing_regions([bag], ranked, outfit_types | ranked_types)
     assert filled == [bag, ranked[0], ranked[3]]
+
+
+def test_a_bra_goes_under_a_top_and_takes_no_slot():
+    top, bra, pants = _ids(3)
+    item_type_map = {top: "top", bra: "bra", pants: "pants"}
+    assert deduplicate_by_body_slot([top, bra, pants], item_type_map) == [top, bra, pants]

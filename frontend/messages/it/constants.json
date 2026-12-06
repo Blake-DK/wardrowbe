@@ -108,7 +108,8 @@
     "neckwear": "Collo",
     "outer_layer": "Strato esterno",
     "socks": "Calzini",
-    "suit": "Completo"
+    "suit": "Completo",
+    "underwear": "Intimo"
   },
   "seasons": {
     "all-season": "Tutte le stagioni",
@@ -221,6 +222,7 @@
     "blouse": "Blusa",
     "bodysuit": "Body",
     "boots": "Stivali",
+    "bra": "Reggiseno",
     "camisole": "Top a spalline",
     "cardigan": "Cardigan",
     "coat": "Cappotto",
@@ -253,6 +255,7 @@
     "tie": "Cravatta",
     "tights": "Collant",
     "top": "Top",
+    "underwear": "Intimo",
     "vest": "Gilet",
     "watch": "Orologio"
   },

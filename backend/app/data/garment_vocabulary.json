@@ -1,5 +1,5 @@
 {
-  "roles": ["full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom", "legwear", "footwear", "socks", "neckwear", "accessory"],
+  "roles": ["full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom", "legwear", "footwear", "socks", "neckwear", "accessory", "underwear"],
   "types": [
     {"value": "shirt", "role": "base_top", "wash_interval": 2, "subtypes": ["henley", "button-down", "oxford", "flannel", "hawaiian", "camp-collar"]},
     {"value": "t-shirt", "role": "base_top", "wash_interval": 1},
@@ -41,7 +41,9 @@
     {"value": "flats", "role": "footwear", "wash_interval": 15},
     {"value": "overalls", "role": "bottom", "wash_interval": 5},
     {"value": "poncho", "role": "outer_layer", "wash_interval": 8},
-    {"value": "watch", "role": "accessory", "wash_interval": 20}
+    {"value": "watch", "role": "accessory", "wash_interval": 20},
+    {"value": "underwear", "role": "underwear", "wash_interval": 1},
+    {"value": "bra", "role": "underwear", "wash_interval": 3}
   ],
   "materials": ["cotton", "denim", "leather", "wool", "polyester", "silk", "linen", "knit", "fleece", "suede", "velvet", "nylon", "canvas", "down", "shearling"],
   "formality": ["very-casual", "casual", "smart-casual", "business-casual", "formal", "very-formal"],

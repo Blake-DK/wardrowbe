@@ -43,7 +43,8 @@ def count_composition(type_counts: list[tuple[str | None, int]]) -> WardrobeComp
 
 def _slots_for_type(item_type: str) -> frozenset[str]:
     role = ITEM_ROLE.get(item_type)
-    if not role or role == "accessory":
+    # Underwear takes no slot either: a bralette goes under a mesh top, not instead of it.
+    if not role or role in ("accessory", "underwear"):
         return frozenset()
     # A hoodie or sweater goes under a jacket and over a shirt, and a vest or cardigan can go
     # over it, so a garment worn alone only clashes with another of its own type.

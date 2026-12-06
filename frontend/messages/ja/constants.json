@@ -108,7 +108,8 @@
     "neckwear": "ネックウェア",
     "outer_layer": "アウター",
     "socks": "ソックス",
-    "suit": "スーツ"
+    "suit": "スーツ",
+    "underwear": "下着"
   },
   "seasons": {
     "all-season": "オールシーズン",
@@ -221,6 +222,7 @@
     "blouse": "ブラウス",
     "bodysuit": "ボディスーツ",
     "boots": "ブーツ",
+    "bra": "ブラジャー",
     "camisole": "キャミソール",
     "cardigan": "カーディガン",
     "coat": "コート",
@@ -253,6 +255,7 @@
     "tie": "ネクタイ",
     "tights": "タイツ",
     "top": "トップス",
+    "underwear": "下着",
     "vest": "ベスト",
     "watch": "腕時計"
   },
