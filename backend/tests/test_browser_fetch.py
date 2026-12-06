@@ -1,6 +1,7 @@
 """Shop pages that refuse plain requests: the browser-fetch service, the app's fallback to it,
 the tag's colour on the product page, and checking found photos against a tag-only photo."""
 
+import html
 import json
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -16,6 +17,8 @@ from app.services.photo_search import (
     colour_variant_url,
     fetch_page,
     find_clearer_photo,
+    inditex_detail_url,
+    inditex_gallery,
 )
 from app.workers.photo_search import photo_is_tag
 from browser_fetch import server
@@ -311,3 +314,95 @@ class TestPageWithoutPhotos:
 
         assert urls == []
         browser.assert_not_awaited()
+
+
+PB_PAGE = "https://www.pullandbear.com/ae/hoodie-l07558309?cS=898"
+PB_IDS = "inditex.iStoreId = 25009531;\ninditex.iLangId = -1;\ninditex.iCatalogId = 20309459;\n"
+PB_PRODUCT = "inditex.iProductId = 749635042;"
+PB_FEED_URL = (
+    "https://www.pullandbear.com/itxrest/2/catalog/store/25009531/20309459/category/0/"
+    "product/749635042/detail?languageId=-1&appId=1"
+)
+
+
+def _media(media_id, name, clazz=1):
+    url = f"https://static.example.net/assets/{media_id}/{name}.jpg"
+    return {"idMedia": media_id, "clazz": clazz, "extraInfo": {"url": url}}
+
+
+def _colour(code, medias, gallery):
+    return {
+        "colorCode": code,
+        "xmediaItems": [{"medias": medias}],
+        "xmediaLocations": [{"set": 0, "locations": [{"location": 0, "mediaLocations": gallery}]}],
+    }
+
+
+def _feed(*colours):
+    """The product detail feed as Chromium shows it: the JSON in a <pre>, HTML-escaped."""
+    text = json.dumps({"id": 1, "detail": {"xmedia": list(colours)}})
+    return f"<html><body><pre>{html.escape(text)}</pre></body></html>"
+
+
+FEED = _feed(
+    _colour("803", [_media("a", "803-M")], ["a"]),
+    _colour(
+        "898",
+        [
+            _media("s", "COLOR_898", clazz=2),
+            _media("k", "898-K1"),
+            _media("b", "898-A2M"),
+            _media("m", "898-M"),
+        ],
+        ["m", "b", "s"],
+    ),
+)
+
+
+class TestInditexGallery:
+    def test_the_feed_is_found_from_the_ids_the_page_names(self):
+        assert inditex_detail_url(PB_IDS + PB_PRODUCT, PB_PAGE) == PB_FEED_URL
+        assert inditex_detail_url(PB_IDS, PB_PAGE) is None
+        assert inditex_detail_url(PB_IDS + PB_PRODUCT, SHOP_PAGE) is None
+
+    def test_the_tags_colour_in_the_gallerys_order_without_the_swatch(self):
+        names = [u.rsplit("/", 1)[-1] for u in inditex_gallery(FEED, "898")]
+
+        assert names == ["898-M.jpg", "898-A2M.jpg"]
+
+    def test_an_unknown_colour_gets_the_first_and_a_bad_feed_gets_none(self):
+        assert inditex_gallery(FEED, None) == ["https://static.example.net/assets/a/803-M.jpg"]
+        assert inditex_gallery("<html>blocked</html>", "898") == []
+        assert inditex_gallery(_feed(), "898") == []
+
+    @pytest.mark.asyncio
+    async def test_the_gallery_comes_before_the_pages_own_photo(self, monkeypatch):
+        page = PRODUCT + f"<script>{PB_IDS}{PB_PRODUCT}</script>"
+        monkeypatch.setattr(photo_search, "fetch_page", AsyncMock(return_value=(page, PB_PAGE)))
+        browser = AsyncMock(return_value=FEED)
+        monkeypatch.setattr(photo_search, "fetch_page_in_browser", browser)
+        _browser_on(monkeypatch)
+        candidate = photo_search.Candidate("Hoodie", PB_PAGE, [], 0.9)
+
+        urls = [u async for u in photo_search.candidate_image_urls(candidate)]
+
+        browser.assert_awaited_once_with(BROWSER, PB_FEED_URL)
+        assert [u.rsplit("/", 1)[-1] for u in urls] == [
+            "898-M.jpg",
+            "898-A2M.jpg",
+            "hoodie-898.jpg",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_without_the_feed_the_pages_own_photo_is_still_used(self, monkeypatch):
+        page = PRODUCT + f"<script>{PB_IDS}{PB_PRODUCT}</script>"
+        monkeypatch.setattr(photo_search, "fetch_page", AsyncMock(return_value=(page, PB_PAGE)))
+        monkeypatch.setattr(
+            photo_search, "fetch_page_in_browser", AsyncMock(side_effect=DownloadRefused("no"))
+        )
+        _browser_on(monkeypatch)
+        candidate = photo_search.Candidate("Hoodie", PB_PAGE, [], 0.9)
+
+        urls = [u async for u in photo_search.candidate_image_urls(candidate)]
+
+        assert urls == ["https://static.example.net/hoodie-898.jpg"]
