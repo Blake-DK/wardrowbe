@@ -133,15 +133,21 @@ class TestReadRoute:
         monkeypatch,
     ):
         shirt = await _with_suggestion(
-            db_session, test_user, PhotoSuggestionStatus.failed, type="shirt", primary_color="white"
+            db_session, test_user, PhotoSuggestionStatus.failed, primary_color="white"
         )
         db_session.add(PhotoSearchHint(item_id=shirt.id, shop="lefties"))
-        pink_shirt = await _plain_item(db_session, test_user, type="shirt", primary_color="pink")
-        await _plain_item(db_session, test_user, type="dress", primary_color="red")
-        await _plain_item(
-            db_session, test_user, type="shirt", primary_color="white", is_archived=True
-        )
-        await _plain_item(db_session, other_user, type="shirt", primary_color="white")
+        pink_shirt = await _plain_item(db_session, test_user, primary_color="pink")
+        dress = await _plain_item(db_session, test_user, primary_color="red")
+        archived = await _plain_item(db_session, test_user, primary_color="white", is_archived=True)
+        strangers = await _plain_item(db_session, other_user, primary_color="white")
+        for item, kind in [
+            (shirt, "shirt"),
+            (pink_shirt, "shirt"),
+            (dress, "dress"),
+            (archived, "shirt"),
+            (strangers, "shirt"),
+        ]:
+            item.type = kind
         await db_session.commit()
         monkeypatch.setattr(
             "app.api.photo_matching.read_receipt", AsyncMock(return_value=parse_receipt(READ))
