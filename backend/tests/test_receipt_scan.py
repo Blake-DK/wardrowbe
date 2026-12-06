@@ -394,9 +394,7 @@ class TestApplyRoute:
         assert response.status_code == 200, response.text
         results = response.json()["results"]
         assert [r["state"] for r in results] == ["searching", "searching"]
-        shirt, trousers = [
-            await db_session.get(ClothingItem, UUID(r["item_id"])) for r in results
-        ]
+        shirt, trousers = [await db_session.get(ClothingItem, UUID(r["item_id"])) for r in results]
         assert (shirt.user_id, shirt.type, shirt.name, shirt.primary_color) == (
             test_user.id,
             "shirt",
@@ -414,7 +412,10 @@ class TestApplyRoute:
         assert (hint.shop, hint.product_name) == ("Lefties", "Basic poplin shirt")
         args, _ = queue.enqueue_job.call_args_list[0]
         assert args == (
-            "search_item_photo", str(shirt.id), shirt.image_path, [LABEL_ONLY, RECEIPT_LINE]
+            "search_item_photo",
+            str(shirt.id),
+            shirt.image_path,
+            [LABEL_ONLY, RECEIPT_LINE],
         )
 
     @pytest.mark.asyncio
