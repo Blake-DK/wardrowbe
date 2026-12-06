@@ -13,7 +13,7 @@ from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
-from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.garment_vocabulary import NOT_IN_OUTFITS, render_outfit_prompt
 from app.utils.prompts import load_prompt, picked_item_ids
 from app.utils.timezone import get_user_today
 
@@ -62,6 +62,7 @@ class PairingService:
                 ClothingItem.status == ItemStatus.ready,
                 ClothingItem.is_archived.is_(False),
                 ClothingItem.id.notin_(skip_ids),
+                ClothingItem.type.notin_(NOT_IN_OUTFITS),
             )
         )
         result = await self.db.execute(query)

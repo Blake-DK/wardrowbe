@@ -221,6 +221,7 @@
     "blouse": "Blouse",
     "bodysuit": "Bodysuit",
     "boots": "Boots",
+    "bra": "Bra",
     "camisole": "Camisole",
     "cardigan": "Cardigan",
     "coat": "Coat",
@@ -253,6 +254,7 @@
     "tie": "Tie",
     "tights": "Tights",
     "top": "Top",
+    "underwear": "Underwear",
     "vest": "Waistcoat",
     "watch": "Watch"
   },

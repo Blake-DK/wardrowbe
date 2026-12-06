@@ -221,6 +221,7 @@
     "blouse": "女襯衫",
     "bodysuit": "連身緊身衣",
     "boots": "靴子",
+    "bra": "胸罩",
     "camisole": "細肩帶背心",
     "cardigan": "開襟衫",
     "coat": "大衣",
@@ -253,6 +254,7 @@
     "tie": "領帶",
     "tights": "連褲襪",
     "top": "上衣",
+    "underwear": "內衣",
     "vest": "馬甲",
     "watch": "手錶"
   },

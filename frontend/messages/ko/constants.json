@@ -221,6 +221,7 @@
     "blouse": "블라우스",
     "bodysuit": "바디수트",
     "boots": "부츠",
+    "bra": "브라",
     "camisole": "캐미솔",
     "cardigan": "가디건",
     "coat": "코트",
@@ -253,6 +254,7 @@
     "tie": "넥타이",
     "tights": "타이츠",
     "top": "상의",
+    "underwear": "속옷",
     "vest": "조끼",
     "watch": "시계"
   },

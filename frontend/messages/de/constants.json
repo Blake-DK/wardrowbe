@@ -221,6 +221,7 @@
     "blouse": "Bluse",
     "bodysuit": "Body",
     "boots": "Stiefel",
+    "bra": "BH",
     "camisole": "Trägertop",
     "cardigan": "Strickjacke",
     "coat": "Mantel",
@@ -253,6 +254,7 @@
     "tie": "Krawatte",
     "tights": "Strumpfhose",
     "top": "Top",
+    "underwear": "Unterwäsche",
     "vest": "Weste",
     "watch": "Armbanduhr"
   },

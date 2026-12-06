@@ -221,6 +221,7 @@
     "blouse": "Blusa",
     "bodysuit": "Body",
     "boots": "Stivali",
+    "bra": "Reggiseno",
     "camisole": "Top a spalline",
     "cardigan": "Cardigan",
     "coat": "Cappotto",
@@ -253,6 +254,7 @@
     "tie": "Cravatta",
     "tights": "Collant",
     "top": "Top",
+    "underwear": "Intimo",
     "vest": "Gilet",
     "watch": "Orologio"
   },

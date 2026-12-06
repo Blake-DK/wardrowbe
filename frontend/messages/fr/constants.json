@@ -221,6 +221,7 @@
     "blouse": "Chemisier",
     "bodysuit": "Body",
     "boots": "Bottes",
+    "bra": "Soutien-gorge",
     "camisole": "Caraco",
     "cardigan": "Gilet",
     "coat": "Manteau",
@@ -253,6 +254,7 @@
     "tie": "Cravate",
     "tights": "Collants",
     "top": "Haut",
+    "underwear": "Sous-vêtements",
     "vest": "Gilet sans manches",
     "watch": "Montre"
   },

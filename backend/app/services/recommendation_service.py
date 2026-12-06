@@ -50,7 +50,7 @@ from app.utils.clothing import (
     remove_legwear,
 )
 from app.utils.errors import Coded, CodedValueError
-from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.garment_vocabulary import NOT_IN_OUTFITS, render_outfit_prompt
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -213,6 +213,7 @@ class RecommendationService:
                 ClothingItem.user_id == user.id,
                 ClothingItem.status == ItemStatus.ready,
                 ClothingItem.is_archived.is_(False),
+                ClothingItem.type.notin_(NOT_IN_OUTFITS),
             )
         )
 

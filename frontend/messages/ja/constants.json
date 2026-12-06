@@ -221,6 +221,7 @@
     "blouse": "ブラウス",
     "bodysuit": "ボディスーツ",
     "boots": "ブーツ",
+    "bra": "ブラジャー",
     "camisole": "キャミソール",
     "cardigan": "カーディガン",
     "coat": "コート",
@@ -253,6 +254,7 @@
     "tie": "ネクタイ",
     "tights": "タイツ",
     "top": "トップス",
+    "underwear": "下着",
     "vest": "ベスト",
     "watch": "腕時計"
   },
