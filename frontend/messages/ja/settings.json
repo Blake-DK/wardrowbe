@@ -125,6 +125,19 @@
     "favoriteColors": "好きな色"
   },
   "confirmReset": "すべての設定をデフォルトに戻してもよろしいですか？",
+  "itemTypes": {
+    "add": "種類を追加",
+    "addError": "種類を追加できませんでした",
+    "added": "種類を追加しました",
+    "description": "アイテムの追加や編集で選ぶ一覧に、自分の種類を追加できます。",
+    "hint": "「着用方法」は、コーデ提案でその種類をどこに使うかを決めます。下着はコーデに提案されません。種類を削除しても、その種類のアイテムはそのまま残ります。",
+    "name": "名前",
+    "namePlaceholder": "例：スポーツブラ",
+    "remove": "{name}を削除",
+    "removeError": "種類を削除できませんでした",
+    "title": "服の種類",
+    "wornAs": "着用方法"
+  },
   "location": {
     "approximateDetected": "おおよその位置情報を入力しました。確認して保存してください。",
     "approximateDetectedWithReason": "{reason} おおよその位置情報を入力しました。確認して保存してください。",

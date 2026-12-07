@@ -84,8 +84,9 @@ def types_for_role(role: str) -> list[str]:
     return [entry["value"] for entry in _DATA["types"] if entry["role"] == role]
 
 
-# Never offered for an outfit or a pairing: nobody plans the day around them.
-NOT_IN_OUTFITS: frozenset[str] = frozenset(types_for_role("underwear"))
+# Never offered for an outfit or a pairing: nobody plans the day around them. A set, like the
+# ITEM_ROLE dict, because custom types are added to both (services/item_types.py).
+NOT_IN_OUTFITS: set[str] = set(types_for_role("underwear"))
 
 
 def render_tagging_prompt(template: str) -> str:

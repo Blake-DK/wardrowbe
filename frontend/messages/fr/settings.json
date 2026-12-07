@@ -125,6 +125,19 @@
     "favoriteColors": "Couleurs préférées"
   },
   "confirmReset": "Êtes-vous sûr de vouloir réinitialiser toutes les préférences aux valeurs par défaut ?",
+  "itemTypes": {
+    "add": "Ajouter le type",
+    "addError": "Impossible d'ajouter le type",
+    "added": "Type ajouté",
+    "description": "Ajoute tes propres types à la liste proposée quand tu ajoutes ou modifies un article.",
+    "hint": "« Porté comme » indique aux suggestions de tenues où va ce type. Les sous-vêtements ne sont jamais proposés dans une tenue. Supprimer un type ne change pas les articles de ce type.",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Brassière de sport",
+    "remove": "Supprimer {name}",
+    "removeError": "Impossible de supprimer le type",
+    "title": "Types de vêtements",
+    "wornAs": "Porté comme"
+  },
   "location": {
     "approximateDetected": "Localisation approximative renseignée. Vérifiez-la puis enregistrez.",
     "approximateDetectedWithReason": "{reason} Localisation approximative renseignée. Vérifiez-la puis enregistrez.",

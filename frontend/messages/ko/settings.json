@@ -125,6 +125,19 @@
     "favoriteColors": "좋아하는 색상"
   },
   "confirmReset": "모든 설정을 기본값으로 초기화하시겠어요?",
+  "itemTypes": {
+    "add": "종류 추가",
+    "addError": "종류를 추가하지 못했어요",
+    "added": "종류를 추가했어요",
+    "description": "아이템을 추가하거나 수정할 때 고르는 목록에 나만의 종류를 추가하세요.",
+    "hint": "\"착용 방식\"은 코디 추천에서 이 종류가 어디에 쓰이는지 알려 줍니다. 속옷은 코디에 추천되지 않아요. 종류를 삭제해도 그 종류의 아이템은 그대로 남아요.",
+    "name": "이름",
+    "namePlaceholder": "예: 스포츠 브라",
+    "remove": "{name} 삭제",
+    "removeError": "종류를 삭제하지 못했어요",
+    "title": "의류 종류",
+    "wornAs": "착용 방식"
+  },
   "location": {
     "approximateDetected": "대략적인 위치가 입력되었어요. 확인 후 저장하세요.",
     "approximateDetectedWithReason": "{reason} 대략적인 위치가 입력되었어요. 확인 후 저장하세요.",

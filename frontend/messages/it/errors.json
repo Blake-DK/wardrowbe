@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "Questo elemento è cambiato da quando è stato caricato. Ricaricalo e riprova.",
   "ITEM_HAS_NO_IMAGE": "Questo capo non ha ancora una foto. Aggiungine una prima.",
   "ITEM_NOT_FOUND": "Capo non trovato.",
+  "ITEM_TYPE_EXISTS": "Questo tipo è già nell'elenco.",
+  "ITEM_TYPE_INVALID": "Usa lettere, numeri e spazi per il nome e scegli come si indossa.",
   "JOB_QUEUE_UNAVAILABLE": "Non siamo riusciti ad avviare l'analisi in questo momento. Riprova tra un attimo.",
   "LABEL_NOT_READ": "Non siamo riusciti a leggere l'etichetta. Compila quello che puoi o scatta una foto più nitida.",
   "RECEIPT_NOT_READ": "Non siamo riusciti a leggere lo scontrino. Prova una foto più nitida, vicino agli articoli.",

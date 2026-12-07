@@ -125,6 +125,19 @@
     "favoriteColors": "喜欢的颜色"
   },
   "confirmReset": "确定要将所有偏好恢复为默认值吗？",
+  "itemTypes": {
+    "add": "添加类型",
+    "addError": "无法添加该类型",
+    "added": "已添加类型",
+    "description": "把你自己的类型加入添加或编辑衣物时可选的列表。",
+    "hint": "“穿着方式”告诉穿搭推荐这种类型穿在哪里。内衣不会出现在穿搭推荐中。删除类型不会改变该类型的衣物。",
+    "name": "名称",
+    "namePlaceholder": "例如：运动文胸",
+    "remove": "删除{name}",
+    "removeError": "无法删除该类型",
+    "title": "衣物类型",
+    "wornAs": "穿着方式"
+  },
   "location": {
     "approximateDetected": "已填入大致位置。请确认后保存。",
     "approximateDetectedWithReason": "{reason} 已填入大致位置。请确认后保存。",

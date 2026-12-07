@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "Cet élément a changé depuis son chargement. Rechargez-le et réessayez.",
   "ITEM_HAS_NO_IMAGE": "Cet article n'a pas encore de photo. Ajoutez-en une d'abord.",
   "ITEM_NOT_FOUND": "Élément introuvable",
+  "ITEM_TYPE_EXISTS": "Ce type est déjà dans la liste.",
+  "ITEM_TYPE_INVALID": "Utilise des lettres, des chiffres et des espaces pour le nom, et choisis comment il se porte.",
   "JOB_QUEUE_UNAVAILABLE": "Nous n'avons pas pu lancer l'analyse pour le moment. Veuillez réessayer dans un instant.",
   "LABEL_NOT_READ": "Nous n'avons pas pu lire cette étiquette. Remplissez ce que vous pouvez ou prenez une photo plus nette.",
   "RECEIPT_NOT_READ": "Nous n'avons pas pu lire ce ticket. Essayez une photo plus nette, au plus près des articles.",

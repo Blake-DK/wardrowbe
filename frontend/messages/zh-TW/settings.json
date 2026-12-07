@@ -125,6 +125,19 @@
     "favoriteColors": "喜愛的顏色"
   },
   "confirmReset": "確定要將所有偏好重設為預設值嗎？",
+  "itemTypes": {
+    "add": "新增類型",
+    "addError": "無法新增此類型",
+    "added": "已新增類型",
+    "description": "把你自己的類型加入新增或編輯衣物時可選的清單。",
+    "hint": "「穿著方式」告訴穿搭推薦這種類型穿在哪裡。內衣不會出現在穿搭推薦中。刪除類型不會改變該類型的衣物。",
+    "name": "名稱",
+    "namePlaceholder": "例如：運動內衣",
+    "remove": "刪除{name}",
+    "removeError": "無法刪除此類型",
+    "title": "衣物類型",
+    "wornAs": "穿著方式"
+  },
   "location": {
     "approximateDetected": "已填入大致位置。請確認後儲存。",
     "approximateDetectedWithReason": "{reason} 已填入大致位置。請確認後儲存。",

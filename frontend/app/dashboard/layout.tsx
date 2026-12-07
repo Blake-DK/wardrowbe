@@ -15,6 +15,7 @@ import { UploadQueueIndicator } from '@/components/upload-queue-indicator';
 import { ImageLightbox } from '@/components/image-lightbox';
 import { LightboxProvider } from '@/lib/lightbox-context';
 import { useAuth } from '@/lib/hooks/use-auth';
+import { loadCustomItemTypes } from '@/lib/custom-item-types';
 
 export default function DashboardLayout({
   children,
@@ -33,6 +34,11 @@ export default function DashboardLayout({
       router.push('/login');
     }
   }, [isLoading, isAuthenticated, router]);
+
+  // The types people added in Settings, for every type picker under the dashboard.
+  useEffect(() => {
+    if (isAuthenticated) void loadCustomItemTypes().catch(() => undefined);
+  }, [isAuthenticated]);
 
   // Check onboarding status from API user
   useEffect(() => {

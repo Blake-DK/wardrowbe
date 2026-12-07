@@ -125,6 +125,19 @@
     "favoriteColors": "Favorite Colors"
   },
   "confirmReset": "Are you sure you want to reset all preferences to defaults?",
+  "itemTypes": {
+    "add": "Add type",
+    "addError": "Could not add the type",
+    "added": "Type added",
+    "description": "Add your own types to the list you pick from when you add or edit an item.",
+    "hint": "“Worn as” tells outfit suggestions where the type goes. Underwear is never suggested in outfits. Removing a type leaves items of that type as they are.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Sports bra",
+    "remove": "Remove {name}",
+    "removeError": "Could not remove the type",
+    "title": "Clothing types",
+    "wornAs": "Worn as"
+  },
   "location": {
     "approximateDetected": "Approximate location filled in. Review it, then save.",
     "approximateDetectedWithReason": "{reason} Approximate location filled in. Review it, then save.",
