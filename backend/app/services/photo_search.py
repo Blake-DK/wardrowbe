@@ -85,11 +85,15 @@ MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
 MAX_REDIRECTS = 3
 DOWNLOAD_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 DOWNLOAD_BUDGET_SECONDS = 30
-# A product page may go through the browser-fetch service, which runs the page's scripts first.
-PAGE_BUDGET_SECONDS = 60
+# A product page may go through the browser-fetch service, which runs the page's scripts first:
+# the plain read gets PLAIN_PAGE_SECONDS, then the browser its own time and a margin.
+PLAIN_PAGE_SECONDS = 15
 BROWSER_FETCH_SECONDS = 45
-# Shop answers that mean "not to this client"; the page is then read through the browser.
-BLOCKED_STATUSES = frozenset({401, 403, 429, 503})
+PAGE_BUDGET_SECONDS = PLAIN_PAGE_SECONDS + BROWSER_FETCH_SECONDS + 15
+# The <title> of a shop's "page not found" page (e.g. "404 Not Found", "Page not found").
+NOT_FOUND_TITLE = re.compile(
+    r"<title[^>]*>[^<]*(\b404\b|not found|page not found|no longer available)[^<]*</title>", re.I
+)
 DEFAULT_PORTS = {"http": 80, "https": 443}
 VIEWS = tuple(PhotoView)
 # Older answers (and rows) said "worn" for any photo of a person wearing it.
@@ -976,23 +980,34 @@ async def download_image(url: str) -> tuple[bytes, str]:
     return body, ALLOWED_IMAGE_TYPES[content_type]
 
 
+# Set by fetch_page when the page it returned came through the browser, so the caller does not
+# read it through the browser a second time.
+_read_in_browser: ContextVar[bool] = ContextVar("read_in_browser", default=False)
+
+
 async def fetch_page(url: str) -> tuple[str, str]:
     """Fetch an HTML page from a public host: (text, final URL), or DownloadRefused.
 
     A longer page is cut short rather than refused: the product photo tags are near the top.
-    A shop that refuses the request (403, 429...) is asked again through the browser-fetch
-    service when it is set up.
+    When the plain read fails for any reason (refused, missing, too slow, not HTML...), the page
+    is read at once through the browser-fetch service when it is set up.
     """
+    _read_in_browser.set(False)
     try:
-        body, _, final_url = await _fetch(
-            url, "text/html,application/xhtml+xml", HTML_TYPES, MAX_PAGE_BYTES, cut_off=True
+        body, _, final_url = await asyncio.wait_for(
+            _fetch(
+                url, "text/html,application/xhtml+xml", HTML_TYPES, MAX_PAGE_BYTES, cut_off=True
+            ),
+            timeout=PLAIN_PAGE_SECONDS,
         )
-    except DownloadRefused as e:
+    except (DownloadRefused, httpx.HTTPError, TimeoutError) as e:
         browser = get_settings().browser_fetch_url
-        if not browser or e.status not in BLOCKED_STATUSES:
-            raise
-        logger.info("The shop refused %s (%s); reading it through the browser", url, e)
-        return await fetch_page_in_browser(browser, url), url
+        if not browser:
+            raise DownloadRefused(str(e) or type(e).__name__, getattr(e, "status", None)) from e
+        logger.info("Could not read %s (%s); reading it through the browser", url, e)
+        html = await fetch_page_in_browser(browser, url)
+        _read_in_browser.set(True)
+        return html, url
     return body.decode("utf-8", errors="replace"), final_url
 
 
@@ -1018,6 +1033,10 @@ async def fetch_page_in_browser(service_url: str, url: str) -> str:
         raise DownloadRefused("browser-fetch gave no page") from None
     if not isinstance(html, str) or not html.strip():
         raise DownloadRefused("browser-fetch gave no page")
+    if NOT_FOUND_TITLE.search(html[:MAX_PAGE_BYTES]):
+        # The browser does not pass on the HTTP status, so a shop's "not found" page would
+        # otherwise be read for photos, and its only one is the shop's banner.
+        raise DownloadRefused("the shop says the page does not exist", status=404)
     return html[:MAX_PAGE_BYTES]
 
 
@@ -1113,9 +1132,12 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
     page = candidate.product_page_url
     browser = get_settings().browser_fetch_url
     try:
-        html, final_url = await asyncio.wait_for(fetch_page(page), timeout=PAGE_BUDGET_SECONDS)
+        # asyncio.timeout rather than wait_for: it stays in this task, so _read_in_browser set
+        # by fetch_page is seen here.
+        async with asyncio.timeout(PAGE_BUDGET_SECONDS):
+            html, final_url = await fetch_page(page)
         found = extract_image_urls(html, final_url)
-        if not found and browser:
+        if not found and browser and not _read_in_browser.get():
             # A bot check served as an ordinary page (e.g. Akamai's "bm-verify" refresh page)
             # has no product photos: read the page through the browser too.
             logger.info("No product photos on %s; reading it through the browser", page)
