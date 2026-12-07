@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, computed_field, model_validator
 
+from app.config import PHOTO_BACKGROUND
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
 from app.schemas.outfit import Occasion
@@ -437,7 +438,7 @@ class BulkMoveResponse(BulkBatchResponse):
 
 class BulkRemoveBackgroundRequest(BulkSelectionRequest):
     bg_color: str = Field(
-        default="#FFFFFF",
+        default=PHOTO_BACKGROUND,
         pattern=r"^#[0-9A-Fa-f]{6}$",
         description="Hex color for the replacement background",
     )
@@ -495,7 +496,7 @@ class ReorderImagesRequest(BaseModel):
 
 class RemoveBackgroundRequest(BaseModel):
     bg_color: str = Field(
-        default="#FFFFFF",
+        default=PHOTO_BACKGROUND,
         pattern=r"^#[0-9A-Fa-f]{6}$",
         description="Hex color for the replacement background",
     )

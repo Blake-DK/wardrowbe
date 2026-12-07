@@ -559,7 +559,10 @@
       "submit": "Cerca da questo link",
       "cancel": "Annulla",
       "started": "Ricerca dal tuo link in corso.",
-      "error": "Impossibile avviare la ricerca."
+      "error": "Impossibile avviare la ricerca.",
+      "find": "Trova foto online",
+      "finding": "Cerco foto online.",
+      "findError": "Impossibile avviare la ricerca."
     }
   },
   "gaps": {

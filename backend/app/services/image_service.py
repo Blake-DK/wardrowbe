@@ -10,7 +10,7 @@ import imagehash
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
-from app.config import get_settings
+from app.config import PHOTO_BACKGROUND_RGB, get_settings
 from app.services import background_removal
 from app.utils.errors import Coded, CodedValueError
 
@@ -57,7 +57,7 @@ ALLOWED_MIME_TYPES = frozenset(IMAGE_MIME_TYPES.values())
 
 def _flatten_to_rgb(image: Image.Image) -> Image.Image:
     if image.mode in ("RGBA", "P", "LA"):
-        background = Image.new("RGB", image.size, (255, 255, 255))
+        background = Image.new("RGB", image.size, PHOTO_BACKGROUND_RGB)
         if image.mode == "P":
             image = image.convert("RGBA")
         background.paste(image, mask=image.split()[-1] if image.mode == "RGBA" else None)
@@ -297,7 +297,7 @@ class ImageService:
     def remove_background(
         self,
         image_path: str,
-        bg_color: tuple[int, int, int] = (255, 255, 255),
+        bg_color: tuple[int, int, int] = PHOTO_BACKGROUND_RGB,
     ) -> dict[str, str]:
         base_path = image_path.rsplit(".", 1)[0]
         original_full = self.storage_path / image_path

@@ -559,7 +559,10 @@
       "submit": "Search from this link",
       "cancel": "Cancel",
       "started": "Searching from your link.",
-      "error": "Couldn't start the search."
+      "error": "Couldn't start the search.",
+      "find": "Find photos online",
+      "finding": "Looking for photos online.",
+      "findError": "Couldn't start the search."
     }
   },
   "gaps": {

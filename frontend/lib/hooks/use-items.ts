@@ -37,6 +37,7 @@ import {
 } from '@/lib/hooks/cache-invalidation';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { PHOTO_BACKGROUND } from '@/lib/colors';
 import { BulkBatchResponse, drainCursor, mergeBulkBatches } from '@/lib/bulk-batches';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
 
@@ -249,7 +250,7 @@ export function useRemoveBackground() {
     mutationFn: async ({ id, bg_color }: { id: string; bg_color?: string }) => {
       applySessionToken(session);
       return api.post<RemoveBackgroundQueuedResponse>(`/items/${id}/remove-background`, {
-        bg_color: bg_color ?? '#FFFFFF',
+        bg_color: bg_color ?? PHOTO_BACKGROUND,
       });
     },
     // The photo only changes when the image worker finishes; the caller refreshes image queries then.

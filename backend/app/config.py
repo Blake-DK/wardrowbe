@@ -18,6 +18,12 @@ NO_AUTH_CONFIGURED_MESSAGE = (
 )
 
 
+# The off-white every photo sits on: behind a removed background, a flattened transparent
+# image, and the stand-in photo of an item with none yet.
+PHOTO_BACKGROUND = "#E5E2DD"
+PHOTO_BACKGROUND_RGB = (0xE5, 0xE2, 0xDD)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -119,7 +125,9 @@ class Settings(BaseSettings):
     # Remove the background of every newly analysed photo (after any auto-rotation),
     # with the configured BG_REMOVAL provider. The original is kept for "restore".
     auto_remove_background: bool = Field(default=False)
-    auto_remove_background_color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
+    auto_remove_background_color: str = Field(
+        default=PHOTO_BACKGROUND, pattern=r"^#[0-9A-Fa-f]{6}$"
+    )
 
     # When tagging rates an item's main photo as poor, ask Claude (Anthropic API, with
     # its web search and web fetch tools) to find the same product's photos online and

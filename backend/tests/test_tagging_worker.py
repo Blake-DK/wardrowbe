@@ -11,7 +11,7 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
+from app.config import PHOTO_BACKGROUND, get_settings
 from app.models.item import ClothingItem, ItemImage, ItemStatus, ProcessingKind
 from app.services.ai_service import (
     AIDisabledError,
@@ -334,7 +334,7 @@ class TestAutoBackgroundRemoval:
 
         redis.enqueue_job.assert_awaited_once()
         args, kwargs = redis.enqueue_job.call_args
-        assert args == ("remove_item_background_job", str(item.id), "#FFFFFF")
+        assert args == ("remove_item_background_job", str(item.id), PHOTO_BACKGROUND)
         assert kwargs["_queue_name"] == IMAGE_QUEUE
         assert kwargs["_job_id"] == item.ai_job_id
         assert item.processing_kind == ProcessingKind.background_removal

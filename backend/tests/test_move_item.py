@@ -11,8 +11,10 @@ from app.models.family import Family
 from app.models.item import ClothingItem, ItemHistory, ItemImage, ItemStatus, WashHistory
 from app.models.learning import ItemPairScore
 from app.models.outfit import Outfit, OutfitItem
+from app.models.photo_suggestion import PhotoSearchHint
 from app.models.preference import UserPreference
 from app.models.user import User
+from app.services.image_service import ImageService
 from app.services.item_move import MoveError, find_family_member, move_items
 
 
@@ -239,6 +241,80 @@ async def test_a_failure_part_way_through_a_move_undoes_all_of_it(
     await db_session.refresh(shirt)
     assert shirt.user_id == owner_id
     assert len(await _rows(db_session, ItemPairScore, ItemPairScore.item1_id == first)) == 1
+
+
+def _file(path: str) -> None:
+    full = ImageService().get_image_path(path)
+    full.parent.mkdir(parents=True, exist_ok=True)
+    full.write_bytes(b"x")
+
+
+def _on_disk(path: str) -> bool:
+    return ImageService().get_image_path(path).is_file()
+
+
+async def _item_with_files(db_session, owner_id) -> tuple[ClothingItem, list[str]]:
+    item = _item(owner_id)
+    item.thumbnail_path = item.image_path.replace(".jpg", "_thumb.jpg")
+    db_session.add(item)
+    await db_session.flush()
+    back = f"{owner_id}/{uuid4().hex}.jpg"
+    label = f"{owner_id}/{uuid4().hex}.jpg"
+    db_session.add_all(
+        [
+            ItemImage(item_id=item.id, image_path=back),
+            PhotoSearchHint(item_id=item.id, label_image_path=label),
+        ]
+    )
+    await db_session.commit()
+    paths = [item.image_path, item.thumbnail_path, back, label]
+    for path in paths:
+        _file(path)
+    return item, paths
+
+
+@pytest.mark.asyncio
+async def test_a_moved_items_photo_files_go_to_the_new_owners_folder(test_user, db_session):
+    member = await _family(db_session, test_user)
+    item, paths = await _item_with_files(db_session, test_user.id)
+    owner, member_id, item_id = str(test_user.id), member.id, item.id
+
+    (moved,) = await move_items(db_session, test_user, [item_id], member_id)
+
+    new = [f"{member_id}/" + p.removeprefix(f"{owner}/") for p in paths]
+    assert (moved.image_path, moved.thumbnail_path) == (new[0], new[1])
+    assert [i.image_path for i in moved.additional_images] == [new[2]]
+    (hint,) = await _rows(db_session, PhotoSearchHint, PhotoSearchHint.item_id == item_id)
+    assert hint.label_image_path == new[3]
+    assert all(_on_disk(p) for p in new)
+    assert not any(_on_disk(p) for p in paths)
+
+
+@pytest.mark.asyncio
+async def test_a_failed_move_leaves_the_files_where_they_were(test_user, db_session, monkeypatch):
+    member = await _family(db_session, test_user)
+    item, paths = await _item_with_files(db_session, test_user.id)
+    owner, member_id, item_id = str(test_user.id), member.id, item.id
+    real_execute = db_session.execute
+    calls = 0
+
+    async def failing_execute(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 6:  # the files are copied and the first paths changed
+            raise RuntimeError("database went away")
+        return await real_execute(*args, **kwargs)
+
+    monkeypatch.setattr(db_session, "execute", failing_execute)
+    with pytest.raises(RuntimeError):
+        await move_items(db_session, test_user, [item_id], member_id)
+    monkeypatch.undo()
+
+    assert all(_on_disk(p) for p in paths)
+    assert not any(_on_disk(f"{member_id}/" + p.removeprefix(f"{owner}/")) for p in paths)
+    moved = await db_session.get(ClothingItem, item_id)
+    await db_session.refresh(moved)
+    assert moved.image_path == paths[0]
 
 
 @pytest.mark.asyncio

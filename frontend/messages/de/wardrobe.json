@@ -559,7 +559,10 @@
       "submit": "Mit diesem Link suchen",
       "cancel": "Abbrechen",
       "started": "Suche mit deinem Link läuft.",
-      "error": "Die Suche konnte nicht gestartet werden."
+      "error": "Die Suche konnte nicht gestartet werden.",
+      "find": "Fotos online suchen",
+      "finding": "Fotos werden online gesucht.",
+      "findError": "Die Suche konnte nicht gestartet werden."
     }
   },
   "gaps": {

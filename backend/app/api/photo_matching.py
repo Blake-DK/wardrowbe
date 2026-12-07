@@ -63,7 +63,7 @@ from app.utils.auth import can_include_signed_image_urls, get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.workers.photo_search import photo_search_job_id
+from app.workers.photo_search import latest_hint, photo_search_job_id
 from app.workers.queues import TAGGING_QUEUE
 from app.workers.settings import get_redis_settings
 
@@ -756,11 +756,60 @@ async def _reuse_last_label(db: AsyncSession, item: ClothingItem, hint: PhotoSea
         hint.label_thumbnail_path = previous.label_thumbnail_path
 
 
+async def _last_issues(db: AsyncSession, item: ClothingItem) -> list[str]:
+    """What the last search of the item's photo knew about it, e.g. that the photo is a
+    stand-in or a tag: a search again must know it too."""
+    issues = await db.scalar(
+        select(PhotoSuggestion.quality_issues)
+        .where(
+            PhotoSuggestion.item_id == item.id,
+            PhotoSuggestion.for_image_path == item.image_path,
+        )
+        .order_by(PhotoSuggestion.created_at.desc())
+        .limit(1)
+    )
+    return list(issues or [])
+
+
+async def repeat_last_hint(
+    db: AsyncSession,
+    item: ClothingItem,
+    *,
+    article_number: str | None = None,
+    product_url: str | None = None,
+    notes: str | None = None,
+) -> PhotoSearchHint:
+    """A new search request with the details of the item's last one (brand, shop, article
+    number, link, tag photo), with any of the given details in their place."""
+    last = await latest_hint(db, item.id)
+    last_notes = (last.notes if last else None) or ""
+    if article_number:
+        # The article number is the first notes line, as Scan the label writes it.
+        rest = last_notes
+        if rest.startswith(ARTICLE_NUMBER_PREFIX):
+            rest = rest.split("\n", 1)[1] if "\n" in rest else ""
+        last_notes = f"{ARTICLE_NUMBER_PREFIX} {article_number.strip()}\n{rest}".strip()
+    return PhotoSearchHint(
+        item_id=item.id,
+        brand=(last.brand if last else None) or item.brand,
+        shop=last.shop if last else None,
+        product_name=(last.product_name if last else None) or item.name,
+        product_url=product_url or (last.product_url if last else None),
+        notes="\n".join(filter(None, [last_notes, _clean(notes)])) or None,
+        label_image_path=last.label_image_path if last else None,
+        label_thumbnail_path=last.label_thumbnail_path if last else None,
+        label_medium_path=last.label_medium_path if last else None,
+    )
+
+
 async def _store_hint_and_queue(
     db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint, issues: list[str] | None = None
 ) -> None:
     """Store the hint and queue the search of the item's photo; raises 503 if it cannot be
     queued."""
+    if issues is None:
+        # Read before the suggestions that carry them are replaced below.
+        issues = await _last_issues(db, item)
     # The earlier search of this photo found nothing, its photos were declined, or it left
     # options the owner has not chosen from: this request replaces it, so the photo may be
     # searched again.
@@ -837,6 +886,12 @@ async def search_again(
                 "The product link must be a web address starting with http:// or https://",
             )
 
+    given = [brand, shop, product_name, url, notes]
+    if not any(_clean(v) for v in given) and (label is None or not label.filename):
+        # Nothing new from the owner (the item window's "Find photos online"): search with
+        # what the last search knew rather than with nothing.
+        await _store_hint_and_queue(db, item, await repeat_last_hint(db, item))
+        return SearchRequested()
     hint = PhotoSearchHint(
         item_id=item.id,
         brand=_clean(brand),
