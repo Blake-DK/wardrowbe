@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "Dieses Stück wurde seit dem Laden geändert. Lade es neu und versuche es noch einmal.",
   "ITEM_HAS_NO_IMAGE": "Dieses Stück hat noch kein Foto. Füge zuerst eines hinzu.",
   "ITEM_NOT_FOUND": "Stück nicht gefunden",
+  "ITEM_TYPE_EXISTS": "Diese Art steht schon in der Liste.",
+  "ITEM_TYPE_INVALID": "Verwende für den Namen Buchstaben, Zahlen und Leerzeichen und wähle, wie die Art getragen wird.",
   "JOB_QUEUE_UNAVAILABLE": "Die Analyse konnte gerade nicht gestartet werden. Bitte versuche es gleich noch einmal.",
   "LABEL_NOT_READ": "Wir konnten das Etikett nicht lesen. Füll aus, was du weißt, oder mach ein schärferes Foto.",
   "RECEIPT_NOT_READ": "Wir konnten den Kassenbon nicht lesen. Versuch ein schärferes Foto, nah an den Artikeln.",

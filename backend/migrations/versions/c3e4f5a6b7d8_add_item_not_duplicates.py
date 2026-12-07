@@ -1,7 +1,7 @@
 """add item_not_duplicates
 
 Revision ID: c3e4f5a6b7d8
-Revises: b2d3f4a5c6e7
+Revises: c3e4a5b6d7f8
 Create Date: 2026-12-07
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "c3e4f5a6b7d8"
-down_revision: str | None = "b2d3f4a5c6e7"
+down_revision: str | None = "c3e4a5b6d7f8"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

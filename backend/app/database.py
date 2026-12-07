@@ -36,8 +36,12 @@ class Base(DeclarativeBase):
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency that provides a database session."""
+    # Imported here because the models it reads import Base from this module.
+    from app.services.item_types import refresh_custom_types
+
     async with async_session_maker() as session:
         try:
+            await refresh_custom_types(session)
             yield session
             await session.commit()
         except Exception:

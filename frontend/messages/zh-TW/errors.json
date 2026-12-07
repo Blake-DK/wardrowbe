@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "此項目在載入後已被變更。請重新載入後再試一次。",
   "ITEM_HAS_NO_IMAGE": "此單品還沒有照片，請先新增一張。",
   "ITEM_NOT_FOUND": "找不到項目",
+  "ITEM_TYPE_EXISTS": "此類型已在清單中。",
+  "ITEM_TYPE_INVALID": "名稱請使用文字、數字和空格，並選擇穿著方式。",
   "JOB_QUEUE_UNAVAILABLE": "目前無法開始分析，請稍後再試。",
   "LABEL_NOT_READ": "無法讀取這個標籤。請填寫你知道的資訊，或拍一張更清楚的照片。",
   "RECEIPT_NOT_READ": "無法讀取這張收據。請靠近商品部分，拍一張更清楚的照片。",

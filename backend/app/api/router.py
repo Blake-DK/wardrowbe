@@ -9,6 +9,7 @@ from app.api.duplicates import router as duplicates_router
 from app.api.families import router as families_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
+from app.api.item_types import router as item_types_router
 from app.api.items import router as items_router
 from app.api.learning import router as learning_router
 from app.api.notifications import router as notifications_router
@@ -33,6 +34,7 @@ api_router.include_router(oauth_router)
 api_router.include_router(users_router)
 api_router.include_router(items_router)
 api_router.include_router(duplicates_router)
+api_router.include_router(item_types_router)
 api_router.include_router(photo_suggestions_router)
 api_router.include_router(photo_matching_router)
 api_router.include_router(split_router)

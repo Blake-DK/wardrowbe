@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "此物品在加载后已被更改。请重新加载后再试。",
   "ITEM_HAS_NO_IMAGE": "此单品还没有照片，请先添加一张。",
   "ITEM_NOT_FOUND": "未找到该衣物",
+  "ITEM_TYPE_EXISTS": "该类型已在列表中。",
+  "ITEM_TYPE_INVALID": "名称请使用文字、数字和空格，并选择穿着方式。",
   "JOB_QUEUE_UNAVAILABLE": "暂时无法开始分析，请稍后再试。",
   "LABEL_NOT_READ": "无法读取该标签。请填写你知道的信息，或拍一张更清晰的照片。",
   "RECEIPT_NOT_READ": "无法读取这张小票。请靠近商品部分，拍一张更清晰的照片。",

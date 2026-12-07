@@ -26,6 +26,8 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
   useClothingColors: () => [],
   useOccasions: () => [],
   useOccasionOptions: () => [],
+  useRoleLabel: () => (value: string) => value,
+  useTypeLabel: () => (value: string) => value,
 }))
 
 describe('Settings API keys', () => {

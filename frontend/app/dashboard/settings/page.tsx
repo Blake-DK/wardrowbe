@@ -41,6 +41,7 @@ import { DEFAULT_STYLE_PROFILE } from '@/lib/preferences';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 import { ApiKeysCard } from '@/components/settings/api-keys-card';
+import { ItemTypesCard } from '@/components/settings/item-types-card';
 
 // Kept out of the catalogs because model names are example input, identical in every locale.
 const EXAMPLE_VISION_MODEL = 'moondream';
@@ -1384,6 +1385,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        <ItemTypesCard />
 
         <ApiKeysCard />
       </div>

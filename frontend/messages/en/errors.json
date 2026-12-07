@@ -92,6 +92,8 @@
   "ITEM_CHANGED": "This item changed since it was loaded. Reload it and try again.",
   "ITEM_HAS_NO_IMAGE": "This item doesn't have a photo yet. Add one first.",
   "ITEM_NOT_FOUND": "Item not found",
+  "ITEM_TYPE_EXISTS": "That type is already in the list.",
+  "ITEM_TYPE_INVALID": "Use letters, numbers and spaces for the name, and pick how it is worn.",
   "JOB_QUEUE_UNAVAILABLE": "We couldn't start the analysis right now. Please try again in a moment.",
   "LABEL_NOT_READ": "We couldn't read that tag. Fill in what you can, or take a clearer photo.",
   "RECEIPT_NOT_READ": "We couldn't read that receipt. Try a sharper photo, close up on the items.",
