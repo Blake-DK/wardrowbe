@@ -28,6 +28,7 @@ export const queryKeys = {
   preferences: ['preferences'] as const,
   family: ['family'] as const,
   apiKeys: ['api-keys'] as const,
+  duplicates: ['duplicates'] as const,
 
   items: {
     all: ITEMS,

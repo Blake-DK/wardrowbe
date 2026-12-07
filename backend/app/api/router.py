@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.analytics import router as analytics_router
 from app.api.api_keys import router as api_keys_router
 from app.api.auth import router as auth_router
+from app.api.duplicates import router as duplicates_router
 from app.api.families import router as families_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
@@ -29,6 +30,7 @@ api_router.include_router(auth_router)
 api_router.include_router(api_keys_router)
 api_router.include_router(users_router)
 api_router.include_router(items_router)
+api_router.include_router(duplicates_router)
 api_router.include_router(photo_suggestions_router)
 api_router.include_router(photo_matching_router)
 api_router.include_router(split_router)

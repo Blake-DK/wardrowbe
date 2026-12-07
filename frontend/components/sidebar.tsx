@@ -15,6 +15,7 @@ import {
   Users,
   Bell,
   HeartHandshake,
+  Copy,
   ScanSearch,
   ShoppingBag,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ export function Sidebar() {
     { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
     { name: t('photoMatching'), href: PHOTO_MATCHING_ROUTE, icon: ScanSearch },
+    { name: t('duplicates'), href: '/dashboard/duplicates', icon: Copy },
   ]
     .filter((item) => aiUiEnabled || !isAiRoute(item.href))
     .filter((item) => photoSearchEnabled || item.href !== PHOTO_MATCHING_ROUTE);

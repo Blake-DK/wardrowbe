@@ -646,5 +646,23 @@
     "scanReading": "Lecture de l'étiquette…",
     "scanAdded": "{title} est sur votre liste d'achats. Recherche en ligne…",
     "scanFailed": "Impossible de lire l'étiquette. Réessayez avec l'étiquette bien à plat et nette."
+  },
+  "duplicates": {
+    "title": "Doublons possibles",
+    "intro": "Des articles qui semblent être le même vêtement. Choisissez celui à garder, les autres sont archivés, ou indiquez qu'ils sont différents.",
+    "empty": "Aucun doublon possible.",
+    "loadError": "Impossible de charger les doublons possibles.",
+    "reasons": {
+      "photo": "Même photo",
+      "link": "Même lien produit",
+      "details": "Même marque, nom et couleur"
+    },
+    "worn": "{count, plural, =0 {Jamais porté} one {Porté une fois} other {Porté # fois}}",
+    "keepSelected": "Garder la sélection, archiver le reste",
+    "notDuplicates": "Pas des doublons",
+    "kept": "Un article gardé, les autres archivés.",
+    "keepError": "Impossible d'archiver les doublons.",
+    "dismissed": "Marqués comme articles différents.",
+    "dismissError": "Impossible d'enregistrer."
   }
 }

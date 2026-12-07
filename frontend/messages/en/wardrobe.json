@@ -646,5 +646,23 @@
     "scanReading": "Reading the tag…",
     "scanAdded": "{title} is on your shopping list. Looking for it online…",
     "scanFailed": "Couldn't read the tag. Try again with the tag flat and in focus."
+  },
+  "duplicates": {
+    "title": "Possible duplicates",
+    "intro": "Items that look like the same piece of clothing. Pick the one to keep and the rest are archived, or say they are different.",
+    "empty": "No possible duplicates.",
+    "loadError": "Couldn't load possible duplicates.",
+    "reasons": {
+      "photo": "Same photo",
+      "link": "Same product link",
+      "details": "Same brand, name and colour"
+    },
+    "worn": "{count, plural, =0 {Never worn} one {Worn once} other {Worn # times}}",
+    "keepSelected": "Keep selected, archive the rest",
+    "notDuplicates": "Not duplicates",
+    "kept": "Kept one, archived the rest.",
+    "keepError": "Couldn't archive the duplicates.",
+    "dismissed": "Marked as different items.",
+    "dismissError": "Couldn't save that."
   }
 }

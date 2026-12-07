@@ -26,5 +26,6 @@
   "switchPerson": "切換使用者",
   "actingAs": "正在使用{name}的帳戶",
   "switchBack": "切換回來",
-  "shoppingList": "購物清單"
+  "shoppingList": "購物清單",
+  "duplicates": "重複"
 }

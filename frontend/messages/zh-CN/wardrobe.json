@@ -646,5 +646,23 @@
     "scanReading": "正在读取吊牌…",
     "scanAdded": "{title} 已加入购物清单。正在网上查找…",
     "scanFailed": "无法读取吊牌。请把吊牌放平、对好焦后再试。"
+  },
+  "duplicates": {
+    "title": "可能的重复",
+    "intro": "看起来是同一件衣服的单品。选择要保留的一件，其余将被归档；或标记为不同单品。",
+    "empty": "没有可能的重复。",
+    "loadError": "无法加载可能的重复。",
+    "reasons": {
+      "photo": "相同照片",
+      "link": "相同商品链接",
+      "details": "品牌、名称和颜色相同"
+    },
+    "worn": "{count, plural, =0 {从未穿过} other {穿过 # 次}}",
+    "keepSelected": "保留所选，归档其余",
+    "notDuplicates": "不是重复",
+    "kept": "已保留一件，其余已归档。",
+    "keepError": "无法归档重复单品。",
+    "dismissed": "已标记为不同单品。",
+    "dismissError": "无法保存。"
   }
 }
