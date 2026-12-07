@@ -545,6 +545,15 @@
       "forWhom": "Whose is it?",
       "newItem": "Add as a new item",
       "skip": "Leave it out"
+    },
+    "rematch": {
+      "open": "Wrong match? Use a product link",
+      "label": "Product page",
+      "tip": "Paste the page of the exact item. Any current match is removed and the photos are found again from this page.",
+      "submit": "Search from this link",
+      "cancel": "Cancel",
+      "started": "Searching from your link.",
+      "error": "Couldn't start the search."
     }
   },
   "gaps": {

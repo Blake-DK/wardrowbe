@@ -545,6 +545,15 @@
       "forWhom": "À qui est-ce ?",
       "newItem": "Ajouter comme nouvel article",
       "skip": "Ne pas ajouter"
+    },
+    "rematch": {
+      "open": "Mauvaise correspondance ? Utiliser un lien produit",
+      "label": "Page produit",
+      "tip": "Collez la page de l'article exact. La correspondance actuelle est retirée et les photos sont recherchées à partir de cette page.",
+      "submit": "Rechercher avec ce lien",
+      "cancel": "Annuler",
+      "started": "Recherche à partir de votre lien.",
+      "error": "Impossible de lancer la recherche."
     }
   },
   "gaps": {

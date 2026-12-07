@@ -545,6 +545,15 @@
       "forWhom": "Wem gehört es?",
       "newItem": "Als neues Teil hinzufügen",
       "skip": "Weglassen"
+    },
+    "rematch": {
+      "open": "Falscher Treffer? Produktlink verwenden",
+      "label": "Produktseite",
+      "tip": "Füge die Seite genau dieses Artikels ein. Ein bisheriger Treffer wird entfernt und die Fotos werden von dieser Seite neu gesucht.",
+      "submit": "Mit diesem Link suchen",
+      "cancel": "Abbrechen",
+      "started": "Suche mit deinem Link läuft.",
+      "error": "Die Suche konnte nicht gestartet werden."
     }
   },
   "gaps": {

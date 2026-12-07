@@ -20,7 +20,7 @@ from sqlalchemy.orm import aliased, selectinload
 from app.api.items import _read_image_or_413, _store_new_item
 from app.config import get_settings
 from app.database import DbSession
-from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem
+from app.models.item import MAX_ADDITIONAL_IMAGES, ClothingItem, ItemStatus
 from app.models.photo_suggestion import (
     PhotoSearchHint,
     PhotoSuggestion,
@@ -856,6 +856,80 @@ async def search_again(
         hint.label_thumbnail_path = paths.get("thumbnail_path")
     else:
         await _reuse_last_label(db, item, hint)
+    await _store_hint_and_queue(db, item, hint)
+    return SearchRequested()
+
+
+@router.post(
+    "/items/{item_id}/rematch",
+    response_model=SearchRequested,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def rematch_from_link(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    product_url: Annotated[str, Form(max_length=2048)],
+    notes: Annotated[str | None, Form(max_length=1000)] = None,
+) -> SearchRequested:
+    """The item was matched to the wrong product: drop that match and search again from the
+    product page the owner gives."""
+    await rate_limit_by_user(
+        current_user.id, "photo-search", max_requests=SEARCHES_PER_MINUTE, window_seconds=60
+    )
+    _require_photo_search()
+    url = valid_web_url(product_url.strip())
+    if url is None:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "INVALID_PRODUCT_URL",
+            "The product link must be a web address starting with http:// or https://",
+        )
+    item = await ItemService(db).get_by_id_for_update(item_id, current_user.id)
+    if item is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    if item.status == ItemStatus.processing and item.processing_kind is not None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    matches = (
+        await db.scalars(
+            select(PhotoSuggestion)
+            .where(
+                PhotoSuggestion.item_id == item.id,
+                PhotoSuggestion.status.in_(
+                    [PhotoSuggestionStatus.accepted, PhotoSuggestionStatus.pending]
+                ),
+            )
+            .order_by(PhotoSuggestion.created_at.desc())
+            .with_for_update()
+        )
+    ).all()
+    for match in matches:
+        if match.status == PhotoSuggestionStatus.pending:
+            # Found but never used: its photos are only the suggestion's, so they go.
+            files = [suggestion_files(image) for image in match.images]
+            match.status = PhotoSuggestionStatus.declined
+            match.decided_at = datetime.now(UTC)
+            match.images.clear()
+            await db.commit()
+            for paths in files:
+                ImageService().delete_images(paths)
+            continue
+        if await undo_suggestion(db, item, match) == UndoOutcome.changed:
+            # The owner's own photo is gone (a tag photo, deleted once kept) or the photos were
+            # changed by hand: the item keeps the photos it has, only the match is dropped. The
+            # rows go but not the files, which the item still uses.
+            match.status = PhotoSuggestionStatus.declined
+            match.reviewed_at = datetime.now(UTC)
+            match.images.clear()
+            await db.commit()
+        item = await ItemService(db).get_by_id_for_update(item_id, current_user.id)
+        if item is None:
+            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    await _check_searchable(db, item)
+    hint = PhotoSearchHint(item_id=item.id, product_url=url, notes=(notes or "").strip() or None)
+    await _reuse_last_label(db, item, hint)
     await _store_hint_and_queue(db, item, hint)
     return SearchRequested()
 

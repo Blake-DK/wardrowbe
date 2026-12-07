@@ -1029,3 +1029,106 @@ class TestSearchingOnTheItem:
         assert started[str(finished.id)] is None
         assert started[str(lost.id)] is None
         assert one["photo_search_started_at"] is not None
+
+
+class TestRematchFromLink:
+    """A wrong match is dropped and the item searched again from the link the owner gives."""
+
+    URL = "https://shop.example.com/p/right-one"
+
+    @pytest.mark.asyncio
+    async def test_a_used_match_is_undone_and_searched_from_the_link(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+        item_id, suggestion_id, uid = item.id, suggestion.id, test_user.id
+
+        response = await client.post(
+            f"{BASE}/items/{item_id}/rematch",
+            headers=auth_headers,
+            data={"product_url": self.URL, "notes": "Navy, not black"},
+        )
+
+        assert response.status_code == 202, response.text
+        item = await _item_state(db_session, item_id)
+        assert item.image_path == f"{uid}/mine.jpg"
+        assert not _exists(f"{uid}/found-front-0.jpg")
+        assert await db_session.get(PhotoSuggestion, suggestion_id) is None
+        hint = await db_session.scalar(
+            select(PhotoSearchHint).where(PhotoSearchHint.item_id == item_id)
+        )
+        assert (hint.product_url, hint.notes) == (self.URL, "Navy, not black")
+        args, _ = queue.enqueue_job.call_args
+        assert args[:3] == ("search_item_photo", str(item_id), f"{uid}/mine.jpg")
+
+    @pytest.mark.asyncio
+    async def test_without_the_owners_photo_the_item_keeps_its_photos(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+        item_id, suggestion_id = item.id, suggestion.id
+        # A tag photo is deleted once the swap is kept, so there is nothing to undo to.
+        item = await _item_state(db_session, item_id)
+        owner = next(i for i in item.additional_images if i.image_path.endswith("mine.jpg"))
+        item.additional_images.remove(owner)
+        await db_session.commit()
+        main = item.image_path
+
+        response = await client.post(
+            f"{BASE}/items/{item_id}/rematch", headers=auth_headers, data={"product_url": self.URL}
+        )
+
+        assert response.status_code == 202, response.text
+        item = await _item_state(db_session, item_id)
+        assert item.image_path == main
+        assert _exists(main)
+        suggestion = await db_session.get(PhotoSuggestion, suggestion_id)
+        assert suggestion.status == PhotoSuggestionStatus.declined
+        assert suggestion.images == []
+        args, _ = queue.enqueue_job.call_args
+        assert args[:3] == ("search_item_photo", str(item_id), main)
+
+    @pytest.mark.asyncio
+    async def test_a_waiting_match_is_dropped_too(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item, suggestion = await _pending_suggestion(db_session, test_user)
+        item_id, suggestion_id = item.id, suggestion.id
+
+        response = await client.post(
+            f"{BASE}/items/{item_id}/rematch", headers=auth_headers, data={"product_url": self.URL}
+        )
+
+        assert response.status_code == 202, response.text
+        assert await db_session.get(PhotoSuggestion, suggestion_id) is None
+        queue.enqueue_job.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_a_bad_link_changes_nothing(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+
+        response = await client.post(
+            f"{BASE}/items/{item.id}/rematch",
+            headers=auth_headers,
+            data={"product_url": "ftp://nope"},
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "INVALID_PRODUCT_URL"
+        await db_session.refresh(suggestion)
+        assert suggestion.status == PhotoSuggestionStatus.accepted
+        queue.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_another_users_item_is_not_found(
+        self, client: AsyncClient, auth_headers, other_user, db_session, matching_on, queue
+    ):
+        item = await _plain_item(db_session, other_user)
+
+        response = await client.post(
+            f"{BASE}/items/{item.id}/rematch", headers=auth_headers, data={"product_url": self.URL}
+        )
+
+        assert response.status_code == 404

@@ -545,6 +545,15 @@
       "forWhom": "Di chi è?",
       "newItem": "Aggiungi come nuovo capo",
       "skip": "Non aggiungere"
+    },
+    "rematch": {
+      "open": "Abbinamento sbagliato? Usa un link al prodotto",
+      "label": "Pagina del prodotto",
+      "tip": "Incolla la pagina dell'articolo esatto. L'abbinamento attuale viene rimosso e le foto vengono cercate di nuovo da questa pagina.",
+      "submit": "Cerca da questo link",
+      "cancel": "Annulla",
+      "started": "Ricerca dal tuo link in corso.",
+      "error": "Impossibile avviare la ricerca."
     }
   },
   "gaps": {
