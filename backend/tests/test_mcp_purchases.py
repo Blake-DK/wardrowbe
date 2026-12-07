@@ -6,7 +6,9 @@ import pytest
 from sqlalchemy import select
 
 from app.models.item import ClothingItem
-from app.models.photo_suggestion import PhotoSearchHint
+from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion
+from app.services.photo_suggestion_service import LABEL_ONLY, RECEIPT_LINE
+from tests.test_move_item import _family
 from tests.test_photo_search import _active_settings
 
 TEE = {
@@ -20,6 +22,16 @@ TEE = {
     "product_url": "https://www.acme.example/p/logo-tee?utm=mail",
 }
 JEANS = {"description": "Straight Jeans", "brand": "Acme", "item_type": "jeans", "size": "32"}
+
+
+@pytest.fixture(autouse=True)
+def links_as_given(monkeypatch):
+    """No network in these tests: a product link is taken as the shop's own page."""
+
+    async def resolve(url):
+        return url
+
+    monkeypatch.setattr("app.mcp.tools.purchases.resolve_link", resolve)
 
 
 @pytest.fixture
@@ -193,3 +205,114 @@ async def test_find_duplicate_items(call_tool, make_item, test_user):
     (group,) = result["groups"]
     assert {i["id"] for i in group["items"]} == {str(a.id), str(b.id)}
     assert group["reasons"] == ["photo"]
+
+
+@pytest.mark.asyncio
+async def test_an_order_goes_to_a_family_members_wardrobe_checked_against_theirs(
+    call_tool, make_item, test_user, db_session, search_off
+):
+    member = await _family(db_session, test_user)
+    await make_item(member, brand="Acme", name="Straight Jeans", tags={}, type="jeans")
+
+    checked = await call_tool("check_purchases", {"lines": [TEE, JEANS], "for_member": "owly"})
+    result = await call_tool("import_purchases", {"lines": [TEE, JEANS], "for_member": "owly"})
+
+    assert [line["status"] for line in checked["lines"]] == ["new", "owned"]
+    assert [r["status"] for r in result["results"]] == ["added", "owned"]
+    assert await _items(db_session, test_user) == []
+    tee = next(i for i in await _items(db_session, member) if i.type == "t-shirt")
+    assert tee.image_path.startswith(f"{member.id}/")
+    assert tee.tags["source_url"] == TEE["product_url"]
+
+
+@pytest.mark.asyncio
+async def test_an_order_cannot_go_to_someone_outside_the_family(
+    call_tool_raw, test_user, other_user, db_session, search_off
+):
+    await _family(db_session, test_user)
+
+    result = await call_tool_raw(
+        "import_purchases", {"lines": [TEE], "for_member": other_user.email}
+    )
+
+    assert result["isError"] is True
+    assert await _items(db_session, other_user) == []
+
+
+@pytest.mark.asyncio
+async def test_a_tracking_link_that_leads_nowhere_is_not_stored(
+    call_tool, test_user, db_session, search_off, monkeypatch
+):
+    async def resolve(url):
+        return None
+
+    monkeypatch.setattr("app.mcp.tools.purchases.resolve_link", resolve)
+
+    result = await call_tool(
+        "import_purchases",
+        {"lines": [{**TEE, "product_url": "https://click.mail.acme.example/ls/click?x=1"}]},
+    )
+
+    (item,) = await _items(db_session, test_user)
+    assert result["results"][0]["status"] == "added"
+    assert "source_url" not in item.tags
+
+
+@pytest.mark.asyncio
+async def test_items_move_to_a_family_member_named_by_first_name(
+    call_tool, call_tool_raw, make_item, test_user, other_user, db_session
+):
+    member = await _family(db_session, test_user)
+    a, b = await make_item(test_user), await make_item(test_user)
+
+    refused = await call_tool_raw(
+        "move_items", {"item_ids": [str(a.id)], "to_member": other_user.email}
+    )
+    result = await call_tool(
+        "move_items", {"item_ids": [str(a.id), str(b.id)], "to_member": "Owly"}
+    )
+
+    assert refused["isError"] is True
+    assert result["moved"] == 2
+    assert {i.id for i in await _items(db_session, member)} == {a.id, b.id}
+
+
+@pytest.mark.asyncio
+async def test_a_search_again_keeps_the_last_details_and_the_stand_in_photo_flags(
+    call_tool, make_item, test_user, db_session, search_on
+):
+    item = await make_item(test_user, brand="Next", name="Blue Jacket", tags={})
+    db_session.add_all(
+        [
+            PhotoSearchHint(
+                item_id=item.id,
+                brand="Next",
+                shop="Next",
+                notes="Article number: H00000\nSize: 40R",
+            ),
+            PhotoSuggestion(
+                item_id=item.id,
+                for_image_path=item.image_path,
+                status="failed",
+                quality_issues=[LABEL_ONLY, RECEIPT_LINE],
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    result = await call_tool(
+        "search_item_photos", {"item_id": str(item.id), "article_number": "H29891"}
+    )
+
+    assert result["status"] == "searching"
+    db_session.expire_all()
+    hint = await db_session.scalar(
+        select(PhotoSearchHint)
+        .where(PhotoSearchHint.item_id == item.id)
+        .order_by(PhotoSearchHint.requested_at.desc())
+        .limit(1)
+    )
+    assert (hint.brand, hint.shop) == ("Next", "Next")
+    assert hint.notes == "Article number: H29891\nSize: 40R"
+    args, _ = search_on.enqueue_job.call_args
+    assert args[3] == [LABEL_ONLY, RECEIPT_LINE]

@@ -378,6 +378,27 @@ export function useArchiveItem() {
   });
 }
 
+export interface BulkMoveResponse extends BulkBatchResponse {
+  moved: number;
+}
+
+// Moves the selected items to another family member's wardrobe, a batch at a time; each batch
+// moves whole or not at all.
+export function useBulkMoveItems() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (params: BulkOperationParams & { user_id: string }) => {
+      applySessionToken(session);
+      return drainBulkAction<BulkMoveResponse>('/items/bulk/move', params, ['moved']);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    },
+  });
+}
+
 // Moves the item to another family member's wardrobe.
 export function useMoveItem() {
   const queryClient = useQueryClient();

@@ -351,6 +351,9 @@ class Candidate:
     product_page_url: str
     image_urls: list[str]
     confidence: float
+    # Built from the item number on the brand's own image server: its photos are the product,
+    # so the photo check only says which view each one is.
+    exact: bool = False
 
 
 @dataclass(frozen=True)
@@ -972,6 +975,68 @@ async def _fetch(
         raise DownloadRefused("too many redirects")
 
 
+# Hosts of the click-tracking links order emails wrap product links in: such a link expires,
+# so it is kept only once followed to the shop's own page.
+TRACKING_HOST_PARTS = ("click.", "clicks.", "links.", "link.", "email.", "e.", "track", "trk.")
+TRACKING_PATHS = ("/gp/r.html", "/redirect", "/r/", "/ls/click", "/c/")
+# Email trackers often chain several hops before the shop.
+LINK_REDIRECTS = 8
+TRACKING_PARAMS = ("utm_", "mc_", "_hs", "trk", "cmp", "cid", "emc", "ecid")
+
+
+def _looks_tracked(url: str) -> bool:
+    parsed = httpx.URL(url)
+    host = parsed.host.lower()
+    labels = host.split(".")
+    return (
+        any(host.startswith(part) or f".{part}" in host for part in TRACKING_HOST_PARTS)
+        or any(part in parsed.path.lower() for part in TRACKING_PATHS)
+        or (len(labels) > 2 and labels[0] in {"t", "r", "l"})
+    )
+
+
+def _without_tracking_params(url: str) -> str:
+    parsed = httpx.URL(url)
+    kept = [
+        (k, v) for k, v in parsed.params.multi_items() if not k.lower().startswith(TRACKING_PARAMS)
+    ]
+    return str(parsed.copy_with(params=kept or None, fragment=None))
+
+
+async def resolve_link(url: str) -> str | None:
+    """A product link from an email as the shop's own page: tracking redirects followed
+    (public hosts only, as _fetch) and tracking parameters dropped. None when the link is
+    not a web address, or is a tracking link that could not be followed to its end."""
+    clean = valid_web_url(url)
+    if clean is None:
+        return None
+    current = clean
+    try:
+        async with _http_client() as client:
+            for _ in range(LINK_REDIRECTS + 1):
+                target, address = await _vetted(current)
+                request = client.build_request(
+                    "GET",
+                    target.copy_with(host=address),
+                    headers={"Host": target.netloc.decode("ascii"), "Accept": "text/html"},
+                    extensions={"sni_hostname": target.host} if target.scheme == "https" else {},
+                )
+                response = await client.send(request, stream=True)
+                await response.aclose()
+                location = response.headers.get("location") if response.is_redirect else None
+                if not location:
+                    break
+                current = str(target.join(location))
+            else:
+                raise DownloadRefused("too many redirects")
+    except (DownloadRefused, httpx.HTTPError) as e:
+        logger.info("Could not follow %s (%s)", clean, e)
+        # A shop page that refuses robots is still the right link; a tracker is not.
+    if _looks_tracked(current):
+        return None
+    return _without_tracking_params(current)
+
+
 async def download_image(url: str) -> tuple[bytes, str]:
     """Fetch an image from a public host: (bytes, file extension), or DownloadRefused."""
     body, content_type, _ = await _fetch(
@@ -1129,6 +1194,9 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
     for url in candidate.image_urls:
         seen.add(url)
         yield url
+    if candidate.exact:
+        # Its page is only a link for the owner (and Next's refuses robots).
+        return
     page = candidate.product_page_url
     browser = get_settings().browser_fetch_url
     try:
@@ -1188,6 +1256,44 @@ def _is_repeat(found: list[FoundPhoto], image_hash: str | None, view: str | None
         ):
             return index
     return None
+
+
+@dataclass(frozen=True)
+class ItemNumberImages:
+    """A brand whose product photos are addressed by its item number."""
+
+    number: re.Pattern[str]
+    page: str
+    images: tuple[str, ...]
+
+
+_NEXT_IMAGES = (
+    "https://xcdn.next.co.uk/Common/Items/Default/Default/ItemImages/3_4Ratio/Product/Lge/"
+)
+# Brand (letters only, lower case) -> where its photos are. Next's shop pages refuse robots, but
+# its image server answers by item number (e.g. H29891, 380091): <number>s.jpg, then s2, s3...
+ITEM_NUMBER_IMAGES = {
+    "next": ItemNumberImages(
+        re.compile(r"^[A-Z]?\d{5,6}$"),
+        "https://www.next.co.uk/search?w={number}",
+        tuple(f"{_NEXT_IMAGES}{{number}}s{n}.jpg" for n in ("", *range(2, 9))),
+    ),
+}
+
+
+def item_number_candidate(brand: str | None, article_number: str | None) -> Candidate | None:
+    """The product's own photos for a brand that serves them by item number, else None."""
+    images = ITEM_NUMBER_IMAGES.get(re.sub(r"[^a-z]", "", (brand or "").lower()))
+    number = re.sub(r"[^A-Za-z0-9]", "", article_number or "").upper()
+    if images is None or not images.number.match(number):
+        return None
+    return Candidate(
+        f"{brand} {number}",
+        images.page.format(number=number),
+        [url.format(number=number) for url in images.images],
+        1.0,
+        exact=True,
+    )
 
 
 def _put_first(candidates: list[Candidate], url: str | None, name: str | None) -> list[Candidate]:
@@ -1307,6 +1413,7 @@ async def find_clearer_photo(
     product_url: str | None = None,
     product_name: str | None = None,
     article_number: str | None = None,
+    brand: str | None = None,
     owner_photo_is_tag: bool = False,
     receipt_line: str | None = None,
     client: anthropic.AsyncAnthropic | None = None,
@@ -1342,6 +1449,10 @@ async def find_clearer_photo(
         ]
 
     given = _put_first([], product_url, product_name)
+    exact = item_number_candidate(brand, article_number)
+    if exact is not None:
+        logger.info("Item number %s gives the brand's own photos", article_number)
+        given = [exact, *given]
 
     async def in_turn() -> AsyncIterator[Candidate]:
         # The owner's product page alone first: when its photos match, the web search (minutes)
@@ -1473,6 +1584,9 @@ async def find_clearer_photo(
                             receipt_line=receipt_line,
                         )
                         strict_checks += 1
+                        if candidate.exact:
+                            # The item number already names the product; the check gave the view.
+                            verdict = replace(verdict, same_item=True, confidence=1.0)
                     except BaseException:
                         image_service.delete_images(stored_files(paths))
                         raise

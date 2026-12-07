@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { BulkActionToolbar, type BulkSelection } from '@/components/bulk-action-toolbar'
 
@@ -43,5 +43,41 @@ describe('BulkActionToolbar position', () => {
     expect(bar?.className).toContain('bottom-20')
     expect(bar?.className).toContain('lg:bottom-6')
     expect(bar?.className).not.toMatch(/\b(sm|md):bottom-/)
+  })
+})
+
+describe('BulkActionToolbar move', () => {
+  const selected = { mode: 'some', selectedIds: ids(2), excludedIds: none } as BulkSelection
+
+  function renderWith(moveTargets: { id: string; display_name: string }[], onMove = vi.fn()) {
+    render(
+      <BulkActionToolbar
+        selection={selected}
+        totalItems={5}
+        pageItems={5}
+        onSelectAll={vi.fn()}
+        onSelectAllMatching={vi.fn()}
+        onClear={vi.fn()}
+        onDelete={vi.fn()}
+        moveTargets={moveTargets}
+        onMove={onMove}
+      />,
+    )
+    return onMove
+  }
+
+  it('offers no move without anyone in the family', () => {
+    renderWith([])
+    expect(screen.queryByLabelText('bulkActions.moveTo')).toBeNull()
+  })
+
+  it('moves the selection to the member picked in the confirm dialog', async () => {
+    const owly = { id: 'u2', display_name: 'owly' }
+    const onMove = renderWith([owly])
+
+    fireEvent.click(screen.getByLabelText('bulkActions.moveTo'))
+    fireEvent.click(await screen.findByText('bulkActions.moveToMember'))
+
+    expect(onMove).toHaveBeenCalledWith(owly)
   })
 })

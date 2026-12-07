@@ -380,6 +380,7 @@ async def _search(
                         product_url=product_url,
                         product_name=hint.product_name if hint is not None else None,
                         article_number=tag_article_number(hint),
+                        brand=brand,
                         owner_photo_is_tag=LABEL_ONLY in issues,
                         receipt_line=receipt_line,
                         image_service=image_service,

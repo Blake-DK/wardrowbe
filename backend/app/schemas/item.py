@@ -425,6 +425,16 @@ class BulkRotateResponse(BulkBatchResponse):
     errors: list[str] = Field(default_factory=list)
 
 
+class BulkMoveRequest(BulkSelectionRequest):
+    # The family member whose wardrobe the items move to.
+    user_id: UUID
+
+
+class BulkMoveResponse(BulkBatchResponse):
+    moved: int
+    errors: list[str] = Field(default_factory=list)
+
+
 class BulkRemoveBackgroundRequest(BulkSelectionRequest):
     bg_color: str = Field(
         default="#FFFFFF",

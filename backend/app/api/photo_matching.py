@@ -757,7 +757,7 @@ async def _reuse_last_label(db: AsyncSession, item: ClothingItem, hint: PhotoSea
 
 
 async def _store_hint_and_queue(
-    db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint
+    db: AsyncSession, item: ClothingItem, hint: PhotoSearchHint, issues: list[str] | None = None
 ) -> None:
     """Store the hint and queue the search of the item's photo; raises 503 if it cannot be
     queued."""
@@ -790,7 +790,7 @@ async def _store_hint_and_queue(
     for paths in old_files:
         image_service.delete_images(paths)
 
-    if not await _queue_search(db, item, hint):
+    if not await _queue_search(db, item, hint, issues):
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "PHOTO_SEARCH_QUEUE_FAILED",

@@ -72,6 +72,7 @@ EXPECTED_TOOLS = {
     "restore_item",
     "log_wear",
     "log_wash",
+    "move_items",
     "list_outfits",
     "get_outfit",
     "respond_to_outfit",

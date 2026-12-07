@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
+import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -35,6 +35,10 @@ interface BulkActionToolbarProps {
   onRotate?: (direction: 'cw' | 'ccw') => void;
   onRemoveBackground?: () => void;
   onExport?: () => void;
+  // Family members the selection can be given to; no button without any.
+  moveTargets?: { id: string; display_name: string }[];
+  onMove?: (member: { id: string; display_name: string }) => void;
+  isMoving?: boolean;
   isDeleting?: boolean;
   isReanalyzing?: boolean;
   isRotating?: boolean;
@@ -61,6 +65,9 @@ export function BulkActionToolbar({
   onRotate,
   onRemoveBackground,
   onExport,
+  moveTargets = [],
+  onMove,
+  isMoving = false,
   isDeleting = false,
   isReanalyzing = false,
   isRotating = false,
@@ -253,6 +260,40 @@ export function BulkActionToolbar({
             >
               <Download className="h-4 w-4" />
             </Button>
+          )}
+          {onMove && moveTargets.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  disabled={isMoving}
+                  aria-label={tWardrobe('bulkActions.moveTo')}
+                  title={tWardrobe('bulkActions.moveTo')}
+                >
+                  {isMoving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {tWardrobe('bulkActions.moveTitle', { count: selectedCount })}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {tWardrobe('bulkActions.moveDescription')}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-wrap gap-2">
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                  {moveTargets.map((member) => (
+                    <AlertDialogAction key={member.id} onClick={() => onMove(member)}>
+                      {tWardrobe('bulkActions.moveToMember', { name: member.display_name })}
+                    </AlertDialogAction>
+                  ))}
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
           <AlertDialog>
             <AlertDialogTrigger asChild>

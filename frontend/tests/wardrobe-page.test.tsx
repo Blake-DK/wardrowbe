@@ -31,6 +31,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
     useBulkCancelAnalysis: () => mutation,
     useBulkRotateItems: () => mutation,
     useBulkRemoveBackgroundItems: () => mutation,
+    useBulkMoveItems: () => mutation,
     useRemoveBackground: () => mutation,
   }
 })
@@ -39,6 +40,7 @@ vi.mock('@/lib/hooks/use-user', () => ({
   useUserTimezone: () => 'UTC',
   useUserProfile: () => ({ data: undefined }),
 }))
+vi.mock('@/lib/hooks/use-family', () => ({ useFamily: () => ({ data: undefined }) }))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
 

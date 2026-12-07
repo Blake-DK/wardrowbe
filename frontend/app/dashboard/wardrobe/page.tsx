@@ -30,8 +30,9 @@ import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
-import { useUserTimezone } from '@/lib/hooks/use-user';
+import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useUserProfile, useUserTimezone } from '@/lib/hooks/use-user';
+import { useFamily } from '@/lib/hooks/use-family';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
@@ -474,6 +475,10 @@ function WardrobePageContent() {
   const bulkCancelAnalysis = useBulkCancelAnalysis();
   const bulkRotate = useBulkRotateItems();
   const bulkRemoveBackground = useBulkRemoveBackgroundItems();
+  const bulkMove = useBulkMoveItems();
+  const { data: family } = useFamily();
+  const { data: profile } = useUserProfile();
+  const moveTargets = (family?.members ?? []).filter((m) => m.id !== profile?.id);
   const removeBackground = useRemoveBackground();
   const aiUiEnabled = useAiUiEnabled();
 
@@ -660,6 +665,17 @@ function WardrobePageContent() {
       handleClearSelection();
     } catch {
       toast.error(t('bulkActions.rotateError'));
+    }
+  };
+
+  const handleBulkMove = async (member: { id: string; display_name: string }) => {
+    const params = getBulkParams();
+    try {
+      const result = await bulkMove.mutateAsync({ ...params, user_id: member.id });
+      toast.success(t('bulkActions.moveSuccess', { count: result.moved, name: member.display_name }));
+      handleClearSelection();
+    } catch {
+      toast.error(t('bulkActions.moveError'));
     }
   };
 
@@ -996,6 +1012,9 @@ function WardrobePageContent() {
         onRotate={handleBulkRotate}
         onRemoveBackground={handleBulkRemoveBackground}
         onExport={() => setExportDialogOpen(true)}
+        moveTargets={moveTargets}
+        onMove={handleBulkMove}
+        isMoving={bulkMove.isPending}
         isDeleting={bulkDelete.isPending}
         isReanalyzing={bulkReanalyze.isPending}
         isRotating={bulkRotate.isPending}

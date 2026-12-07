@@ -1,6 +1,7 @@
 """Adding bought clothes from order emails (read by the assistant, never by this server) without
 adding anything twice, and listing possible duplicates already in the wardrobe."""
 
+import asyncio
 import io
 from collections import Counter
 from datetime import date
@@ -26,16 +27,18 @@ from app.api.photo_matching import (
 from app.config import get_settings
 from app.mcp.runtime import READ_ONLY, ToolContext, tool_context
 from app.models.item import ClothingItem
-from app.models.photo_suggestion import PhotoSearchHint
+from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion
 from app.schemas.color import ColorName
 from app.schemas.item import ItemCreate
 from app.services.duplicates import find_duplicate_groups
 from app.services.image_service import ImageService
+from app.services.item_move import MoveError, find_family_member
 from app.services.item_service import ItemService
-from app.services.photo_search import valid_web_url
+from app.services.photo_search import ARTICLE_NUMBER_PREFIX, resolve_link, valid_web_url
 from app.services.photo_suggestion_service import LABEL_ONLY, RECEIPT_LINE
 from app.utils.errors import CodedHTTPException
 from app.utils.rate_limit import rate_limit_by_user
+from app.workers.photo_search import latest_hint
 
 MAX_LINES = 50
 # Stand-in photo of an imported item until the photo search finds the product's own.
@@ -134,11 +137,19 @@ class _Wardrobe:
         return {"status": "new"}
 
 
-async def _wardrobe(ctx: ToolContext) -> _Wardrobe:
+async def _owner(ctx: ToolContext, for_member: str | None) -> UUID:
+    """Whose wardrobe the order goes to: the user's, or a family member's they name."""
+    if not for_member:
+        return ctx.user.id
+    try:
+        return (await find_family_member(ctx.db, ctx.user, for_member)).id
+    except MoveError as e:
+        raise ToolError(str(e)) from None
+
+
+async def _wardrobe(ctx: ToolContext, owner_id: UUID) -> _Wardrobe:
     items = list(
-        (
-            await ctx.db.scalars(select(ClothingItem).where(ClothingItem.user_id == ctx.user.id))
-        ).all()
+        (await ctx.db.scalars(select(ClothingItem).where(ClothingItem.user_id == owner_id))).all()
     )
     hint_urls: dict[UUID, set[str]] = {}
     for item_id, url in (
@@ -151,6 +162,27 @@ async def _wardrobe(ctx: ToolContext) -> _Wardrobe:
     ).all():
         hint_urls.setdefault(item_id, set()).add(url)
     return _Wardrobe(items, hint_urls)
+
+
+async def _with_resolved_links(lines: list[PurchaseLine]) -> list[PurchaseLine]:
+    """The lines with each product_url followed past email tracking redirects; a link that
+    does not end on a shop's page is dropped."""
+    urls = await asyncio.gather(
+        *(resolve_link(line.product_url) if line.product_url else _none() for line in lines)
+    )
+    return [
+        line.model_copy(update={"product_url": url}) for line, url in zip(lines, urls, strict=True)
+    ]
+
+
+async def _none() -> None:
+    return None
+
+
+def _keep_source_url(item: ClothingItem, url: str | None) -> None:
+    """The order's product link, shown on the item, unless it already has one."""
+    if url and not (item.tags or {}).get("source_url"):
+        item.tags = {**(item.tags or {}), "source_url": url}
 
 
 def _placeholder() -> bytes:
@@ -189,16 +221,21 @@ async def _search(ctx: ToolContext, item: ClothingItem, hint: PhotoSearchHint) -
 
 def register(mcp: MCPServer) -> None:
     @mcp.tool(annotations=READ_ONLY)
-    async def check_purchases(lines: list[PurchaseLine], order_ref: str | None = None) -> dict:
+    async def check_purchases(
+        lines: list[PurchaseLine], order_ref: str | None = None, for_member: str | None = None
+    ) -> dict:
         """Before import_purchases: say for each bought item whether it is already in the
         wardrobe. order_ref is the shop's order number (prefix it with the shop, e.g.
-        "zara:12345"). Status already_imported means this order line was added before;
-        owned means an item with the same article number, product link, or brand and name
-        exists; new means nothing found."""
+        "zara:12345"). for_member checks a family member's wardrobe instead of the user's
+        (first name, display name, email or id): pass the same one you will import into.
+        Status already_imported means this order line was added before; owned means an item
+        with the same article number, product link, or brand and name exists; new means
+        nothing found."""
         if not 1 <= len(lines) <= MAX_LINES:
             raise ToolError(f"Send 1 to {MAX_LINES} lines at a time")
+        lines = await _with_resolved_links(lines)
         async with tool_context() as ctx:
-            wardrobe = await _wardrobe(ctx)
+            wardrobe = await _wardrobe(ctx, await _owner(ctx, for_member))
             ref = _clean(order_ref)
             return {
                 "lines": [
@@ -213,6 +250,7 @@ def register(mcp: MCPServer) -> None:
         shop: str | None = None,
         order_ref: str | None = None,
         purchase_date: date | None = None,
+        for_member: str | None = None,
     ) -> dict:
         """Add clothes the user bought, e.g. from order confirmation emails. Never adds a
         line twice: a line already imported or matching an owned item is skipped unless
@@ -220,17 +258,30 @@ def register(mcp: MCPServer) -> None:
         details to that item instead. New items get a plain stand-in photo and a search for
         the product's own photos when photo search is on. order_ref is the shop's order
         number, prefixed with the shop (e.g. "zara:12345"): pass it so a later import of the
-        same email is recognised. Leave out returns and cancelled lines."""
+        same email is recognised. Leave out returns and cancelled lines.
+
+        for_member puts the items in a family member's wardrobe instead (first name,
+        display name, email or id), e.g. clothes bought for a partner; split an order with
+        clothes for two people into two calls.
+
+        Pass each line's article_number (item, style or product code) and product_url
+        whenever the email has them: they find the exact product's photos. product_url
+        must be the shop's own product page: emails wrap links in tracking redirects
+        (click.*, links.*, email.*, Amazon /gp/r.html, ...); open such a link and pass the
+        address it lands on. A redirect is followed here when it can be, and a link that
+        does not end on a product page is dropped."""
         if not 1 <= len(lines) <= MAX_LINES:
             raise ToolError(f"Send 1 to {MAX_LINES} lines at a time")
         for line in lines:
             if line.product_url and valid_web_url(line.product_url.strip()) is None:
                 raise ToolError(f"Not a web address: {line.product_url}")
+        lines = await _with_resolved_links(lines)
         async with tool_context() as ctx:
             await rate_limit_by_user(
                 str(ctx.user.id), "import_purchases", max_requests=10, window_seconds=60
             )
-            wardrobe = await _wardrobe(ctx)
+            owner_id = await _owner(ctx, for_member)
+            wardrobe = await _wardrobe(ctx, owner_id)
             ref = _clean(order_ref)
             body = ReceiptApply(
                 shop=_clean(shop),
@@ -240,15 +291,16 @@ def register(mcp: MCPServer) -> None:
             service = ItemService(ctx.db)
             results = []
             for line, key, applied in zip(lines, _line_keys(lines), body.lines, strict=True):
-                url = valid_web_url(line.product_url.strip()) if line.product_url else None
+                url = line.product_url
                 if line.item_id is not None:
-                    item = await service.get_by_id_for_update(line.item_id, ctx.user.id)
+                    item = await service.get_by_id_for_update(line.item_id, owner_id)
                     if item is None:
                         results.append({"description": line.description, "status": "not_found"})
                         continue
                     _keep_receipt_details(item, body, applied)
                     if ref:
                         item.tags = {**(item.tags or {}), "order_ref": ref, "order_line": key}
+                    _keep_source_url(item, url)
                     await ctx.db.commit()
                     hint = _receipt_hint(item, body.shop, applied)
                     hint.product_url = url
@@ -265,12 +317,12 @@ def register(mcp: MCPServer) -> None:
                     results.append({"description": line.description, **found, "skipped": True})
                     continue
                 paths = await ImageService().process_and_store(
-                    user_id=ctx.user.id, image_data=_placeholder(), original_filename="order.jpg"
+                    user_id=owner_id, image_data=_placeholder(), original_filename="order.jpg"
                 )
                 # Every stand-in is the same picture: no sign of a duplicate.
                 paths.pop("image_hash", None)
                 item = await service.create(
-                    ctx.user.id,
+                    owner_id,
                     ItemCreate(
                         type=line.item_type or "unknown",
                         name=line.description.strip()[:100],
@@ -284,6 +336,7 @@ def register(mcp: MCPServer) -> None:
                 _keep_receipt_details(item, body, applied)
                 if ref:
                     item.tags = {**(item.tags or {}), "order_ref": ref, "order_line": key}
+                _keep_source_url(item, url)
                 hint = _receipt_hint(item, body.shop, applied)
                 hint.product_url = url
                 ctx.db.add(hint)
@@ -301,6 +354,69 @@ def register(mcp: MCPServer) -> None:
                 # article number, link or name the new item now has.
                 wardrobe.add(item, {url} if url else set())
             return {"results": results}
+
+    @mcp.tool()
+    async def search_item_photos(
+        item_id: UUID,
+        article_number: str | None = None,
+        product_url: str | None = None,
+        notes: str | None = None,
+    ) -> dict:
+        """Search online again for an item's product photos, e.g. after a search found
+        nothing. Keeps the details of the last search (brand, shop, article number, link)
+        unless you give new ones: article_number (the shop's item, style or product code)
+        and product_url (the shop's own product page, not an email tracking link) find the
+        exact product first. Refused while a search runs or once photos were found and kept
+        (the owner can undo those on the Photo matching page)."""
+        if not get_settings().photo_search_active:
+            raise ToolError("Photo search is off")
+        if product_url and valid_web_url(product_url.strip()) is None:
+            raise ToolError(f"Not a web address: {product_url}")
+        url = await resolve_link(product_url) if product_url else None
+        async with tool_context() as ctx:
+            await rate_limit_by_user(
+                str(ctx.user.id), "search_item_photos", max_requests=30, window_seconds=60
+            )
+            item = await ItemService(ctx.db).get_by_id(item_id, ctx.user.id)
+            if item is None:
+                raise ToolError("Item not found")
+            try:
+                await _check_searchable(ctx.db, item)
+            except CodedHTTPException as e:
+                raise ToolError(e.detail if isinstance(e.detail, str) else str(e)) from None
+            last = await latest_hint(ctx.db, item.id)
+            last_notes = (last.notes if last else None) or ""
+            if article_number:
+                # The article number is the first notes line, as Scan the label writes it.
+                rest = last_notes
+                if rest.startswith(ARTICLE_NUMBER_PREFIX):
+                    rest = rest.split("\n", 1)[1] if "\n" in rest else ""
+                last_notes = f"{ARTICLE_NUMBER_PREFIX} {article_number.strip()}\n{rest}".strip()
+            hint = PhotoSearchHint(
+                item_id=item.id,
+                brand=(last.brand if last else None) or item.brand,
+                shop=last.shop if last else None,
+                product_name=(last.product_name if last else None) or item.name,
+                product_url=url or (last.product_url if last else None),
+                notes="\n".join(filter(None, [last_notes, _clean(notes)])) or None,
+                label_image_path=last.label_image_path if last else None,
+                label_thumbnail_path=last.label_thumbnail_path if last else None,
+                label_medium_path=last.label_medium_path if last else None,
+            )
+            issues = await ctx.db.scalar(
+                select(PhotoSuggestion.quality_issues)
+                .where(
+                    PhotoSuggestion.item_id == item.id,
+                    PhotoSuggestion.for_image_path == item.image_path,
+                )
+                .order_by(PhotoSuggestion.created_at.desc())
+                .limit(1)
+            )
+            try:
+                await _store_hint_and_queue(ctx.db, item, hint, list(issues or []))
+            except CodedHTTPException:
+                raise ToolError("The search could not be started; try again shortly") from None
+            return {"status": "searching", "item": _summary(item)}
 
     @mcp.tool(annotations=READ_ONLY)
     async def find_duplicate_items() -> dict:
