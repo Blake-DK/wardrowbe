@@ -229,13 +229,15 @@ async def test_a_failure_part_way_through_a_move_undoes_all_of_it(
             raise RuntimeError("database went away")
         return await real_execute(*args, **kwargs)
 
+    owner_id, ids, member_id = test_user.id, [shirt.id, trousers.id], member.id
     monkeypatch.setattr(db_session, "execute", failing_execute)
     with pytest.raises(RuntimeError):
-        await move_items(db_session, test_user, [shirt.id, trousers.id], member.id)
+        await move_items(db_session, test_user, ids, member_id)
     monkeypatch.undo()
 
+    # The rollback expired every loaded object; reload what is checked.
     await db_session.refresh(shirt)
-    assert shirt.user_id == test_user.id
+    assert shirt.user_id == owner_id
     assert len(await _rows(db_session, ItemPairScore, ItemPairScore.item1_id == first)) == 1
 
 

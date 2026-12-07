@@ -83,6 +83,7 @@ EXPECTED_TOOLS = {
     "check_purchases",
     "import_purchases",
     "find_duplicate_items",
+    "search_item_photos",
 }
 
 

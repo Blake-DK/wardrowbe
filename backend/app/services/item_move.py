@@ -11,6 +11,7 @@ from uuid import UUID
 
 from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemHistory
 from app.models.learning import ItemPairScore
@@ -66,31 +67,33 @@ async def find_family_member(db: AsyncSession, user: User, ref: str) -> User:
 async def move_items(
     db: AsyncSession, user: User, item_ids: list[UUID], member_id: UUID
 ) -> list[ClothingItem]:
-    """Move the user's items to a family member, all or none. Commits on success; on any
-    error nothing is written and the session is rolled back."""
-    try:
-        member = await family_member(db, user, member_id)
-        ids = list(dict.fromkeys(item_ids))
-        items = list(
-            (
-                await db.scalars(
-                    select(ClothingItem)
-                    .where(ClothingItem.id.in_(ids), ClothingItem.user_id == user.id)
-                    .with_for_update()
-                )
-            ).all()
-        )
-        if len(items) != len(ids):
-            found = {i.id for i in items}
-            missing = ", ".join(str(i) for i in ids if i not in found)
-            raise MoveError("ITEM_NOT_FOUND", f"Not in your wardrobe: {missing}")
-        if member.id == user.id or not items:
-            return items
+    """Move the user's items to a family member, all or none. Commits on success; a failure
+    while writing rolls the session back, so nothing is moved."""
+    member = await family_member(db, user, member_id)
+    owner_id, member_id = user.id, member.id
+    ids = list(dict.fromkeys(item_ids))
+    items = list(
+        (
+            await db.scalars(
+                select(ClothingItem)
+                .where(ClothingItem.id.in_(ids), ClothingItem.user_id == owner_id)
+                .options(selectinload(ClothingItem.additional_images))
+                .with_for_update()
+            )
+        ).all()
+    )
+    if len(items) != len(ids):
+        found = {i.id for i in items}
+        missing = ", ".join(str(i) for i in ids if i not in found)
+        raise MoveError("ITEM_NOT_FOUND", f"Not in your wardrobe: {missing}")
+    if member_id == owner_id or not items:
+        return items
 
-        old_outfits = select(Outfit.id).where(Outfit.user_id == user.id)
+    try:
+        old_outfits = select(Outfit.id).where(Outfit.user_id == owner_id)
         await db.execute(
             delete(ItemPairScore).where(
-                ItemPairScore.user_id == user.id,
+                ItemPairScore.user_id == owner_id,
                 or_(ItemPairScore.item1_id.in_(ids), ItemPairScore.item2_id.in_(ids)),
             )
         )
@@ -101,7 +104,7 @@ async def move_items(
         )
         await db.execute(
             update(Outfit)
-            .where(Outfit.user_id == user.id, Outfit.source_item_id.in_(ids))
+            .where(Outfit.user_id == owner_id, Outfit.source_item_id.in_(ids))
             .values(source_item_id=None)
         )
         await db.execute(
@@ -112,18 +115,19 @@ async def move_items(
         prefs = await db.scalar(
             select(UserPreference).where(
                 and_(
-                    UserPreference.user_id == user.id, UserPreference.excluded_item_ids.isnot(None)
+                    UserPreference.user_id == owner_id,
+                    UserPreference.excluded_item_ids.isnot(None),
                 )
             )
         )
         if prefs and set(prefs.excluded_item_ids or []) & set(ids):
             prefs.excluded_item_ids = [i for i in prefs.excluded_item_ids if i not in set(ids)]
         for item in items:
-            item.user_id = member.id
+            item.user_id = member_id
         await db.commit()
     except BaseException:
         await db.rollback()
         raise
     for item in items:
-        await db.refresh(item)
+        await db.refresh(item, attribute_names=["user_id", "updated_at"])
     return items

@@ -1432,8 +1432,10 @@ async def _move(
         return await move_items(db, user, item_ids, member_id)
     except MoveError as e:
         if e.code == "ITEM_NOT_FOUND":
-            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, e.code, str(e)) from None
-        raise CodedHTTPException(status.HTTP_403_FORBIDDEN, e.code, str(e)) from None
+            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", str(e)) from None
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN, "MEMBER_NOT_IN_FAMILY", "That person isn't in your family"
+        ) from None
 
 
 @router.post("/bulk/move", response_model=BulkMoveResponse)

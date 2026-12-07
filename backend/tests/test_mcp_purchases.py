@@ -1,5 +1,6 @@
 """Adding bought clothes through MCP without adding them twice."""
 
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -50,7 +51,7 @@ def search_on(monkeypatch):
 
 
 async def _items(db_session, user):
-    user_id = user.id
+    user_id = getattr(user, "id", user)
     db_session.expire_all()
     return (
         await db_session.scalars(select(ClothingItem).where(ClothingItem.user_id == user_id))
@@ -212,6 +213,7 @@ async def test_an_order_goes_to_a_family_members_wardrobe_checked_against_theirs
     call_tool, make_item, test_user, db_session, search_off
 ):
     member = await _family(db_session, test_user)
+    member_id = member.id
     await make_item(member, brand="Acme", name="Straight Jeans", tags={}, type="jeans")
 
     checked = await call_tool("check_purchases", {"lines": [TEE, JEANS], "for_member": "owly"})
@@ -220,8 +222,8 @@ async def test_an_order_goes_to_a_family_members_wardrobe_checked_against_theirs
     assert [line["status"] for line in checked["lines"]] == ["new", "owned"]
     assert [r["status"] for r in result["results"]] == ["added", "owned"]
     assert await _items(db_session, test_user) == []
-    tee = next(i for i in await _items(db_session, member) if i.type == "t-shirt")
-    assert tee.image_path.startswith(f"{member.id}/")
+    tee = next(i for i in await _items(db_session, member_id) if i.type == "t-shirt")
+    assert tee.image_path.startswith(f"{member_id}/")
     assert tee.tags["source_url"] == TEE["product_url"]
 
 
@@ -264,6 +266,7 @@ async def test_items_move_to_a_family_member_named_by_first_name(
 ):
     member = await _family(db_session, test_user)
     a, b = await make_item(test_user), await make_item(test_user)
+    a_id, b_id = a.id, b.id
 
     refused = await call_tool_raw(
         "move_items", {"item_ids": [str(a.id)], "to_member": other_user.email}
@@ -274,7 +277,7 @@ async def test_items_move_to_a_family_member_named_by_first_name(
 
     assert refused["isError"] is True
     assert result["moved"] == 2
-    assert {i.id for i in await _items(db_session, member)} == {a.id, b.id}
+    assert {i.id for i in await _items(db_session, member)} == {a_id, b_id}
 
 
 @pytest.mark.asyncio
@@ -289,6 +292,7 @@ async def test_a_search_again_keeps_the_last_details_and_the_stand_in_photo_flag
                 brand="Next",
                 shop="Next",
                 notes="Article number: H00000\nSize: 40R",
+                finished_at=datetime.now(UTC),
             ),
             PhotoSuggestion(
                 item_id=item.id,
