@@ -304,15 +304,16 @@ async def test_a_search_again_keeps_the_last_details_and_the_stand_in_photo_flag
     )
     await db_session.commit()
 
+    item_id = item.id
     result = await call_tool(
-        "search_item_photos", {"item_id": str(item.id), "article_number": "H29891"}
+        "search_item_photos", {"item_id": str(item_id), "article_number": "H29891"}
     )
 
     assert result["status"] == "searching"
     db_session.expire_all()
     hint = await db_session.scalar(
         select(PhotoSearchHint)
-        .where(PhotoSearchHint.item_id == item.id)
+        .where(PhotoSearchHint.item_id == item_id)
         .order_by(PhotoSearchHint.requested_at.desc())
         .limit(1)
     )
