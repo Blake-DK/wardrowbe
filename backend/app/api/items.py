@@ -19,7 +19,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import case, delete, func, or_, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -36,7 +36,6 @@ from app.models.item import (
     ProcessingKind,
     TaggingStatus,
 )
-from app.models.learning import ItemPairScore
 from app.models.outfit import Outfit, OutfitItem
 from app.models.user import User
 from app.schemas.item import (
@@ -50,6 +49,8 @@ from app.schemas.item import (
     BulkCancelAnalysisResponse,
     BulkDeleteRequest,
     BulkDeleteResponse,
+    BulkMoveRequest,
+    BulkMoveResponse,
     BulkRemoveBackgroundRequest,
     BulkRemoveBackgroundResponse,
     BulkRotateRequest,
@@ -76,6 +77,7 @@ from app.schemas.item import (
 )
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
+from app.services.item_move import MoveError, move_items
 from app.services.item_service import (
     ImageJobClaim,
     ItemService,
@@ -1423,6 +1425,34 @@ async def delete_item(
     await item_service.delete(item)
 
 
+async def _move(
+    db: AsyncSession, user: User, item_ids: list[UUID], member_id: UUID
+) -> list[ClothingItem]:
+    try:
+        return await move_items(db, user, item_ids, member_id)
+    except MoveError as e:
+        if e.code == "ITEM_NOT_FOUND":
+            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", str(e)) from None
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN, "MEMBER_NOT_IN_FAMILY", "That person isn't in your family"
+        ) from None
+
+
+@router.post("/bulk/move", response_model=BulkMoveResponse)
+async def bulk_move_items(
+    request: BulkMoveRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> BulkMoveResponse:
+    """Move the selected items to a family member: every item in the batch or none."""
+    await rate_limit_by_user(current_user.id, "item-move", max_requests=30, window_seconds=60)
+    item_ids, next_cursor, has_more = await _resolve_bulk_item_ids(
+        ItemService(db), current_user.id, request, "move"
+    )
+    moved = await _move(db, current_user, item_ids, request.user_id)
+    return BulkMoveResponse(moved=len(moved), next_cursor=next_cursor, has_more=has_more)
+
+
 @router.post("/{item_id}/move", response_model=ItemResponse)
 async def move_item(
     item_id: UUID,
@@ -1431,34 +1461,9 @@ async def move_item(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ItemResponse:
-    """Move an item to another family member's wardrobe. Its photos stay where they are, which
-    the family can see; the old owner's pairing scores with it go, as they were about their
-    wardrobe."""
+    """Move an item to another family member's wardrobe (see services/item_move.py)."""
     await rate_limit_by_user(current_user.id, "item-move", max_requests=30, window_seconds=60)
-    item_service = ItemService(db)
-    item = await item_service.get_by_id(item_id, current_user.id)
-    if not item:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    member = await db.get(User, body.user_id)
-    if (
-        member is None
-        or not member.is_active
-        or current_user.family_id is None
-        or member.family_id != current_user.family_id
-    ):
-        raise CodedHTTPException(
-            status.HTTP_403_FORBIDDEN, "MEMBER_NOT_IN_FAMILY", "That person isn't in your family"
-        )
-    if member.id != item.user_id:
-        await db.execute(
-            delete(ItemPairScore).where(
-                ItemPairScore.user_id == item.user_id,
-                or_(ItemPairScore.item1_id == item.id, ItemPairScore.item2_id == item.id),
-            )
-        )
-        item.user_id = member.id
-        await db.commit()
-        await db.refresh(item, attribute_names=["user_id", "updated_at"])
+    (item,) = await _move(db, current_user, [item_id], body.user_id)
     return ItemResponse.model_validate(item).set_image_urls_enabled(
         can_include_signed_image_urls(request)
     )

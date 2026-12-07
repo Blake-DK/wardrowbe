@@ -7,8 +7,13 @@ from mcp.server.mcpserver.exceptions import ToolError
 from app.mcp.runtime import present, tool_context, validated
 from app.mcp.tools.items import get_owned_item, item_dump
 from app.schemas.item import ArchiveRequest, LogWashRequest, LogWearRequest
+from app.services import item_move
+from app.services.item_move import MoveError, find_family_member
 from app.services.item_service import ItemService
+from app.utils.rate_limit import rate_limit_by_user
 from app.utils.timezone import get_user_today
+
+MAX_MOVE = 200
 
 
 def register(mcp: MCPServer) -> None:
@@ -74,3 +79,27 @@ def register(mcp: MCPServer) -> None:
             )
             await ctx.db.refresh(item)
             return item_dump(item)
+
+    @mcp.tool()
+    async def move_items(item_ids: list[UUID], to_member: str) -> dict:
+        """Move items to another family member's wardrobe, e.g. clothes imported into the
+        wrong account. to_member is the member's first name, display name, email or id; only
+        people in the user's family can receive items. Photos, wear and wash history and
+        purchase details go with the items; they are taken out of the user's own outfits.
+        All or nothing: if any item can't be moved, none are. Up to 200 items per call."""
+        if not 1 <= len(item_ids) <= MAX_MOVE:
+            raise ToolError(f"Send 1 to {MAX_MOVE} item ids at a time")
+        async with tool_context() as ctx:
+            await rate_limit_by_user(
+                str(ctx.user.id), "item-move", max_requests=30, window_seconds=60
+            )
+            try:
+                member = await find_family_member(ctx.db, ctx.user, to_member)
+                moved = await item_move.move_items(ctx.db, ctx.user, item_ids, member.id)
+            except MoveError as e:
+                raise ToolError(str(e)) from None
+            return {
+                "moved": len(moved),
+                "to": {"id": str(member.id), "name": member.display_name},
+                "items": [{"id": str(i.id), "name": i.name, "brand": i.brand} for i in moved],
+            }
