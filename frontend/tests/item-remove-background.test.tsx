@@ -142,7 +142,7 @@ describe('remove background in the item dialog', () => {
     fireEvent.click(removeButton())
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(wardrobe.ai.removeBackgroundQueued))
-    expect(api.post).toHaveBeenCalledWith('/items/i1/remove-background', { bg_color: '#FFFFFF' })
+    expect(api.post).toHaveBeenCalledWith('/items/i1/remove-background', { bg_color: '#E5E2DD' })
   })
 
   it('labels the photo overlay as background removal while the job runs', () => {

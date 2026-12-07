@@ -20,6 +20,15 @@ SUBTYPES: dict[str, tuple[str, ...]] = {
 DEFAULT_WASH_INTERVALS: dict[str, int] = {
     entry["value"]: entry["wash_interval"] for entry in _DATA["types"]
 }
+
+
+def default_wash_interval(item_type: str) -> int:
+    """Wears between washes when the item sets none. Intimates, custom ones too, are worn once."""
+    if item_type in DEFAULT_WASH_INTERVALS:
+        return DEFAULT_WASH_INTERVALS[item_type]
+    return 1 if ITEM_ROLE.get(item_type) == "underwear" else 3
+
+
 MATERIALS: tuple[str, ...] = tuple(_DATA["materials"])
 # Ordered from least to most formal; the scorer measures distance along this scale.
 FORMALITY: tuple[str, ...] = tuple(_DATA["formality"])

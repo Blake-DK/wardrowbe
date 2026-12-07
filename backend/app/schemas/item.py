@@ -10,7 +10,7 @@ from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
 from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
-from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
+from app.utils.garment_vocabulary import default_wash_interval
 from app.utils.item_revision import item_revision
 from app.utils.signed_urls import sign_image_url, sign_optional
 
@@ -207,7 +207,7 @@ class ItemResponse(ItemBase):
     def effective_wash_interval(self) -> int:
         if self.wash_interval is not None:
             return self.wash_interval
-        return DEFAULT_WASH_INTERVALS.get(self.type, 3)
+        return default_wash_interval(self.type)
 
 
 class AnalysisInProgress(BaseModel):

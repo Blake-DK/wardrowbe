@@ -148,7 +148,7 @@ class TestRemoveBackgroundEndpoint:
         redis.enqueue_job.assert_awaited_once_with(
             "remove_item_background_job",
             str(item_id),
-            "#FFFFFF",
+            PHOTO_BACKGROUND,
             _job_id=body["job_id"],
             _queue_name=IMAGE_QUEUE,
             final_status="ready",

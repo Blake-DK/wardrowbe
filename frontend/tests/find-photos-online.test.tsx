@@ -29,7 +29,7 @@ describe('Find photos online', () => {
     const [url, init] = vi.mocked(global.fetch).mock.calls[0]
     expect(String(url)).toContain('/photo-matching/items/i1/search')
     expect(init?.method).toBe('POST')
-    expect([...(init?.body as FormData).keys()]).toEqual([])
+    expect(Array.from((init?.body as FormData).keys())).toEqual([])
   })
 
   it("shows the server's reason when it can't start", async () => {

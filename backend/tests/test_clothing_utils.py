@@ -665,3 +665,13 @@ def test_a_bra_goes_under_a_top_and_takes_no_slot():
     top, bra, pants = _ids(3)
     item_type_map = {top: "top", bra: "bra", pants: "pants"}
     assert deduplicate_by_body_slot([top, bra, pants], item_type_map) == [top, bra, pants]
+
+
+def test_intimates_need_a_wash_after_every_wear(monkeypatch):
+    from app.utils import garment_vocabulary as vocab
+
+    monkeypatch.setitem(vocab.ITEM_ROLE, "sports-bra", "underwear")
+    assert [vocab.default_wash_interval(t) for t in ("bra", "bikini", "underwear")] == [1, 1, 1]
+    assert vocab.default_wash_interval("sports-bra") == 1
+    assert vocab.default_wash_interval("kimono") == 3
+    assert vocab.NOT_IN_OUTFITS >= {"bra", "bikini", "underwear"}
