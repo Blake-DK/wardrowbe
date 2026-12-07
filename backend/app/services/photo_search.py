@@ -1277,6 +1277,7 @@ async def find_clearer_photo(
             label_b64 = await asyncio.to_thread(model_jpeg_b64, label_photo, image_service)
         except Exception as e:
             logger.info("Could not read the label photo: %s", e)
+
     def of_colour(candidates: list[Candidate]) -> list[Candidate]:
         return [
             replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
