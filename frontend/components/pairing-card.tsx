@@ -74,7 +74,7 @@ export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps
           <div className="mb-2">
             <p className="text-xs text-muted-foreground mb-1">{t('builtAround')}</p>
             <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/5 border border-primary/20">
-              <div className="w-12 h-12 rounded-md bg-muted overflow-hidden relative border-2 border-primary/30">
+              <div className="w-12 h-12 rounded-md bg-tile overflow-hidden relative border-2 border-primary/30">
                 {pairing.source_item.thumbnail_url ? (
                   <Image
                     src={pairing.source_item.thumbnail_url}
@@ -112,7 +112,7 @@ export function PairingCard({ pairing, onFeedback, onPreview }: PairingCardProps
           {otherItems.map((item) => (
             <div
               key={item.id}
-              className="w-14 h-14 rounded-lg bg-muted overflow-hidden relative border shadow-sm group-hover:shadow-md transition-shadow"
+              className="w-14 h-14 rounded-lg bg-tile overflow-hidden relative border shadow-sm group-hover:shadow-md transition-shadow"
             >
               {item.thumbnail_url ? (
                 <Image

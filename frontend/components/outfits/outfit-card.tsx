@@ -125,7 +125,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
       onClick={handleCardClick}
     >
       <CardContent className="p-0">
-        <div className="relative aspect-[5/4] bg-muted">
+        <div className="relative aspect-[5/4] bg-tile">
           {selectMode && (
             <div
               className="absolute top-2 left-2 z-10"

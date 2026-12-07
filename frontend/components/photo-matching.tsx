@@ -82,7 +82,7 @@ function Thumb({
         onClick={onOpen}
         disabled={!src}
         aria-label={`${t('viewLarger')}: ${caption}`}
-        className="relative block w-full aspect-square rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative block w-full aspect-square rounded-md overflow-hidden bg-tile cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {src && <Image src={src} alt={alt} fill className="object-cover" sizes="80px" />}
       </button>
@@ -281,7 +281,7 @@ function OptionsCard({ row }: { row: WaitingRow }) {
                   onClick={() => openAt(i + 1)}
                   disabled={!src}
                   aria-label={`${t('viewLarger')}: ${name}`}
-                  className="relative block w-full aspect-square rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative block w-full aspect-square rounded-md overflow-hidden bg-tile cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {src && (
                     <Image
@@ -481,7 +481,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
               )
             }
             aria-label={`${t('viewLarger')}: ${row.item.name || t('yours')}`}
-            className="relative h-28 w-28 sm:h-36 sm:w-36 flex-shrink-0 rounded-md overflow-hidden bg-muted cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative h-28 w-28 sm:h-36 sm:w-36 flex-shrink-0 rounded-md overflow-hidden bg-tile cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {(row.item.thumbnail_url || row.item.image_url) && (
               <Image

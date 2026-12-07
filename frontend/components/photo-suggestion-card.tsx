@@ -95,7 +95,7 @@ export function PhotoSuggestionCard({
             onClick={() => openAt?.(0)}
             disabled={!openAt}
             aria-label={`${tMatching('viewLarger')}: ${t('yours')}`}
-            className={`${thumbClass} bg-muted ring-1 ring-border`}
+            className={`${thumbClass} bg-tile ring-1 ring-border`}
           >
             <Image src={currentImageUrl} alt={t('yours')} fill className="object-cover" sizes="80px" />
           </button>

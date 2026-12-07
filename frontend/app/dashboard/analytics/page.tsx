@@ -125,7 +125,7 @@ function ItemCard({ item }: { item: { id: string; name: string | null; type: str
       href={`/dashboard/wardrobe?item=${item.id}`}
       className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted transition-colors"
     >
-      <div className="w-12 h-12 rounded bg-muted overflow-hidden relative flex-shrink-0">
+      <div className="w-12 h-12 rounded bg-tile overflow-hidden relative flex-shrink-0">
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}

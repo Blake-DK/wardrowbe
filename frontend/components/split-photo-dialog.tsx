@@ -142,7 +142,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex justify-center bg-muted rounded-md p-2">
+        <div className="flex justify-center bg-tile rounded-md p-2">
           <div ref={frame} className="relative inline-block max-w-full touch-none select-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

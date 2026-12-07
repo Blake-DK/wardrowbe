@@ -114,7 +114,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
           {/* Main image area */}
-          <div className="relative bg-muted">
+          <div className="relative bg-tile">
             <Link href={`/dashboard/wardrobe?item=${currentItem.id}`} className="block">
               {/* Image - smaller on mobile */}
               <div className="relative aspect-square w-full max-h-[280px] sm:max-h-[350px]">

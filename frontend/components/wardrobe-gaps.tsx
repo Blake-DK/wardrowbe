@@ -173,7 +173,7 @@ function Thumb({ item }: { item: GapItem }) {
 function ProductPhoto({ product, size }: { product: ShopProduct; size: number }) {
   if (!product.thumbnail_url) return null;
   return (
-    <div className="relative shrink-0 overflow-hidden rounded bg-muted" style={{ height: size, width: size }}>
+    <div className="relative shrink-0 overflow-hidden rounded bg-tile" style={{ height: size, width: size }}>
       <Image
         src={product.thumbnail_url}
         alt={product.name}

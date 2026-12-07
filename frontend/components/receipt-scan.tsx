@@ -125,7 +125,7 @@ function LineCard({
                       aria-pressed={selected}
                       aria-label={name}
                       onClick={() => onChange({ ...value, choice: selected ? 'new' : item.id })}
-                      className={`relative block aspect-square w-full overflow-hidden rounded-md bg-muted ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`relative block aspect-square w-full overflow-hidden rounded-md bg-tile ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         selected ? 'ring-2 ring-primary' : ''
                       }`}
                     >
