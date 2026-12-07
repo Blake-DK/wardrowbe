@@ -18,7 +18,7 @@ from app.models.photo_suggestion import (
 )
 from app.services import photo_search
 from app.services.image_service import ImageService
-from app.services.photo_search import DownloadRefused, find_clearer_photo, item_context
+from app.services.photo_search import find_clearer_photo, item_context
 from app.services.photo_suggestion_service import (
     LABEL_ONLY,
     ApplyOutcome,
@@ -757,21 +757,45 @@ class TestHintsInTheSearch:
         assert f"product page from the tag's QR code (start from it): {PAGE}" in args[2]
 
     @pytest.mark.asyncio
-    async def test_label_photo_and_product_page_go_into_the_search(self, monkeypatch, tmp_path):
+    async def test_a_tag_with_an_article_number_starts_from_the_brands_page(
+        self, db_session, test_user, monkeypatch
+    ):
+        item = await _plain_item(
+            db_session, test_user, brand="Pullandbear", notes="Article number: 7232/742/401"
+        )
+        finder = AsyncMock(return_value=[])
+        monkeypatch.setattr(
+            photo_search_job,
+            "get_settings",
+            lambda: _active_settings(shop_search_country="United Arab Emirates"),
+        )
+        monkeypatch.setattr(photo_search_job, "find_clearer_photo", finder)
+        with (
+            patch("app.workers.photo_search.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await search_item_photo({}, str(item.id), item.image_path)
+
+        page = "https://www.pullandbear.com/ae/x-l07232742?cS=401"
+        assert finder.await_args.kwargs["product_url"] == page
+        assert f"the brand's page for the tag's article number: {page}" in finder.await_args.args[2]
+
+    async def _with_a_given_page(self, monkeypatch, tmp_path, replies):
         storage = ImageService(storage_path=str(tmp_path))
         owner = await storage.process_and_store(uuid4(), _photo(1), "owner.jpg")
         label = await storage.process_and_store(uuid4(), _photo(2), "label.jpg")
-        other = {**CANDIDATE, "product_page_url": "https://other.example.com/p", "image_urls": []}
-        client, create = _client(_reply({"candidates": [other]}), _reply(_verdict("front")))
+        client, create = _client(*replies)
         pages = AsyncMock(
             side_effect=[
                 ('<meta property="og:image" content="/front.jpg">', "https://shop.example.com/p"),
-                DownloadRefused("not needed"),
+                ('<meta property="og:image" content="/other.jpg">', "https://other.example.com/p"),
             ]
         )
         monkeypatch.setattr(photo_search, "fetch_page", pages)
         monkeypatch.setattr(
-            photo_search, "download_image", AsyncMock(return_value=(_photo(9), ".jpg"))
+            photo_search,
+            "download_image",
+            AsyncMock(side_effect=[(_photo(9), ".jpg"), (_photo(10), ".jpg")]),
         )
         monkeypatch.setattr(photo_search, "get_settings", _active_settings)
 
@@ -785,14 +809,47 @@ class TestHintsInTheSearch:
             client=client,
             image_service=storage,
         )
+        return found, create, pages
 
-        content = create.await_args_list[0].kwargs["messages"][0]["content"]
-        assert [block["type"] for block in content] == ["image", "text", "image", "text"]
-        assert "label or logo" in content[1]["text"]
-        assert pages.await_args_list[0].args[0] == "https://shop.example.com/p"
+    @pytest.mark.asyncio
+    async def test_a_given_product_page_that_matches_needs_no_web_search(
+        self, monkeypatch, tmp_path
+    ):
+        found, create, pages = await self._with_a_given_page(
+            monkeypatch, tmp_path, [_reply(_verdict("front"))]
+        )
+
+        # The one model call is the check of the page's photo.
+        assert create.await_count == 1
+        assert [call.args[0] for call in pages.await_args_list] == ["https://shop.example.com/p"]
         assert [(p.source_url, p.product_name) for p in found] == [
             ("https://shop.example.com/p", "AC-123")
         ]
+
+    @pytest.mark.asyncio
+    async def test_the_web_is_searched_when_the_given_page_does_not_match(
+        self, monkeypatch, tmp_path
+    ):
+        other = {**CANDIDATE, "product_page_url": "https://other.example.com/p", "image_urls": []}
+        found, create, pages = await self._with_a_given_page(
+            monkeypatch,
+            tmp_path,
+            [
+                _reply(_verdict("front", 0.95, same_item=False)),
+                _reply({"candidates": [other]}),
+                _reply(_verdict("front")),
+            ],
+        )
+
+        content = create.await_args_list[1].kwargs["messages"][0]["content"]
+        assert [block["type"] for block in content] == ["image", "text", "image", "text"]
+        assert "label or logo" in content[1]["text"]
+        # The given page is not read a second time.
+        assert [call.args[0] for call in pages.await_args_list] == [
+            "https://shop.example.com/p",
+            "https://other.example.com/p",
+        ]
+        assert [p.source_url for p in found] == ["https://other.example.com/p"]
 
 
 async def _options(db_session, user, count=3, **item_fields):
@@ -809,6 +866,28 @@ async def _options(db_session, user, count=3, **item_fields):
     for path in (item.image_path, item.medium_path, item.thumbnail_path):
         _write(path)
     return item, suggestion
+
+
+class TestSearchLog:
+    @pytest.mark.asyncio
+    async def test_the_owner_reads_the_last_searchs_log(
+        self, client: AsyncClient, auth_headers, test_user, other_user, db_session
+    ):
+        item, suggestion = await _pending_suggestion(db_session, test_user)
+        suggestion.search_log = "03:15:29 Reading the given product page first"
+        theirs, other = await _pending_suggestion(db_session, other_user)
+        other.search_log = "not yours"
+        never = await _plain_item(db_session, test_user)
+        await db_session.commit()
+
+        async def log(item_id):
+            url = f"{BASE}/items/{item_id}/search-log"
+            return (await client.get(url, headers=auth_headers)).json()
+
+        assert (await log(item.id))["log"] == suggestion.search_log
+        assert (await log(item.id))["searched_at"] is not None
+        assert await log(never.id) == {"log": None, "searched_at": None}
+        assert await log(theirs.id) == {"log": None, "searched_at": None}
 
 
 class TestOptions:

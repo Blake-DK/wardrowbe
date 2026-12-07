@@ -21,6 +21,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -247,6 +248,40 @@ class Spend:
 
 
 _spend: ContextVar[Spend | None] = ContextVar("photo_search_spend", default=None)
+
+MAX_SEARCH_LOG_LINES = 200
+MAX_SEARCH_LOG_LINE = 600
+_search_log: ContextVar[list[str] | None] = ContextVar("photo_search_log", default=None)
+
+
+class SearchLogHandler(logging.Handler):
+    """Keeps what a photo search logs, for the owner to read on the photo matching page."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        lines = _search_log.get()
+        if lines is not None and len(lines) < MAX_SEARCH_LOG_LINES:
+            at = datetime.fromtimestamp(record.created, UTC)
+            lines.append(f"{at:%H:%M:%S} {record.getMessage()[:MAX_SEARCH_LOG_LINE]}")
+
+
+SEARCH_LOG_HANDLER = SearchLogHandler()
+logger.addHandler(SEARCH_LOG_HANDLER)
+
+
+@contextmanager
+def keep_search_log() -> Iterator[list[str]]:
+    """Collect the lines logged by the photo search inside the block."""
+    lines: list[str] = []
+    token = _search_log.set(lines)
+    try:
+        yield lines
+    finally:
+        _search_log.reset(token)
+
+
+def search_log_text() -> str | None:
+    """The lines kept so far by the surrounding keep_search_log(), if any."""
+    return "\n".join(_search_log.get() or []) or None
 
 
 @contextmanager
@@ -1277,21 +1312,35 @@ async def find_clearer_photo(
             label_b64 = await asyncio.to_thread(model_jpeg_b64, label_photo, image_service)
         except Exception as e:
             logger.info("Could not read the label photo: %s", e)
-    candidates = await find_candidates(client, settings, context, owner_b64, label_b64)
-    candidates = _put_first(candidates, product_url, product_name)
-    candidates = [
-        replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
-        for c in candidates
-    ]
-    logger.info("Photo search found %d candidate(s)", len(candidates))
-    for candidate in candidates:
-        logger.info(
-            "Candidate %.2f %r at %s with %d image link(s)",
-            candidate.confidence,
-            candidate.product_name,
-            candidate.product_page_url,
-            len(candidate.image_urls),
-        )
+
+    def of_colour(candidates: list[Candidate]) -> list[Candidate]:
+        return [
+            replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
+            for c in candidates
+        ]
+
+    given = _put_first([], product_url, product_name)
+
+    async def in_turn() -> AsyncIterator[Candidate]:
+        # The owner's product page alone first: when its photos match, the web search (minutes)
+        # and the other shops are skipped.
+        for candidate in of_colour(given):
+            logger.info("Reading the given product page %s first", candidate.product_page_url)
+            yield candidate
+        if found:
+            return
+        searched = await find_candidates(client, settings, context, owner_b64, label_b64)
+        candidates = _put_first(searched, product_url, product_name)[len(given) :]
+        logger.info("Photo search found %d candidate(s)", len(candidates))
+        for candidate in of_colour(candidates):
+            logger.info(
+                "Candidate %.2f %r at %s with %d image link(s)",
+                candidate.confidence,
+                candidate.product_name,
+                candidate.product_page_url,
+                len(candidate.image_urls),
+            )
+            yield candidate
 
     found: list[FoundPhoto] = []
     maybe: list[FoundPhoto] = []
@@ -1348,7 +1397,7 @@ async def find_clearer_photo(
             reject(paths, verdict, "Gallery")
 
     try:
-        for candidate in candidates:
+        async for candidate in in_turn():
             # A photo of this product matched to the owner's photo; once there is one, the
             # product's other photos (its back, a model wearing it) are checked against it.
             confirmed_b64: str | None = None

@@ -349,6 +349,11 @@ export interface MatchingSummary {
 
 export type MatchingSection = 'swapped' | 'waiting' | 'not-found';
 
+export interface SearchLog {
+  log: string | null;
+  searched_at: string | null;
+}
+
 export interface ItemImage {
   id: string;
   item_id: string;

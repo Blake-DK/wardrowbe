@@ -441,6 +441,30 @@ async def list_not_found(
     return Page[NotFoundRow](rows=out, total=await _count(db, query))
 
 
+class SearchLogOut(BaseModel):
+    log: str | None = None
+    searched_at: datetime | None = None
+
+
+@router.get("/items/{item_id}/search-log", response_model=SearchLogOut)
+async def search_log(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> SearchLogOut:
+    """What the item's last finished photo search did, step by step."""
+    row = (
+        await db.execute(
+            select(PhotoSuggestion.search_log, PhotoSuggestion.created_at)
+            .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
+            .where(PhotoSuggestion.item_id == item_id, ClothingItem.user_id == current_user.id)
+            .order_by(PhotoSuggestion.created_at.desc())
+            .limit(1)
+        )
+    ).first()
+    return SearchLogOut(log=row[0], searched_at=row[1]) if row else SearchLogOut()
+
+
 async def _owned_suggestion(
     db: AsyncSession,
     suggestion_id: UUID,

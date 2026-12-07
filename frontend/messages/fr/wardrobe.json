@@ -522,6 +522,10 @@
       "error": "Impossible de lancer la recherche.",
       "labelKept": "La photo d'étiquette de la dernière fois est réutilisée."
     },
+    "searchLog": {
+      "title": "Journal de recherche",
+      "none": "Aucun journal n'a été conservé pour la dernière recherche de cet article."
+    },
     "viewLarger": "Agrandir",
     "receipt": {
       "intro": "Prenez en photo un ticket de caisse ou une capture d'écran d'une commande en ligne. Nous ajoutons vos achats à la garde-robe, ou les associons à des vêtements déjà présents, et cherchons leurs photos en ligne.",

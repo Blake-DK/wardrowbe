@@ -20,6 +20,7 @@ from app.services.shop_search import (
     article_product,
     find_products,
     parse_products,
+    qr_article_page,
     tag_page,
     want_context,
 )
@@ -130,6 +131,13 @@ class TestShopSearchService:
         assert article_page("Bershka", notes, "AE") is None
         assert article_page("Pull&Bear", "Article number: 213106447", "AE") is None
         assert article_page("Pull&Bear", notes, None) is None
+
+    def test_a_pull_and_bear_qr_address_is_read_as_its_article_number(self):
+        qr = "https://www.pullandbear.com/qr/0723274240104"
+
+        assert qr_article_page(qr, "AE") == "https://www.pullandbear.com/ae/x-l07232742?cS=401"
+        assert qr_article_page("https://shop.example.com/qr/0723274240104", "AE") is None
+        assert qr_article_page("https://www.pullandbear.com/ae/tee-l07232742", "AE") is None
 
     def test_the_brands_page_is_read_as_the_product(self):
         page = "https://www.pullandbear.com/ae/x-l03501501?cS=422"

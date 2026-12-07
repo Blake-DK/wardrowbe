@@ -65,6 +65,8 @@ class PhotoSuggestion(Base):
     previous_image_hash: Mapped[str | None] = mapped_column(String(16))
     # When the owner kept or undid an applied suggestion on the photo matching page.
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # What the search logged, step by step, for the owner to read.
+    search_log: Mapped[str | None] = mapped_column(Text)
 
     images: Mapped[list["PhotoSuggestionImage"]] = relationship(
         "PhotoSuggestionImage",

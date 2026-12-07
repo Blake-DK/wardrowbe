@@ -1204,8 +1204,9 @@ class TestSearchJob:
         ],
     )
     async def test_nothing_found_or_a_refusal_is_recorded_as_failed(
-        self, db_session, test_user, monkeypatch, finder
+        self, db_session, test_user, monkeypatch, finder, caplog
     ):
+        caplog.set_level(logging.INFO, logger="app.workers.photo_search")
         item = await self._item(db_session, test_user)
 
         result = await self._search(db_session, monkeypatch, item, finder)
@@ -1214,6 +1215,9 @@ class TestSearchJob:
         (suggestion,) = await self._suggestions(db_session, item)
         assert suggestion.status == PhotoSuggestionStatus.failed
         assert suggestion.images == []
+        # What the search logged is kept for the owner to read.
+        assert f"Photo search for item {item.id} cost" in suggestion.search_log
+        assert "No confidently matching photo found online" in suggestion.search_log
 
         # The same photo is never searched twice.
         again = await self._search(db_session, monkeypatch, item, finder)

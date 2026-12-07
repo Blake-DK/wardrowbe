@@ -20,6 +20,7 @@ from app.services.shop_search import (
     article_page,
     find_products,
     product_files,
+    qr_article_page,
     read_article_page,
     store_photo,
     tag_page,
@@ -58,7 +59,11 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
         country_code = preferences.shop_country if preferences else None
         # A tag without a QR code: the brand's page is built from its article number.
         shop_country = country_code or code_for(settings.shop_search_country)
-        article_url = None if product_url else article_page(want.title, want.notes, shop_country)
+        article_url = (
+            qr_article_page(product_url, shop_country)
+            if product_url
+            else article_page(want.title, want.notes, shop_country)
+        )
         user_id = want.user_id
     finally:
         await db.close()

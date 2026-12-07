@@ -19,6 +19,7 @@ import type {
   MatchingSection,
   MatchingSummary,
   NotFoundRow,
+  SearchLog,
   SwappedRow,
   WaitingRow,
 } from '@/lib/types';
@@ -84,6 +85,15 @@ function useMatchingMutation<V, R>(
       const itemId = itemIdOf(variables, result);
       if (itemId) invalidatePrimaryImageQueries(queryClient, itemId);
     },
+  });
+}
+
+// What the item's last finished photo search did; fetched once the owner opens it.
+export function useSearchLog(itemId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.photoMatching.searchLog(itemId),
+    queryFn: () => api.get<SearchLog>(`/photo-matching/items/${itemId}/search-log`),
+    enabled,
   });
 }
 
