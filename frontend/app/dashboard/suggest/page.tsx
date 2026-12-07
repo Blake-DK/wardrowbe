@@ -784,7 +784,7 @@ function SuggestContent() {
                 ) : (
                   <div className="flex items-center justify-between p-3 rounded-xl border bg-card/80 shadow-sm gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative w-14 h-14 rounded-lg overflow-hidden border bg-muted flex-shrink-0">
+                      <div className="relative w-14 h-14 rounded-lg overflow-hidden border bg-tile flex-shrink-0">
                         {selectedItem.thumbnail_url || selectedItem.image_url ? (
                           <Image
                             src={(selectedItem.thumbnail_url || selectedItem.image_url)!}

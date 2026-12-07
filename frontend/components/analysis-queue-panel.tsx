@@ -118,7 +118,7 @@ export function AnalysisQueuePanel({
                   </h3>
                   {current.map((entry) => (
                     <div key={entry.item_id} className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-tile">
                         {entry.image_url && (
                           <Image
                             src={entry.image_url}

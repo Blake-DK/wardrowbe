@@ -688,7 +688,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
             <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
             {/* Image Gallery */}
             <div className="space-y-2">
-              <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+              <div className="relative aspect-square bg-tile rounded-lg overflow-hidden">
                 {(() => {
                   const allImages = [
                     { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
@@ -1232,7 +1232,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                                     {entry.outfit.items.slice(0, 3).map((oi) => (
                                       <div
                                         key={oi.id}
-                                        className="w-5 h-5 rounded-full bg-muted border-2 border-background overflow-hidden"
+                                        className="w-5 h-5 rounded-full bg-tile border-2 border-background overflow-hidden"
                                         title={oi.name || typeLabel(oi.type)}
                                       >
                                         {oi.thumbnail_url && (

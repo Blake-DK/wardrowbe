@@ -78,7 +78,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
           {outfit.items.map((item) => (
             <div
               key={item.id}
-              className="w-16 h-16 rounded-lg bg-muted overflow-hidden relative border shadow-sm group-hover:shadow-md transition-shadow"
+              className="w-16 h-16 rounded-lg bg-tile overflow-hidden relative border shadow-sm group-hover:shadow-md transition-shadow"
             >
               {item.thumbnail_url ? (
                 <Image
@@ -132,7 +132,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
                     key={item.id}
                     type="button"
                     onClick={() => setPreviewItem(item)}
-                    className="w-14 h-14 rounded-lg bg-muted overflow-hidden relative border hover:ring-2 ring-primary transition-all"
+                    className="w-14 h-14 rounded-lg bg-tile overflow-hidden relative border hover:ring-2 ring-primary transition-all"
                     title={item.name || typeLabel(item.type)}
                   >
                     {item.thumbnail_url ? (
@@ -241,7 +241,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
           <DialogHeader className="p-4 pb-2">
             <DialogTitle>{previewItem?.name || previewItem?.type || t('itemFallback')}</DialogTitle>
           </DialogHeader>
-          <div className="relative bg-muted">
+          <div className="relative bg-tile">
             <Link href={`/dashboard/wardrobe?item=${previewItem?.id}`} className="block">
               <div className="relative aspect-square w-full max-h-[350px]">
                 {previewItem?.thumbnail_url ? (

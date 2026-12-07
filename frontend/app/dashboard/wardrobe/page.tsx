@@ -110,7 +110,7 @@ function ItemCard({
       }`}
       onClick={onClick}
     >
-      <div className="relative aspect-square bg-muted">
+      <div className="relative aspect-square bg-tile">
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}

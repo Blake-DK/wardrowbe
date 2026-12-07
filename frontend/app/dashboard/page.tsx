@@ -215,7 +215,7 @@ function PendingOutfitsCard() {
               {outfit.items.slice(0, 3).map((item) => (
                 <div
                   key={item.id}
-                  className="w-10 h-10 rounded-full bg-muted overflow-hidden relative border-2 border-background"
+                  className="w-10 h-10 rounded-full bg-tile overflow-hidden relative border-2 border-background"
                 >
                   {item.thumbnail_url ? (
                     <Image
