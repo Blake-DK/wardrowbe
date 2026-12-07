@@ -172,5 +172,8 @@
   "pageLoad": {
     "description": "加载此内容时出错，这可能是暂时性问题。",
     "title": "加载此页面失败"
-  }
+  },
+  "OAUTH_DISABLED": "此服务器已关闭 MCP 登录。",
+  "OAUTH_INVALID_CLIENT": "未知的应用或返回地址。请从应用中重新开始。",
+  "OAUTH_INVALID_REQUEST": "此登录请求无效。请从应用中重新开始。"
 }

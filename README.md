@@ -187,19 +187,40 @@ rebuild is needed.
 
 Set `MCP_ENABLED=true` to serve a [Model Context Protocol](https://modelcontextprotocol.io)
 endpoint at `/api/v1/mcp`. Its tools cover item browsing and tagging, wear/wash logging,
-outfit review and feedback, and external outfit authoring, all scoped to the
-authenticated user — an MCP-connected assistant can run the whole external-agent
-loop against it, including when internal AI is disabled. Clients authenticate
-with the same bearer JWT as the REST API (mint one via `POST /api/v1/auth/sync`):
+outfit review and feedback, external outfit authoring, adding clothes you bought without
+adding them twice, and finding duplicate items, all scoped to the authenticated user. An
+MCP-connected assistant can run the whole external-agent loop against it, including when
+internal AI is disabled. `APP_URL` must be the public address of the app.
+
+**Connect with a sign-in (claude.ai, Claude apps, Home Assistant).** The server supports
+OAuth with dynamic client registration and PKCE. Add `https://your-host/api/v1/mcp` as a
+custom connector (in Claude: Settings, Connectors, Add custom connector; in Home Assistant:
+the Model Context Protocol integration). The app opens a Wardrowbe page asking you to allow
+it; allowing creates an API key named after the app, which you can revoke under API keys in
+Settings. The discovery documents are served at `/.well-known/oauth-authorization-server`
+and `/.well-known/oauth-protected-resource`, so the host must be reachable over HTTPS from
+the connecting service (claude.ai connects from Anthropic's servers, not your browser).
+
+**Connect with a key.** Create an API key with the `mcp` permission under Settings, or use
+the bearer JWT of the REST API (mint one via `POST /api/v1/auth/sync`, valid 7 days):
 
 ```bash
 claude mcp add --transport http wardrowbe https://your-host/api/v1/mcp \
-  --header "Authorization: Bearer <token>"
+  --header "Authorization: Bearer <key>"
 ```
 
-The token expires after 7 days; mint a new one and update the client header
-when it does. The endpoint is meant for server-side MCP clients and does not
-answer browser CORS preflights.
+The endpoint is meant for server-side MCP clients and does not answer browser CORS
+preflights.
+
+**Adding clothes from order emails.** Connect both your mail (for example Claude's Gmail
+connector) and Wardrowbe, then ask something like "find my clothing orders from the last
+3 months and add them to my wardrobe". The assistant reads the emails itself; Wardrowbe
+never sees your mail. `check_purchases` says which lines you already own, and
+`import_purchases` refuses to add a line twice: an order line imported before (matched by
+the shop's order number), or an item with the same article number, product link, or brand
+and name, is skipped and reported. New items get a plain stand-in photo and, when photo
+search is on, a search for the product's own photos. `find_duplicate_items` lists look-alike
+items, which you can also sort on the Duplicates page.
 
 To add an item, a client calls `create_item_upload` and POSTs the photo to the
 returned one-time link (`curl -F image=@photo.jpg <upload_url>`). The link is

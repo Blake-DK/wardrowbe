@@ -172,5 +172,8 @@
   "pageLoad": {
     "description": "Beim Laden dieses Inhalts ist ein Fehler aufgetreten. Möglicherweise ist es nur ein vorübergehendes Problem.",
     "title": "Seite konnte nicht geladen werden"
-  }
+  },
+  "OAUTH_DISABLED": "Die MCP-Anmeldung ist auf diesem Server ausgeschaltet.",
+  "OAUTH_INVALID_CLIENT": "Unbekannte App oder Rücksprungadresse. Starte erneut in der App.",
+  "OAUTH_INVALID_REQUEST": "Diese Anmeldeanfrage ist ungültig. Starte erneut in der App."
 }

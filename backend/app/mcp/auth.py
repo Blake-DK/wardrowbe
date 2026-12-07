@@ -72,6 +72,8 @@ def _bearer_token(scope: Scope) -> str | None:
 async def _respond(send: Send, status: int, body: bytes, challenge: bool = False) -> None:
     headers = [(b"content-type", b"application/json")]
     if challenge:
-        headers.append((b"www-authenticate", b"Bearer"))
+        # RFC 9728: where an OAuth client finds out how to sign in (served by the frontend).
+        metadata = f"{get_settings().app_url}/.well-known/oauth-protected-resource/api/v1/mcp"
+        headers.append((b"www-authenticate", f'Bearer resource_metadata="{metadata}"'.encode()))
     await send({"type": "http.response.start", "status": status, "headers": headers})
     await send({"type": "http.response.body", "body": body})

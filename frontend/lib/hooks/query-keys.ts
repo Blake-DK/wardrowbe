@@ -29,6 +29,7 @@ export const queryKeys = {
   family: ['family'] as const,
   apiKeys: ['api-keys'] as const,
   duplicates: ['duplicates'] as const,
+  oauthCheck: (request: Record<string, string>) => ['oauth-authorize-check', request] as const,
 
   items: {
     all: ITEMS,

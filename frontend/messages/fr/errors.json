@@ -172,5 +172,8 @@
   "pageLoad": {
     "description": "Une erreur est survenue lors du chargement de ce contenu. Il s’agit peut-être d’un problème temporaire.",
     "title": "Échec du chargement de cette page"
-  }
+  },
+  "OAUTH_DISABLED": "La connexion MCP est désactivée sur ce serveur.",
+  "OAUTH_INVALID_CLIENT": "Application ou adresse de retour inconnue. Recommencez depuis l'application.",
+  "OAUTH_INVALID_REQUEST": "Cette demande de connexion n'est pas valide. Recommencez depuis l'application."
 }
