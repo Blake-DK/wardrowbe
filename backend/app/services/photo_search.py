@@ -90,6 +90,10 @@ DOWNLOAD_BUDGET_SECONDS = 30
 PLAIN_PAGE_SECONDS = 15
 BROWSER_FETCH_SECONDS = 45
 PAGE_BUDGET_SECONDS = PLAIN_PAGE_SECONDS + BROWSER_FETCH_SECONDS + 15
+# The <title> of a shop's "page not found" page (e.g. "404 Not Found", "Page not found").
+NOT_FOUND_TITLE = re.compile(
+    r"<title[^>]*>[^<]*(\b404\b|not found|page not found|no longer available)[^<]*</title>", re.I
+)
 DEFAULT_PORTS = {"http": 80, "https": 443}
 VIEWS = tuple(PhotoView)
 # Older answers (and rows) said "worn" for any photo of a person wearing it.
@@ -1029,6 +1033,10 @@ async def fetch_page_in_browser(service_url: str, url: str) -> str:
         raise DownloadRefused("browser-fetch gave no page") from None
     if not isinstance(html, str) or not html.strip():
         raise DownloadRefused("browser-fetch gave no page")
+    if NOT_FOUND_TITLE.search(html[:MAX_PAGE_BYTES]):
+        # The browser does not pass on the HTTP status, so a shop's "not found" page would
+        # otherwise be read for photos, and its only one is the shop's banner.
+        raise DownloadRefused("the shop says the page does not exist", status=404)
     return html[:MAX_PAGE_BYTES]
 
 

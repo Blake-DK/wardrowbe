@@ -307,6 +307,30 @@ class TestFailedReadThenNoPhotos:
         assert len(calls) == 1
 
 
+class TestNotFoundPage:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "title", ["404 Not Found", "Page not found – AYBL", "Error 404 | Shop", "Sorry, not found"]
+    )
+    async def test_a_shops_not_found_page_is_no_page(self, monkeypatch, title):
+        _browser_on(monkeypatch)
+        page = f"<html><head><title>{title}</title></head><body>banner</body></html>"
+        _mock(monkeypatch, 404, httpx.Response(200, json={"html": page}))
+
+        with pytest.raises(DownloadRefused, match="does not exist"):
+            await fetch_page(SHOP_PAGE)
+
+    @pytest.mark.asyncio
+    async def test_a_product_called_404_is_still_read(self, monkeypatch):
+        _browser_on(monkeypatch)
+        page = "<html><head><title>Joggers 4040 - Red Wine</title></head></html>"
+        _mock(monkeypatch, 403, httpx.Response(200, json={"html": page}))
+
+        html, _ = await fetch_page(SHOP_PAGE)
+
+        assert html == page
+
+
 class TestPageWithoutPhotos:
     async def _urls(self, monkeypatch, plain_html, browser_url=BROWSER):
         monkeypatch.setattr(
