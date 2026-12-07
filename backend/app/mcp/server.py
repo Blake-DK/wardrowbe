@@ -3,17 +3,18 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.mcp.auth import MCPAuthMiddleware
-from app.mcp.tools import authoring, items, lifecycle, outfits, overview, tagging
+from app.mcp.tools import authoring, items, lifecycle, outfits, overview, purchases, tagging
 
 SERVER_NAME = "wardrowbe"
 SERVER_INSTRUCTIONS = (
     "Built-in Wardrowbe MCP server. Manage the authenticated user's wardrobe: "
-    "browse and tag items, log wear and wash, review and author outfits."
+    "browse and tag items, log wear and wash, review and author outfits, add clothes bought "
+    "(e.g. found in order emails) without adding them twice, and find duplicate items."
 )
 
 MCP_PATH = "/api/v1/mcp"
 
-_TOOL_MODULES = (overview, items, tagging, lifecycle, outfits, authoring)
+_TOOL_MODULES = (overview, items, tagging, lifecycle, outfits, authoring, purchases)
 
 
 # A Starlette mount answers the exact mount path with a 307 slash redirect, which strict MCP

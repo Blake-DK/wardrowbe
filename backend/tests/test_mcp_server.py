@@ -51,6 +51,8 @@ READ_ONLY_TOOLS = {
     "get_item_image",
     "list_outfits",
     "get_outfit",
+    "check_purchases",
+    "find_duplicate_items",
 }
 
 
@@ -74,6 +76,9 @@ EXPECTED_TOOLS = {
     "create_outfit_suggestion",
     "create_item_pairing",
     "create_outfit",
+    "check_purchases",
+    "import_purchases",
+    "find_duplicate_items",
 }
 
 
