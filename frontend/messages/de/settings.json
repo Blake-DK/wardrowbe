@@ -125,6 +125,19 @@
     "favoriteColors": "Lieblingsfarben"
   },
   "confirmReset": "Möchtest du wirklich alle Vorlieben auf die Standardwerte zurücksetzen?",
+  "itemTypes": {
+    "add": "Art hinzufügen",
+    "addError": "Die Art konnte nicht hinzugefügt werden",
+    "added": "Art hinzugefügt",
+    "description": "Füge der Liste, aus der du beim Anlegen oder Bearbeiten eines Teils wählst, eigene Arten hinzu.",
+    "hint": "„Getragen als“ sagt den Outfit-Vorschlägen, wohin die Art gehört. Unterwäsche wird nie in Outfits vorgeschlagen. Wird eine Art entfernt, bleiben Teile dieser Art unverändert.",
+    "name": "Name",
+    "namePlaceholder": "z. B. Sport-BH",
+    "remove": "{name} entfernen",
+    "removeError": "Die Art konnte nicht entfernt werden",
+    "title": "Kleidungsarten",
+    "wornAs": "Getragen als"
+  },
   "location": {
     "approximateDetected": "Ungefährer Standort eingetragen. Überprüfe ihn und speichere dann.",
     "approximateDetectedWithReason": "{reason} Ungefährer Standort eingetragen. Überprüfe ihn und speichere dann.",

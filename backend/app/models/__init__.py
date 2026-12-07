@@ -2,6 +2,7 @@ from app.models.api_key import ApiKey
 from app.models.family import Family, FamilyInvite
 from app.models.identity import UserIdentity
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
+from app.models.item_type import CustomItemType
 from app.models.learning import (
     ItemPairScore,
     OutfitPerformance,
@@ -36,6 +37,7 @@ __all__ = [
     "NotificationSettings",
     "Schedule",
     "ClothingItem",
+    "CustomItemType",
     "ItemHistory",
     "ItemImage",
     "WashHistory",

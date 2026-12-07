@@ -7,7 +7,9 @@ import {
   CLOTHING_TYPES,
   CLOTHING_COLORS,
   FEATURED_OCCASIONS,
+  type ClothingTypeValue,
 } from '@/lib/types';
+import { useCustomItemTypes } from '@/lib/custom-item-types';
 
 const STYLE_VALUES = ['bold', 'casual', 'formal', 'minimalist', 'sporty'] as const;
 const WEATHER_CONDITION_VALUES = ['clear', 'cloudy', 'rain', 'snow'] as const;
@@ -15,10 +17,19 @@ const WEATHER_CONDITION_VALUES = ['clear', 'cloudy', 'rain', 'snow'] as const;
 export function useClothingTypes() {
   const t = useTranslations('constants.types');
 
-  return useMemo(() => CLOTHING_TYPES.map((ct) => ({
-    ...ct,
-    label: t(ct.value),
-  })), [t]);
+  const custom = useCustomItemTypes();
+
+  return useMemo(() => {
+    const builtIn = CLOTHING_TYPES.map((ct) => ({ ...ct, label: t(ct.value) }));
+    // The types added in Settings have no translation: their label is the name they were given.
+    if (custom.length === 0) return builtIn;
+    const label = catalogLabel(t);
+    const added = custom.map((type) => ({
+      value: type.value as ClothingTypeValue,
+      label: label(type.value),
+    }));
+    return [...builtIn, ...added].sort((a, b) => (a.value < b.value ? -1 : 1));
+  }, [t, custom]);
 }
 
 export function useClothingColors() {

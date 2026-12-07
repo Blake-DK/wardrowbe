@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
+from app.services.item_types import refresh_custom_types
 from app.workers.db import close_db, get_db_session, init_db
 from app.workers.notifications import (
     check_scheduled_notifications,
@@ -124,6 +125,12 @@ async def startup(ctx: dict) -> None:
     await recover_stale_processing_items(ctx)
 
 
+async def job_start(ctx: dict) -> None:
+    # Outfit jobs read how each item type is worn, the types people added included.
+    async with get_db_session(ctx) as db:
+        await refresh_custom_types(db)
+
+
 async def shutdown(ctx: dict) -> None:
     logger.info("Worker shutting down...")
     await close_db(ctx)
@@ -154,6 +161,7 @@ class WorkerSettings:
     ]
 
     on_startup = startup
+    on_job_start = job_start
     on_shutdown = shutdown
 
     redis_settings = get_redis_settings()

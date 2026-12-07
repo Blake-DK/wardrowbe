@@ -125,6 +125,19 @@
     "favoriteColors": "Colori preferiti"
   },
   "confirmReset": "Sei sicuro di voler ripristinare tutte le preferenze ai valori predefiniti?",
+  "itemTypes": {
+    "add": "Aggiungi tipo",
+    "addError": "Impossibile aggiungere il tipo",
+    "added": "Tipo aggiunto",
+    "description": "Aggiungi i tuoi tipi all'elenco da cui scegli quando aggiungi o modifichi un capo.",
+    "hint": "\"Indossato come\" dice ai suggerimenti di outfit dove va il tipo. L'intimo non viene mai suggerito negli outfit. Rimuovere un tipo lascia invariati i capi di quel tipo.",
+    "name": "Nome",
+    "namePlaceholder": "es. Reggiseno sportivo",
+    "remove": "Rimuovi {name}",
+    "removeError": "Impossibile rimuovere il tipo",
+    "title": "Tipi di capo",
+    "wornAs": "Indossato come"
+  },
   "location": {
     "approximateDetected": "Posizione approssimativa inserita. Verificala, poi salva.",
     "approximateDetectedWithReason": "{reason} Posizione approssimativa inserita. Verificala, poi salva.",
