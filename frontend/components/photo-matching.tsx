@@ -23,6 +23,7 @@ import {
   usePhotoMatchingSection,
   usePhotoMatchingSummary,
   useSearchAgain,
+  useSearchLog,
   useUndoSwap,
 } from '@/lib/hooks/use-photo-matching';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -97,6 +98,24 @@ function ItemHeading({ item }: { item: MatchingItem }) {
       <p className="font-medium truncate">{item.name || typeLabel(item.type)}</p>
       <p className="text-xs text-muted-foreground truncate">{typeLabel(item.type)}</p>
     </div>
+  );
+}
+
+function SearchLogDetails({ itemId }: { itemId: string }) {
+  const t = useTranslations('wardrobe.photoMatching.searchLog');
+  const [open, setOpen] = useState(false);
+  const log = useSearchLog(itemId, open);
+  return (
+    <details className="text-xs" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer py-1 text-muted-foreground">{t('title')}</summary>
+      {log.isLoading ? (
+        <Loader2 className="mt-2 h-4 w-4 animate-spin" />
+      ) : (
+        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2">
+          {log.data?.log || t('none')}
+        </pre>
+      )}
+    </details>
   );
 }
 
@@ -209,6 +228,7 @@ function SwappedCard({ row }: { row: SwappedRow }) {
             {t('swapped.undo')}
           </Button>
         </div>
+        <SearchLogDetails itemId={row.item.id} />
       </CardContent>
     </Card>
   );
@@ -314,6 +334,7 @@ function OptionsCard({ row }: { row: WaitingRow }) {
           {none.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
           {t('waiting.options.none')}
         </Button>
+        <SearchLogDetails itemId={row.item.id} />
       </CardContent>
     </Card>
   );
@@ -370,6 +391,7 @@ function WaitingCard({ row }: { row: WaitingRow }) {
             {ts('decline')}
           </Button>
         </div>
+        <SearchLogDetails itemId={row.item.id} />
       </CardContent>
     </Card>
   );
@@ -602,6 +624,7 @@ function NotFoundCard({ row }: { row: NotFoundRow }) {
             </div>
           </form>
         )}
+        <SearchLogDetails itemId={row.item.id} />
       </CardContent>
     </Card>
   );

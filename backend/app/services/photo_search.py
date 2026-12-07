@@ -20,6 +20,7 @@ import socket
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from dataclasses import dataclass, field, replace
 from html import unescape
 from html.parser import HTMLParser
@@ -247,6 +248,40 @@ class Spend:
 
 
 _spend: ContextVar[Spend | None] = ContextVar("photo_search_spend", default=None)
+
+MAX_SEARCH_LOG_LINES = 200
+MAX_SEARCH_LOG_LINE = 600
+_search_log: ContextVar[list[str] | None] = ContextVar("photo_search_log", default=None)
+
+
+class SearchLogHandler(logging.Handler):
+    """Keeps what a photo search logs, for the owner to read on the photo matching page."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        lines = _search_log.get()
+        if lines is not None and len(lines) < MAX_SEARCH_LOG_LINES:
+            at = datetime.fromtimestamp(record.created, UTC)
+            lines.append(f"{at:%H:%M:%S} {record.getMessage()[:MAX_SEARCH_LOG_LINE]}")
+
+
+SEARCH_LOG_HANDLER = SearchLogHandler()
+logger.addHandler(SEARCH_LOG_HANDLER)
+
+
+@contextmanager
+def keep_search_log() -> Iterator[list[str]]:
+    """Collect the lines logged by the photo search inside the block."""
+    lines: list[str] = []
+    token = _search_log.set(lines)
+    try:
+        yield lines
+    finally:
+        _search_log.reset(token)
+
+
+def search_log_text() -> str | None:
+    """The lines kept so far by the surrounding keep_search_log(), if any."""
+    return "\n".join(_search_log.get() or []) or None
 
 
 @contextmanager

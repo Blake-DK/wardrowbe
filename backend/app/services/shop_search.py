@@ -15,6 +15,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 from html import unescape
 from typing import Any
+from urllib.parse import urlsplit
 
 import anthropic
 from pydantic import BaseModel, ValidationError
@@ -228,6 +229,22 @@ def article_page(title: str, notes: str | None, country_code: str | None) -> str
     model, quality, colour = match.groups()
     page = f"https://www.{shop}/{country_code.lower()}/x-l0{model}{quality}"
     return colour_variant_url(page, f"{model}/{quality}/{colour}")
+
+
+# Pull&Bear's tag QR code: /qr/0<model><quality><colour><size>. That address only opens the
+# product inside a browser session that has picked a store, so it is read as an article number.
+QR_ARTICLE = re.compile(r"^/qr/0(\d{4})(\d{3})(\d{3})\d*$")
+
+
+def qr_article_page(url: str, country_code: str | None) -> str | None:
+    """The page article_page() builds for the article a tag's QR address names, else None."""
+    parts = urlsplit(url)
+    match = QR_ARTICLE.match(parts.path)
+    if match is None or not (parts.hostname or "").lower().endswith("pullandbear.com"):
+        return None
+    return article_page(
+        "pullandbear", "Article number: {}/{}/{}".format(*match.groups()), country_code
+    )
 
 
 def article_product(html: str, page_url: str) -> ShopProduct | None:

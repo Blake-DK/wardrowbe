@@ -47,6 +47,7 @@ export const queryKeys = {
     all: PHOTO_MATCHING,
     summary: [...PHOTO_MATCHING, 'summary'] as const,
     section: (section: string) => [...PHOTO_MATCHING, 'section', section] as const,
+    searchLog: (itemId: string) => [...PHOTO_MATCHING, 'search-log', itemId] as const,
   },
   wearStats: {
     all: WEAR_STATS,

@@ -522,6 +522,10 @@
       "error": "Impossibile avviare la ricerca.",
       "labelKept": "Viene riutilizzata la foto dell'etichetta dell'ultima volta."
     },
+    "searchLog": {
+      "title": "Registro della ricerca",
+      "none": "Nessun registro salvato per l'ultima ricerca di questo capo."
+    },
     "viewLarger": "Ingrandisci",
     "receipt": {
       "intro": "Fotografa uno scontrino o fai uno screenshot di un ordine online. Aggiungiamo gli acquisti al guardaroba, o li abbiniamo a capi già presenti, e cerchiamo le loro foto online.",

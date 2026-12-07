@@ -757,6 +757,29 @@ class TestHintsInTheSearch:
         assert f"product page from the tag's QR code (start from it): {PAGE}" in args[2]
 
     @pytest.mark.asyncio
+    async def test_a_tag_with_an_article_number_starts_from_the_brands_page(
+        self, db_session, test_user, monkeypatch
+    ):
+        item = await _plain_item(
+            db_session, test_user, brand="Pullandbear", notes="Article number: 7232/742/401"
+        )
+        finder = AsyncMock(return_value=[])
+        monkeypatch.setattr(
+            photo_search_job,
+            "get_settings",
+            lambda: _active_settings(shop_search_country="United Arab Emirates"),
+        )
+        monkeypatch.setattr(photo_search_job, "find_clearer_photo", finder)
+        with (
+            patch("app.workers.photo_search.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await search_item_photo({}, str(item.id), item.image_path)
+
+        page = "https://www.pullandbear.com/ae/x-l07232742?cS=401"
+        assert finder.await_args.kwargs["product_url"] == page
+        assert f"the brand's page for the tag's article number: {page}" in finder.await_args.args[2]
+
     async def _with_a_given_page(self, monkeypatch, tmp_path, replies):
         storage = ImageService(storage_path=str(tmp_path))
         owner = await storage.process_and_store(uuid4(), _photo(1), "owner.jpg")
@@ -843,6 +866,28 @@ async def _options(db_session, user, count=3, **item_fields):
     for path in (item.image_path, item.medium_path, item.thumbnail_path):
         _write(path)
     return item, suggestion
+
+
+class TestSearchLog:
+    @pytest.mark.asyncio
+    async def test_the_owner_reads_the_last_searchs_log(
+        self, client: AsyncClient, auth_headers, test_user, other_user, db_session
+    ):
+        item, suggestion = await _pending_suggestion(db_session, test_user)
+        suggestion.search_log = "03:15:29 Reading the given product page first"
+        theirs, other = await _pending_suggestion(db_session, other_user)
+        other.search_log = "not yours"
+        never = await _plain_item(db_session, test_user)
+        await db_session.commit()
+
+        async def log(item_id):
+            url = f"{BASE}/items/{item_id}/search-log"
+            return (await client.get(url, headers=auth_headers)).json()
+
+        assert (await log(item.id))["log"] == suggestion.search_log
+        assert (await log(item.id))["searched_at"] is not None
+        assert await log(never.id) == {"log": None, "searched_at": None}
+        assert await log(theirs.id) == {"log": None, "searched_at": None}
 
 
 class TestOptions:

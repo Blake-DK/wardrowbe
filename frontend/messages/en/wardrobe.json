@@ -522,6 +522,10 @@
       "error": "Couldn't start the search.",
       "labelKept": "Your label photo from last time is used again."
     },
+    "searchLog": {
+      "title": "Search log",
+      "none": "No log was kept for this item's last search."
+    },
     "viewLarger": "View larger",
     "receipt": {
       "intro": "Take a photo of a shop receipt, or a screenshot of an online order. We add what you bought to the wardrobe, or match it to clothes already in it, and find photos of it online.",

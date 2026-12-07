@@ -29,10 +29,13 @@ from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
     SAME_PICTURE_DISTANCE,
+    SEARCH_LOG_HANDLER,
     FoundPhoto,
     PhotoSearchError,
     find_clearer_photo,
     item_context,
+    keep_search_log,
+    search_log_text,
     stored_files,
     tag_article_number,
     track_spend,
@@ -43,11 +46,15 @@ from app.services.photo_suggestion_service import (
     ApplyOutcome,
     apply_pending_for_item,
 )
+from app.services.preference_service import PreferenceService
+from app.services.shop_search import article_page, qr_article_page
 from app.services.tag_codes import tag_page_on_files
+from app.utils.shop_countries import code_for
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
 
 logger = logging.getLogger(__name__)
+logger.addHandler(SEARCH_LOG_HANDLER)
 
 # The search and its verifications must finish inside this, so the job always records an
 # outcome before arq's own job timeout (at least 600s, see worker_job_timeout_seconds)
@@ -147,6 +154,7 @@ async def _record(
             for_image_path=for_image_path,
             status=outcome,
             quality_issues=quality_issues,
+            search_log=search_log_text(),
         )
         if found:
             # found is already in the order of use: the first photo is the best front.
@@ -241,7 +249,8 @@ async def search_item_photo(
         await _finish_hints(ctx, item_id)
         return {"status": "skipped", "item_id": item_id}
     try:
-        return await _search(ctx, item_id, for_image_path, quality_issues)
+        with keep_search_log():
+            return await _search(ctx, item_id, for_image_path, quality_issues)
     finally:
         await _finish_hints(ctx, item_id)
 
@@ -309,6 +318,12 @@ async def _search(
             context = item_context(item, hint)
             user_id = item.user_id
             original_path = item.original_image_path
+            brand = (hint.brand if hint is not None else None) or item.brand or ""
+            tag_notes = "\n".join(filter(None, [hint.notes if hint else None, item.notes]))
+            preferences = await PreferenceService(db).get_preferences(user_id)
+            country = (preferences.shop_country if preferences else None) or code_for(
+                get_settings().shop_search_country
+            )
         finally:
             await db.close()
 
@@ -335,6 +350,18 @@ async def _search(
             )
             if product_url:
                 context += f"\n- product page from the tag's QR code (start from it): {product_url}"
+                logger.info(f"The tag's QR code gives {product_url}")
+        # Shops whose page addresses are built from the tag's article number: that page is the
+        # item's own, with or without a QR code.
+        article_url = (
+            qr_article_page(product_url, country)
+            if product_url
+            else article_page(brand, tag_notes, country)
+        )
+        if article_url:
+            product_url = article_url
+            context += f"\n- the brand's page for the tag's article number: {article_url}"
+            logger.info(f"The tag's article number gives {article_url}")
         receipt_line = (
             "\n".join(filter(None, [hint.shop, hint.product_name, hint.notes]))
             if RECEIPT_LINE in issues and hint is not None

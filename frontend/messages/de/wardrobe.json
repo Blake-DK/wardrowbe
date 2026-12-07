@@ -522,6 +522,10 @@
       "error": "Die Suche konnte nicht gestartet werden.",
       "labelKept": "Dein Etikettfoto vom letzten Mal wird wieder verwendet."
     },
+    "searchLog": {
+      "title": "Suchprotokoll",
+      "none": "Für die letzte Suche zu diesem Teil wurde kein Protokoll gespeichert."
+    },
     "viewLarger": "Größer anzeigen",
     "receipt": {
       "intro": "Fotografiere einen Kassenbon oder mache einen Screenshot einer Online-Bestellung. Wir fügen das Gekaufte zum Kleiderschrank hinzu oder ordnen es vorhandenen Teilen zu und suchen online nach Fotos.",

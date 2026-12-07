@@ -6,6 +6,7 @@ scaled down, since a tag's QR code is often only a few millimetres wide.
 """
 
 import logging
+import re
 from io import BytesIO
 from pathlib import Path
 
@@ -20,6 +21,8 @@ from app.services.photo_search import valid_web_url
 logger = logging.getLogger(__name__)
 
 PRODUCT_BARCODES = {"EAN13", "EAN8", "UPCA", "UPCE"}
+# Some tags print the address without its scheme, e.g. "www.brand.example/qr/0123".
+BARE_ADDRESS = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+/\S+$", re.I)
 
 
 def read_tag_codes(content: bytes) -> tuple[str | None, str | None]:
@@ -35,7 +38,7 @@ def read_tag_codes(content: bytes) -> tuple[str | None, str | None]:
     for found in zxingcpp.read_barcodes(gray):
         text = found.text.strip()
         if url is None and found.format.name == "QRCode":
-            url = valid_web_url(text)
+            url = valid_web_url(f"https://{text}" if BARE_ADDRESS.match(text) else text)
         elif barcode is None and found.format.name in PRODUCT_BARCODES and text.isdigit():
             barcode = text
     return url, barcode

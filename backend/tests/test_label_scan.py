@@ -78,6 +78,12 @@ class TestTagCodes:
     def test_reads_the_product_page_and_the_barcode(self):
         assert read_tag_codes(_tag_with_codes(PAGE)) == (PAGE, "0194378492830")
 
+    def test_a_qr_code_without_the_scheme_is_still_a_web_page(self):
+        bare = "www.brand.example/qr/0723274240104"
+
+        assert read_tag_codes(_tag_with_codes(bare))[0] == f"https://{bare}"
+        assert read_tag_codes(_tag_with_codes("size 4.5/6"))[0] is None
+
     def test_a_qr_code_that_is_not_a_web_page_is_ignored(self):
         assert read_tag_codes(_tag_with_codes("javascript:alert(1)")) == (None, "0194378492830")
 
