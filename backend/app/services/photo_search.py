@@ -1277,21 +1277,34 @@ async def find_clearer_photo(
             label_b64 = await asyncio.to_thread(model_jpeg_b64, label_photo, image_service)
         except Exception as e:
             logger.info("Could not read the label photo: %s", e)
-    candidates = await find_candidates(client, settings, context, owner_b64, label_b64)
-    candidates = _put_first(candidates, product_url, product_name)
-    candidates = [
-        replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
-        for c in candidates
-    ]
-    logger.info("Photo search found %d candidate(s)", len(candidates))
-    for candidate in candidates:
-        logger.info(
-            "Candidate %.2f %r at %s with %d image link(s)",
-            candidate.confidence,
-            candidate.product_name,
-            candidate.product_page_url,
-            len(candidate.image_urls),
-        )
+    def of_colour(candidates: list[Candidate]) -> list[Candidate]:
+        return [
+            replace(c, product_page_url=colour_variant_url(c.product_page_url, article_number))
+            for c in candidates
+        ]
+
+    given = _put_first([], product_url, product_name)
+
+    async def in_turn() -> AsyncIterator[Candidate]:
+        # The owner's product page alone first: when its photos match, the web search (minutes)
+        # and the other shops are skipped.
+        for candidate in of_colour(given):
+            logger.info("Reading the given product page %s first", candidate.product_page_url)
+            yield candidate
+        if found:
+            return
+        searched = await find_candidates(client, settings, context, owner_b64, label_b64)
+        candidates = _put_first(searched, product_url, product_name)[len(given) :]
+        logger.info("Photo search found %d candidate(s)", len(candidates))
+        for candidate in of_colour(candidates):
+            logger.info(
+                "Candidate %.2f %r at %s with %d image link(s)",
+                candidate.confidence,
+                candidate.product_name,
+                candidate.product_page_url,
+                len(candidate.image_urls),
+            )
+            yield candidate
 
     found: list[FoundPhoto] = []
     maybe: list[FoundPhoto] = []
@@ -1348,7 +1361,7 @@ async def find_clearer_photo(
             reject(paths, verdict, "Gallery")
 
     try:
-        for candidate in candidates:
+        async for candidate in in_turn():
             # A photo of this product matched to the owner's photo; once there is one, the
             # product's other photos (its back, a model wearing it) are checked against it.
             confirmed_b64: str | None = None
