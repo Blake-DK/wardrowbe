@@ -18,7 +18,7 @@ from app.models.photo_suggestion import (
 )
 from app.services import photo_search
 from app.services.image_service import ImageService
-from app.services.photo_search import DownloadRefused, find_clearer_photo, item_context
+from app.services.photo_search import find_clearer_photo, item_context
 from app.services.photo_suggestion_service import (
     LABEL_ONLY,
     ApplyOutcome,
