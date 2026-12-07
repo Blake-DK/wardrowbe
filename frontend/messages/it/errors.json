@@ -174,5 +174,8 @@
   "pageLoad": {
     "description": "Si è verificato un errore durante il caricamento di questo contenuto. Potrebbe essere un problema temporaneo.",
     "title": "Caricamento della pagina fallito"
-  }
+  },
+  "OAUTH_DISABLED": "L'accesso MCP è disattivato su questo server.",
+  "OAUTH_INVALID_CLIENT": "App o indirizzo di ritorno sconosciuti. Ricomincia dall'app.",
+  "OAUTH_INVALID_REQUEST": "Questa richiesta di accesso non è valida. Ricomincia dall'app."
 }

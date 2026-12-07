@@ -545,6 +545,15 @@
       "forWhom": "Di chi è?",
       "newItem": "Aggiungi come nuovo capo",
       "skip": "Non aggiungere"
+    },
+    "rematch": {
+      "open": "Abbinamento sbagliato? Usa un link al prodotto",
+      "label": "Pagina del prodotto",
+      "tip": "Incolla la pagina dell'articolo esatto. L'abbinamento attuale viene rimosso e le foto vengono cercate di nuovo da questa pagina.",
+      "submit": "Cerca da questo link",
+      "cancel": "Annulla",
+      "started": "Ricerca dal tuo link in corso.",
+      "error": "Impossibile avviare la ricerca."
     }
   },
   "gaps": {
@@ -637,5 +646,23 @@
     "scanReading": "Lettura dell'etichetta…",
     "scanAdded": "{title} è nella tua lista della spesa. Lo cerchiamo online…",
     "scanFailed": "Impossibile leggere l'etichetta. Riprova con l'etichetta piatta e a fuoco."
+  },
+  "duplicates": {
+    "title": "Possibili duplicati",
+    "intro": "Articoli che sembrano lo stesso capo. Scegli quello da tenere e gli altri vengono archiviati, oppure indica che sono diversi.",
+    "empty": "Nessun possibile duplicato.",
+    "loadError": "Impossibile caricare i possibili duplicati.",
+    "reasons": {
+      "photo": "Stessa foto",
+      "link": "Stesso link al prodotto",
+      "details": "Stessi marca, nome e colore"
+    },
+    "worn": "{count, plural, =0 {Mai indossato} one {Indossato una volta} other {Indossato # volte}}",
+    "keepSelected": "Tieni il selezionato, archivia il resto",
+    "notDuplicates": "Non sono duplicati",
+    "kept": "Tenuto uno, archiviati gli altri.",
+    "keepError": "Impossibile archiviare i duplicati.",
+    "dismissed": "Segnati come articoli diversi.",
+    "dismissError": "Impossibile salvare."
   }
 }

@@ -545,6 +545,15 @@
       "forWhom": "Wem gehört es?",
       "newItem": "Als neues Teil hinzufügen",
       "skip": "Weglassen"
+    },
+    "rematch": {
+      "open": "Falscher Treffer? Produktlink verwenden",
+      "label": "Produktseite",
+      "tip": "Füge die Seite genau dieses Artikels ein. Ein bisheriger Treffer wird entfernt und die Fotos werden von dieser Seite neu gesucht.",
+      "submit": "Mit diesem Link suchen",
+      "cancel": "Abbrechen",
+      "started": "Suche mit deinem Link läuft.",
+      "error": "Die Suche konnte nicht gestartet werden."
     }
   },
   "gaps": {
@@ -637,5 +646,23 @@
     "scanReading": "Etikett wird gelesen…",
     "scanAdded": "{title} steht auf deiner Einkaufsliste. Wir suchen es online…",
     "scanFailed": "Das Etikett konnte nicht gelesen werden. Versuch es noch einmal, flach und scharf."
+  },
+  "duplicates": {
+    "title": "Mögliche Duplikate",
+    "intro": "Artikel, die wie dasselbe Kleidungsstück aussehen. Wähle den, den du behalten willst, die anderen werden archiviert, oder markiere sie als verschieden.",
+    "empty": "Keine möglichen Duplikate.",
+    "loadError": "Mögliche Duplikate konnten nicht geladen werden.",
+    "reasons": {
+      "photo": "Gleiches Foto",
+      "link": "Gleicher Produktlink",
+      "details": "Gleiche Marke, gleicher Name und gleiche Farbe"
+    },
+    "worn": "{count, plural, =0 {Nie getragen} one {Einmal getragen} other {# Mal getragen}}",
+    "keepSelected": "Auswahl behalten, Rest archivieren",
+    "notDuplicates": "Keine Duplikate",
+    "kept": "Einer behalten, der Rest archiviert.",
+    "keepError": "Die Duplikate konnten nicht archiviert werden.",
+    "dismissed": "Als verschiedene Artikel markiert.",
+    "dismissError": "Das konnte nicht gespeichert werden."
   }
 }

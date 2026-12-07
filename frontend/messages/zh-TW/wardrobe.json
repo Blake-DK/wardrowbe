@@ -545,6 +545,15 @@
       "forWhom": "這是誰的？",
       "newItem": "新增為新衣物",
       "skip": "不新增"
+    },
+    "rematch": {
+      "open": "配對錯了？使用商品連結",
+      "label": "商品頁面",
+      "tip": "貼上該商品的頁面。目前的配對會被移除，並從此頁面重新尋找照片。",
+      "submit": "用此連結搜尋",
+      "cancel": "取消",
+      "started": "正在根據你的連結搜尋。",
+      "error": "無法開始搜尋。"
     }
   },
   "gaps": {
@@ -637,5 +646,23 @@
     "scanReading": "正在讀取吊牌…",
     "scanAdded": "{title} 已加入購物清單。正在網路上搜尋…",
     "scanFailed": "無法讀取吊牌。請把吊牌放平、對好焦後再試。"
+  },
+  "duplicates": {
+    "title": "可能的重複",
+    "intro": "看起來是同一件衣服的單品。選擇要保留的一件，其餘將被封存；或標記為不同單品。",
+    "empty": "沒有可能的重複。",
+    "loadError": "無法載入可能的重複。",
+    "reasons": {
+      "photo": "相同照片",
+      "link": "相同商品連結",
+      "details": "品牌、名稱和顏色相同"
+    },
+    "worn": "{count, plural, =0 {從未穿過} other {穿過 # 次}}",
+    "keepSelected": "保留所選，封存其餘",
+    "notDuplicates": "不是重複",
+    "kept": "已保留一件，其餘已封存。",
+    "keepError": "無法封存重複單品。",
+    "dismissed": "已標記為不同單品。",
+    "dismissError": "無法儲存。"
   }
 }

@@ -95,6 +95,7 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
+import { RematchFromLink } from '@/components/rematch-from-link';
 import { useOptionalLightbox } from '@/lib/lightbox-context';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
@@ -829,6 +830,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   }}
                 />
               )}
+              {!isEditing && features?.photo_search && <RematchFromLink itemId={item.id} />}
             </div>
 
             {/* Details */}

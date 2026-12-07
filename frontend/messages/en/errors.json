@@ -174,5 +174,8 @@
   "pageLoad": {
     "description": "We encountered an error loading this content. This might be a temporary issue.",
     "title": "Failed to load this page"
-  }
+  },
+  "OAUTH_DISABLED": "MCP sign-in is turned off on this server.",
+  "OAUTH_INVALID_CLIENT": "Unknown app or return address. Start again from the app.",
+  "OAUTH_INVALID_REQUEST": "This sign-in request is invalid. Start again from the app."
 }

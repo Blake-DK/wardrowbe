@@ -26,5 +26,6 @@
   "switchPerson": "人を切り替え",
   "actingAs": "{name}さんのアカウントを使用中",
   "switchBack": "元に戻す",
-  "shoppingList": "買い物リスト"
+  "shoppingList": "買い物リスト",
+  "duplicates": "重複"
 }

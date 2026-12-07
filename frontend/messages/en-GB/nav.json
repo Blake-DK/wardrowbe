@@ -26,5 +26,6 @@
   "switchPerson": "Switch person",
   "actingAs": "You're using {name}'s account",
   "switchBack": "Switch back",
-  "shoppingList": "Shopping list"
+  "shoppingList": "Shopping list",
+  "duplicates": "Duplicates"
 }

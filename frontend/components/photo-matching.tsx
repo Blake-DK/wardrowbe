@@ -27,6 +27,7 @@ import {
   useUndoSwap,
 } from '@/lib/hooks/use-photo-matching';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { RematchFromLink } from '@/components/rematch-from-link';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { shopForBrand } from '@/lib/shop-match';
 import type {
@@ -228,6 +229,7 @@ function SwappedCard({ row }: { row: SwappedRow }) {
             {t('swapped.undo')}
           </Button>
         </div>
+        <RematchFromLink itemId={row.item.id} />
         <SearchLogDetails itemId={row.item.id} />
       </CardContent>
     </Card>

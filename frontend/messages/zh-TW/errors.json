@@ -174,5 +174,8 @@
   "pageLoad": {
     "description": "載入此內容時發生錯誤，這可能是暫時性的問題。",
     "title": "載入此頁面失敗"
-  }
+  },
+  "OAUTH_DISABLED": "此伺服器已關閉 MCP 登入。",
+  "OAUTH_INVALID_CLIENT": "未知的應用程式或返回位址。請從應用程式重新開始。",
+  "OAUTH_INVALID_REQUEST": "此登入請求無效。請從應用程式重新開始。"
 }

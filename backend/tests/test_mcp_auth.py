@@ -46,7 +46,10 @@ async def test_rejects_missing_or_invalid_token(headers):
     async with _client() as c:
         resp = await c.post("/", headers=headers)
     assert resp.status_code == 401
-    assert resp.headers["www-authenticate"] == "Bearer"
+    assert resp.headers["www-authenticate"].startswith('Bearer resource_metadata="')
+    assert resp.headers["www-authenticate"].endswith(
+        '/.well-known/oauth-protected-resource/api/v1/mcp"'
+    )
 
 
 @pytest.mark.asyncio

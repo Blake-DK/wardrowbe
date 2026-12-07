@@ -17,7 +17,10 @@ async def test_mcp_mount_401_when_enabled_without_valid_token(client, monkeypatc
     monkeypatch.setattr("app.mcp.auth.get_settings", lambda: Settings(mcp_enabled=True))
     resp = await client.post("/api/v1/mcp", json={})
     assert resp.status_code == 401
-    assert resp.headers["www-authenticate"] == "Bearer"
+    assert resp.headers["www-authenticate"].startswith('Bearer resource_metadata="')
+    assert resp.headers["www-authenticate"].endswith(
+        '/.well-known/oauth-protected-resource/api/v1/mcp"'
+    )
 
 
 @pytest.mark.asyncio
@@ -51,6 +54,8 @@ READ_ONLY_TOOLS = {
     "get_item_image",
     "list_outfits",
     "get_outfit",
+    "check_purchases",
+    "find_duplicate_items",
 }
 
 
@@ -74,6 +79,9 @@ EXPECTED_TOOLS = {
     "create_outfit_suggestion",
     "create_item_pairing",
     "create_outfit",
+    "check_purchases",
+    "import_purchases",
+    "find_duplicate_items",
 }
 
 

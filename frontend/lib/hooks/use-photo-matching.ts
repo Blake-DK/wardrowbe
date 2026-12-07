@@ -188,6 +188,28 @@ export function useSearchAgain() {
   });
 }
 
+// The item was matched to the wrong product: drop that match and search from this page.
+export function useRematchFromLink() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (input: { itemId: string; productUrl: string }) => {
+      const form = new FormData();
+      appendFields(form, [['product_url', input.productUrl]]);
+      return postForm<{ state: 'searching' }>(
+        `/photo-matching/items/${input.itemId}/rematch`,
+        form,
+        session?.accessToken || getAccessToken()
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
+    },
+  });
+}
+
 // What Scan the label read on a tag; null where the tag does not say.
 export interface LabelFields {
   brand: string | null;
