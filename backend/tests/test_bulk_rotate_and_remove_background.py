@@ -13,6 +13,7 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import PHOTO_BACKGROUND
 from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
 from app.services.image_service import ImageService
@@ -322,7 +323,7 @@ class TestBulkRemoveBackground:
         mock_redis.enqueue_job.assert_called_once_with(
             "remove_item_background_job",
             str(item_id),
-            "#FFFFFF",
+            PHOTO_BACKGROUND,
             _job_id=ANY,
             _queue_name="arq:images",
             final_status="ready",
@@ -442,7 +443,7 @@ class TestBulkRemoveBackground:
         mock_redis.enqueue_job.assert_called_once_with(
             "remove_item_background_job",
             str(fresh.id),
-            "#FFFFFF",
+            PHOTO_BACKGROUND,
             _job_id=ANY,
             _queue_name="arq:images",
             final_status="ready",

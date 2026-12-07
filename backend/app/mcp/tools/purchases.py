@@ -23,22 +23,22 @@ from app.api.photo_matching import (
     _queue_search,
     _receipt_hint,
     _store_hint_and_queue,
+    repeat_last_hint,
 )
-from app.config import get_settings
+from app.config import PHOTO_BACKGROUND_RGB, get_settings
 from app.mcp.runtime import READ_ONLY, ToolContext, tool_context
 from app.models.item import ClothingItem
-from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion
+from app.models.photo_suggestion import PhotoSearchHint
 from app.schemas.color import ColorName
 from app.schemas.item import ItemCreate
 from app.services.duplicates import find_duplicate_groups
 from app.services.image_service import ImageService
 from app.services.item_move import MoveError, find_family_member
 from app.services.item_service import ItemService
-from app.services.photo_search import ARTICLE_NUMBER_PREFIX, resolve_link, valid_web_url
+from app.services.photo_search import resolve_link, valid_web_url
 from app.services.photo_suggestion_service import LABEL_ONLY, RECEIPT_LINE
 from app.utils.errors import CodedHTTPException
 from app.utils.rate_limit import rate_limit_by_user
-from app.workers.photo_search import latest_hint
 
 MAX_LINES = 50
 # Stand-in photo of an imported item until the photo search finds the product's own.
@@ -187,7 +187,7 @@ def _keep_source_url(item: ClothingItem, url: str | None) -> None:
 
 def _placeholder() -> bytes:
     out = io.BytesIO()
-    Image.new("RGB", (PLACEHOLDER_SIZE, PLACEHOLDER_SIZE), (229, 226, 221)).save(out, "JPEG")
+    Image.new("RGB", (PLACEHOLDER_SIZE, PLACEHOLDER_SIZE), PHOTO_BACKGROUND_RGB).save(out, "JPEG")
     return out.getvalue()
 
 
@@ -384,36 +384,11 @@ def register(mcp: MCPServer) -> None:
                 await _check_searchable(ctx.db, item)
             except CodedHTTPException as e:
                 raise ToolError(e.detail if isinstance(e.detail, str) else str(e)) from None
-            last = await latest_hint(ctx.db, item.id)
-            last_notes = (last.notes if last else None) or ""
-            if article_number:
-                # The article number is the first notes line, as Scan the label writes it.
-                rest = last_notes
-                if rest.startswith(ARTICLE_NUMBER_PREFIX):
-                    rest = rest.split("\n", 1)[1] if "\n" in rest else ""
-                last_notes = f"{ARTICLE_NUMBER_PREFIX} {article_number.strip()}\n{rest}".strip()
-            hint = PhotoSearchHint(
-                item_id=item.id,
-                brand=(last.brand if last else None) or item.brand,
-                shop=last.shop if last else None,
-                product_name=(last.product_name if last else None) or item.name,
-                product_url=url or (last.product_url if last else None),
-                notes="\n".join(filter(None, [last_notes, _clean(notes)])) or None,
-                label_image_path=last.label_image_path if last else None,
-                label_thumbnail_path=last.label_thumbnail_path if last else None,
-                label_medium_path=last.label_medium_path if last else None,
-            )
-            issues = await ctx.db.scalar(
-                select(PhotoSuggestion.quality_issues)
-                .where(
-                    PhotoSuggestion.item_id == item.id,
-                    PhotoSuggestion.for_image_path == item.image_path,
-                )
-                .order_by(PhotoSuggestion.created_at.desc())
-                .limit(1)
+            hint = await repeat_last_hint(
+                ctx.db, item, article_number=article_number, product_url=url, notes=notes
             )
             try:
-                await _store_hint_and_queue(ctx.db, item, hint, list(issues or []))
+                await _store_hint_and_queue(ctx.db, item, hint)
             except CodedHTTPException:
                 raise ToolError("The search could not be started; try again shortly") from None
             return {"status": "searching", "item": _summary(item)}

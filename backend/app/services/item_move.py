@@ -1,23 +1,92 @@
 """Giving items to another family member.
 
 An item's photos, extra images, wear and wash history, photo searches and tags hang off the
-item, so they go with it. Photo files stay in the old owner's folder: the image route lets
-family members open each other's files. What belongs to the old owner's wardrobe is undone
+item, so they go with it, and its photo files move into the new owner's folder. What belongs
+to the old owner's wardrobe is undone
 for the moved items: their pairing scores, their place in the old owner's outfits, outfits
 built around them, wear-log links to those outfits and the old owner's "never suggest" list.
 """
 
+import asyncio
+import shutil
+from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import Column, and_, delete, func, literal, or_, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.item import ClothingItem, ItemHistory
+from app.models.item import ClothingItem, ItemHistory, ItemImage
 from app.models.learning import ItemPairScore
 from app.models.outfit import Outfit, OutfitItem
+from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion, PhotoSuggestionImage
 from app.models.preference import UserPreference
 from app.models.user import User
+from app.services.image_service import ImageService
+
+# Every column that names a stored file.
+FILE_COLUMNS = [
+    *(getattr(ClothingItem, c) for c in ("image_path", "thumbnail_path", "medium_path")),
+    ClothingItem.original_image_path,
+    *(getattr(ItemImage, c) for c in ("image_path", "thumbnail_path", "medium_path")),
+    *(
+        getattr(PhotoSuggestion, c)
+        for c in ("for_image_path", "image_path", "thumbnail_path", "medium_path")
+    ),
+    *(getattr(PhotoSuggestionImage, c) for c in ("image_path", "thumbnail_path", "medium_path")),
+    *(
+        getattr(PhotoSearchHint, c)
+        for c in ("label_image_path", "label_thumbnail_path", "label_medium_path")
+    ),
+]
+
+
+def _owned_by(column: Column, ids: list[UUID]):
+    """The rows of the column's table that belong to these items."""
+    table = column.class_
+    if table is ClothingItem:
+        return ClothingItem.id.in_(ids)
+    if table is PhotoSuggestionImage:
+        return PhotoSuggestionImage.suggestion_id.in_(
+            select(PhotoSuggestion.id).where(PhotoSuggestion.item_id.in_(ids))
+        )
+    return table.item_id.in_(ids)
+
+
+async def _paths_in(db: AsyncSession, ids: list[UUID], folder: str) -> set[str]:
+    found: set[str] = set()
+    for column in FILE_COLUMNS:
+        found.update(
+            (
+                await db.scalars(
+                    select(column).where(_owned_by(column, ids), column.like(f"{folder}%"))
+                )
+            ).all()
+        )
+    return found
+
+
+async def _still_named(db: AsyncSession, paths: set[str]) -> set[str]:
+    named = union_all(
+        *(select(column.label("path")).where(column.in_(paths)) for column in FILE_COLUMNS)
+    ).subquery()
+    return set((await db.scalars(select(named.c.path))).all())
+
+
+def _copy(root: Path, paths: list[str], old: str, new: str) -> list[Path]:
+    copied = []
+    for path in paths:
+        source, target = root / path, root / (new + path.removeprefix(old))
+        if source.is_file() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+            copied.append(target)
+    return copied
+
+
+def _delete(root: Path, paths: list[str]) -> None:
+    for path in paths:
+        (root / path).unlink(missing_ok=True)
 
 
 class MoveError(Exception):
@@ -89,6 +158,10 @@ async def move_items(
     if member_id == owner_id or not items:
         return items
 
+    old, new = f"{owner_id}/", f"{member_id}/"
+    root = ImageService().storage_path
+    paths: list[str] = []
+    copied: list[Path] = []
     try:
         old_outfits = select(Outfit.id).where(Outfit.user_id == owner_id)
         await db.execute(
@@ -124,10 +197,35 @@ async def move_items(
             prefs.excluded_item_ids = [i for i in prefs.excluded_item_ids if i not in set(ids)]
         for item in items:
             item.user_id = member_id
+        # The photo files go to the new owner's folder: copied now, the paths changed with the
+        # move, the old copies deleted once it is committed.
+        paths = sorted(await _paths_in(db, ids, old))
+        copied = await asyncio.to_thread(_copy, root, paths, old, new)
+        for column in FILE_COLUMNS:
+            await db.execute(
+                update(column.class_)
+                .where(_owned_by(column, ids), column.like(f"{old}%"))
+                .values({column.key: literal(new) + func.substr(column, len(old) + 1)})
+                .execution_options(synchronize_session=False)
+            )
         await db.commit()
     except BaseException:
         await db.rollback()
+        await asyncio.to_thread(_delete, root, [str(p.relative_to(root)) for p in copied])
         raise
-    for item in items:
-        await db.refresh(item, attribute_names=["user_id", "updated_at"])
+    if paths:
+        # A file another row still names (none should) is left where it is.
+        named = await _still_named(db, set(paths))
+        await asyncio.to_thread(_delete, root, [p for p in paths if p not in named])
+    # Reloaded as they are now: new owner, new file paths (extra photos too).
+    items = list(
+        (
+            await db.scalars(
+                select(ClothingItem)
+                .where(ClothingItem.id.in_(ids))
+                .options(selectinload(ClothingItem.additional_images))
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    )
     return items

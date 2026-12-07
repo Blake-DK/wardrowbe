@@ -559,7 +559,10 @@
       "submit": "Rechercher avec ce lien",
       "cancel": "Annuler",
       "started": "Recherche à partir de votre lien.",
-      "error": "Impossible de lancer la recherche."
+      "error": "Impossible de lancer la recherche.",
+      "find": "Trouver des photos en ligne",
+      "finding": "Recherche de photos en ligne.",
+      "findError": "Impossible de lancer la recherche."
     }
   },
   "gaps": {

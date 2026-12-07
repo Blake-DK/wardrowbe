@@ -543,6 +543,48 @@ class TestSearchAgain:
         assert latest.label_thumbnail_path == f"{test_user.id}/label_thumb.jpg"
 
     @pytest.mark.asyncio
+    async def test_an_empty_request_repeats_the_last_search(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
+    ):
+        item = await _plain_item(db_session, test_user)
+        item_id = item.id
+        db_session.add(
+            PhotoSuggestion(
+                item_id=item_id,
+                for_image_path=item.image_path,
+                status=PhotoSuggestionStatus.failed,
+                quality_issues=["label only"],
+            )
+        )
+        db_session.add(
+            PhotoSearchHint(
+                item_id=item_id,
+                brand="Acme",
+                product_url="https://shop.example.com/p/ac-123",
+                notes="Article number: 123456",
+                requested_at=datetime.now(UTC) - timedelta(days=1),
+                finished_at=datetime.now(UTC) - timedelta(days=1),
+            )
+        )
+        await db_session.commit()
+
+        response = await client.post(f"{BASE}/items/{item_id}/search", headers=auth_headers)
+
+        assert response.status_code == 202, response.text
+        latest = await db_session.scalar(
+            select(PhotoSearchHint).where(
+                PhotoSearchHint.item_id == item_id, PhotoSearchHint.finished_at.is_(None)
+            )
+        )
+        assert (latest.brand, latest.product_url, latest.notes) == (
+            "Acme",
+            "https://shop.example.com/p/ac-123",
+            "Article number: 123456",
+        )
+        args, _ = queue.enqueue_job.call_args
+        assert args[3] == ["label only"]
+
+    @pytest.mark.asyncio
     async def test_an_old_unfinished_request_does_not_block(
         self, client: AsyncClient, auth_headers, test_user, db_session, matching_on, queue
     ):

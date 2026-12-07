@@ -14,6 +14,7 @@ import {
   Tag,
   Palette,
   Ruler,
+  ExternalLink,
   Shirt,
   Sparkles,
   RefreshCw,
@@ -95,7 +96,7 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
-import { RematchFromLink } from '@/components/rematch-from-link';
+import { FindPhotosOnline, RematchFromLink } from '@/components/rematch-from-link';
 import { useOptionalLightbox } from '@/lib/lightbox-context';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
@@ -154,11 +155,23 @@ function editFormFromItem(item: Item): EditForm {
   };
 }
 
+// The shop's name for an http(s) product link, or null for anything else.
+function webSite(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) ? parsed.hostname.replace(/^www\./, '') : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe.itemDetail');
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
+  const productSite = webSite(item?.tags?.source_url);
   const locale = useLocale();
   const describeError = useDescribeError();
   const router = useRouter();
@@ -834,7 +847,12 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   }}
                 />
               )}
-              {!isEditing && features?.photo_search && <RematchFromLink itemId={item.id} />}
+              {!isEditing && features?.photo_search && (
+                <div className="flex flex-wrap items-start gap-1">
+                  <FindPhotosOnline itemId={item.id} />
+                  <RematchFromLink itemId={item.id} />
+                </div>
+              )}
             </div>
 
             {/* Details */}
@@ -1034,6 +1052,19 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                      </div>
+                    )}
+                    {productSite && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                        <a
+                          href={item.tags?.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline break-all"
+                        >
+                          {t('photoSuggestion.viewSourceAt', { site: productSite })}
+                        </a>
                       </div>
                     )}
                     {colorInfo && (

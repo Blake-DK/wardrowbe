@@ -33,3 +33,7 @@ export function colorSwatch(name: string): string {
   const color = normalizeColor(name);
   return (color && SWATCHES.get(color)) ?? UNKNOWN_COLOR_SWATCH;
 }
+
+// The off-white every photo sits on (behind a removed background, and the stand-in photo of an
+// item with none yet); the same value as PHOTO_BACKGROUND in the backend's config.
+export const PHOTO_BACKGROUND = '#E5E2DD';

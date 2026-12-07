@@ -19,12 +19,12 @@ from app.models.item import (
     WashHistory,
 )
 from app.schemas.item import (
-    DEFAULT_WASH_INTERVALS,
     USER_TAG_KEYS,
     ItemCreate,
     ItemFilter,
     ItemFilterFields,
     ItemUpdate,
+    default_wash_interval,
 )
 from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
@@ -695,7 +695,7 @@ class ItemService:
             effective_interval = (
                 item.wash_interval
                 if item.wash_interval is not None
-                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
+                else default_wash_interval(item.type)
             )
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.
