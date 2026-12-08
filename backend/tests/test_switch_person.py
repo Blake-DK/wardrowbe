@@ -76,3 +76,19 @@ async def test_family_and_account_changes_need_you_to_switch_back(
     assert leave.status_code == 403
     assert leave.json()["error_code"] == "ACT_AS_BLOCKED"
     assert keys.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_outfit_suggestions_work_while_switched_to_a_family_member(
+    client: AsyncClient, test_user, auth_headers, db_session
+):
+    member = await _family_with_member(db_session, test_user)
+    await db_session.commit()
+
+    # No occasion, so the member's preferences are read for the default; no location, so it stops there.
+    response = await client.post(
+        "/api/v1/outfits/suggest-options", headers=_as(auth_headers, member.id), json={}
+    )
+
+    assert response.status_code == 400, response.text
+    assert response.json()["error_code"] == "LOCATION_NOT_SET"
