@@ -365,7 +365,9 @@ class TestUndo:
         backup = item.image_path.rsplit(".", 1)[0] + "_orig.jpg"
         _write(backup)
         await db_session.execute(
-            update(ClothingItem).where(ClothingItem.id == item.id).values(original_image_path=backup)
+            update(ClothingItem)
+            .where(ClothingItem.id == item.id)
+            .values(original_image_path=backup)
         )
         await db_session.commit()
 
