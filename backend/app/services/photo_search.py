@@ -1166,15 +1166,26 @@ def _json_ld_images(node: Any, depth: int = 0) -> list[str]:
     return found
 
 
+# Amazon declares no og:image; its gallery for the colour on the page is the "initial" list.
+_AMAZON_GALLERY = re.compile(r"'colorImages':\s*\{\s*'initial':\s*A\.\$\.parseJSON\('(\[.*?\])'\)")
+_AMAZON_HIRES = re.compile(r'"hiRes":"(https://[^"]+)"')
+
+
+def _amazon_images(html: str) -> list[str]:
+    match = _AMAZON_GALLERY.search(html)
+    return _AMAZON_HIRES.findall(match.group(1)) if match else []
+
+
 def extract_image_urls(html: str, base_url: str) -> list[str]:
-    """Product image URLs a page declares (og:image, twitter:image, JSON-LD Product image)."""
+    """Product image URLs a page declares (og:image, twitter:image, JSON-LD Product image,
+    Amazon's gallery)."""
     parser = _ProductImageParser()
     try:
         parser.feed(html)
         parser.close()
     except Exception:
         pass
-    raw = list(parser.meta_images)
+    raw = list(parser.meta_images) + _amazon_images(html)
     for text in parser.json_ld:
         try:
             raw += _json_ld_images(json.loads(text))
