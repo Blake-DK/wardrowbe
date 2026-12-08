@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemImage, ItemStatus
@@ -259,11 +259,12 @@ class TestListingDetails:
         args, kwargs = tag_again_queue.enqueue_job.call_args
         assert args[:2] == ("tag_item_image", str(item.id))
         assert args[2].endswith(item.image_path)
-        assert (kwargs["replace"], kwargs["listing"], kwargs["follow_ups"]) == (
-            True,
-            "Acme Logo Tee",
-            False,
-        )
+        assert (
+            kwargs["replace"],
+            kwargs["listing"],
+            kwargs["follow_ups"],
+            kwargs["then_remove_background"],
+        ) == (True, "Acme Logo Tee", False, True)
 
     @pytest.mark.asyncio
     async def test_the_owners_name_and_link_are_kept(
@@ -298,7 +299,11 @@ class TestListingDetails:
         assert "source_url" not in item.tags
         args, kwargs = tag_again_queue.enqueue_job.call_args
         assert args[2].endswith(f"{uid}/mine.jpg")
-        assert (kwargs["listing"], kwargs["follow_ups"]) == (None, False)
+        assert (kwargs["listing"], kwargs["follow_ups"], kwargs["then_remove_background"]) == (
+            None,
+            False,
+            False,
+        )
 
     @pytest.mark.asyncio
     async def test_a_queue_failure_still_uses_the_match(
@@ -349,6 +354,27 @@ class TestUndo:
         assert await apply_pending_for_item(db_session, item_id) == ApplyOutcome.not_found
         body = (await client.get(f"{BASE}/swapped", headers=auth_headers)).json()
         assert body["total"] == 0
+
+    @pytest.mark.asyncio
+    async def test_undo_drops_the_found_photos_background_backup(
+        self, client: AsyncClient, auth_headers, test_user, db_session, matching_on
+    ):
+        item, suggestion = await _swapped(client, auth_headers, db_session, test_user)
+        suggestion_id = suggestion.id
+        item = await _item_state(db_session, item.id)
+        backup = item.image_path.rsplit(".", 1)[0] + "_orig.jpg"
+        _write(backup)
+        await db_session.execute(
+            update(ClothingItem).where(ClothingItem.id == item.id).values(original_image_path=backup)
+        )
+        await db_session.commit()
+
+        response = await client.post(f"{BASE}/swapped/{suggestion_id}/undo", headers=auth_headers)
+
+        assert response.status_code == 200, response.text
+        item = await _item_state(db_session, item.id)
+        assert item.original_image_path is None
+        assert not _exists(backup)
 
     @pytest.mark.asyncio
     async def test_undo_of_a_swap_applied_before_undo_was_tracked(

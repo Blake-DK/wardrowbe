@@ -200,6 +200,48 @@ class TestQueueingFromTagging:
         redis.enqueue_job.assert_not_awaited()
 
     @pytest.mark.asyncio
+    async def test_tagging_after_a_match_can_queue_background_removal(
+        self, db_session, test_user, monkeypatch
+    ):
+        class _StubAI:
+            def __init__(self, endpoints=None):
+                pass
+
+            async def analyze_image(self, path, locale="en", notes=None):
+                return ClothingTags(type="top")
+
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="bag",
+            image_path=f"{test_user.id}/found.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        queued = AsyncMock()
+        monkeypatch.setattr(tagging, "AIService", _StubAI)
+        monkeypatch.setattr(tagging, "get_settings", lambda: _active_settings())
+        monkeypatch.setattr(tagging, "_auto_background_removal_wanted", lambda _: True)
+        monkeypatch.setattr(tagging, "queue_auto_background_removal", queued)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image(
+                {"redis": MagicMock()},
+                str(item.id),
+                __file__,
+                replace=True,
+                listing="Acme Seamless Sports Top",
+                follow_ups=False,
+                then_remove_background=True,
+            )
+
+        assert result["status"] == "success"
+        queued.assert_awaited_once()
+        assert queued.call_args.args[2:] == (item.id, test_user.id)
+
+    @pytest.mark.asyncio
     async def test_poor_photo_queues_one_search(self, db_session, test_user, monkeypatch):
         redis = MagicMock(enqueue_job=AsyncMock(return_value=object()))
 
