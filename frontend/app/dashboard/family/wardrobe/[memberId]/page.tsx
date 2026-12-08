@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useFamily, useFamilyItems } from '@/lib/hooks/use-family';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import type { Item } from '@/lib/types';
+import { PHOTO_BACKGROUND } from '@/lib/colors';
 
 // A family member's wardrobe to look through. Nothing here can change their items.
 export default function FamilyWardrobePage() {
@@ -66,7 +67,8 @@ export default function FamilyWardrobePage() {
                 <img
                   src={item.thumbnail_url || item.image_url}
                   alt={label(item)}
-                  className="aspect-square w-full bg-muted object-cover"
+                  className="aspect-square w-full object-contain"
+                  style={{ backgroundColor: PHOTO_BACKGROUND }}
                 />
               ) : (
                 <div className="aspect-square w-full bg-muted" />

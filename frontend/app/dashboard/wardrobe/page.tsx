@@ -34,7 +34,7 @@ import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysi
 import { useUserProfile, useUserTimezone } from '@/lib/hooks/use-user';
 import { useFamily } from '@/lib/hooks/use-family';
 import { usePreferences } from '@/lib/hooks/use-preferences';
-import { colorSwatch, normalizeColor } from '@/lib/colors';
+import { colorSwatch, normalizeColor, PHOTO_BACKGROUND } from '@/lib/colors';
 import { Item } from '@/lib/types';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
@@ -111,13 +111,16 @@ function ItemCard({
       }`}
       onClick={onClick}
     >
-      <div className="relative aspect-square bg-tile">
+      <div
+        className="relative aspect-square bg-tile"
+        style={item.thumbnail_url ? { backgroundColor: PHOTO_BACKGROUND } : undefined}
+      >
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}
             alt={item.name || typeLabel(item.type)}
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           />
         ) : (
