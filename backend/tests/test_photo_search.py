@@ -1076,8 +1076,8 @@ class TestProductPageImages:
     def test_amazon_gallery_for_the_colour_on_the_page(self):
         page = (
             "<script>var data = { 'colorImages': { 'initial': A.$.parseJSON("
-            "'[{\"hiRes\":\"https://m.media-amazon.com/images/I/front.jpg\",\"large\":\"x\"},"
-            "{\"hiRes\":null},{\"hiRes\":\"https://m.media-amazon.com/images/I/back.jpg\"}]')},"
+            '\'[{"hiRes":"https://m.media-amazon.com/images/I/front.jpg","large":"x"},'
+            '{"hiRes":null},{"hiRes":"https://m.media-amazon.com/images/I/back.jpg"}]\')},'
             " 'other': '{\"hiRes\":\"https://m.media-amazon.com/images/I/other-colour.jpg\"}' };"
             "</script>"
         )
