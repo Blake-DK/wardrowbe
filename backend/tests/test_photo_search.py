@@ -1073,6 +1073,20 @@ class TestProductPageImages:
             "https://cdn.example.com/tee-back.jpg",
         ]
 
+    def test_amazon_gallery_for_the_colour_on_the_page(self):
+        page = (
+            "<script>var data = { 'colorImages': { 'initial': A.$.parseJSON("
+            "'[{\"hiRes\":\"https://m.media-amazon.com/images/I/front.jpg\",\"large\":\"x\"},"
+            "{\"hiRes\":null},{\"hiRes\":\"https://m.media-amazon.com/images/I/back.jpg\"}]')},"
+            " 'other': '{\"hiRes\":\"https://m.media-amazon.com/images/I/other-colour.jpg\"}' };"
+            "</script>"
+        )
+
+        assert extract_image_urls(page, "https://www.amazon.co.uk/dp/B0TEST") == [
+            "https://m.media-amazon.com/images/I/front.jpg",
+            "https://m.media-amazon.com/images/I/back.jpg",
+        ]
+
     def test_keeps_up_to_eight_gallery_images(self):
         gallery = json.dumps({"@type": "Product", "image": [f"/g/{n}.jpg" for n in range(12)]})
         page = f'<script type="application/ld+json">{gallery}</script>'
