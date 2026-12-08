@@ -21,9 +21,16 @@ MATERIAL (optional, pick one or null):
 
 FORMALITY (required, pick one):
 <<FORMALITY>>
+Pick it by what the item is worn for, in one of four groups:
+- Sports (gym, running and training wear: leggings, gym shorts, sports bras, performance tops and tees, track joggers): very-casual
+- Casual (everyday wear: jeans, t-shirts, hoodies, joggers, camis, sundresses, maxi skirts, going-out dresses): casual
+- Work/casual (fits the office and the weekend: knit cardigans, blouses, plain button-down shirts, chinos, light tailored or linen trousers, simple midi dresses, flats, tights, smart casual blazers): smart-casual
+- Work (office wear: suit jackets, suit trousers, fitted dress shirts, ties, structured office tops): business-casual
+Use formal or very-formal only for evening or occasion wear such as a tuxedo or a gown.
 
 STYLE (pick 1-2 that best describe):
 <<STYLES>>
+Match the formality group: athletic for sports, casual for casual, casual and classic for work/casual, classic for work.
 
 SEASON (pick all that apply):
 <<SEASONS>>
