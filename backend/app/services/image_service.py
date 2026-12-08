@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 import imagehash
+import numpy as np
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
@@ -85,6 +86,45 @@ class ImageTooLargeError(Coded, ValueError):
             megapixels=megapixels,
             limit=limit,
         )
+
+
+# A cut-out is thrown away when it smears or drops part of the garment, which the model
+# does with white clothes on a white backdrop. Thresholds come from real shop photos:
+# good cut-outs had at most 12.5% soft edge and dropped at most 1% on a plain backdrop.
+_MAX_SOFT_EDGE_SHARE = 0.15
+_PLAIN_BACKDROP_STD = 2.0
+_BACKDROP_DISTANCE = 12
+_MAX_DROPPED_SHARE = 0.10
+
+
+def cutout_looks_damaged(original: Image.Image, cutout: Image.Image) -> bool:
+    small = original.convert("RGB")
+    small.thumbnail((640, 640))
+    rgb = np.asarray(small, dtype=np.float32)
+    alpha = np.asarray(cutout.split()[3].resize(small.size), dtype=np.uint8)
+
+    kept = alpha > 128
+    if not kept.any():
+        return True
+    soft = (alpha > 16) & (alpha < 240)
+    if soft.sum() / kept.sum() > _MAX_SOFT_EDGE_SHARE:
+        return True
+
+    edge = max(2, int(min(rgb.shape[:2]) * 0.04))
+    border = np.concatenate(
+        [
+            rgb[:edge].reshape(-1, 3),
+            rgb[-edge:].reshape(-1, 3),
+            rgb[:, :edge].reshape(-1, 3),
+            rgb[:, -edge:].reshape(-1, 3),
+        ]
+    )
+    if border.std(axis=0).max() >= _PLAIN_BACKDROP_STD:
+        return False
+    not_backdrop = np.linalg.norm(rgb - border.mean(axis=0), axis=2) > _BACKDROP_DISTANCE
+    if not not_backdrop.any():
+        return False
+    return (not_backdrop & ~kept).sum() / not_backdrop.sum() > _MAX_DROPPED_SHARE
 
 
 class ImageService:
@@ -307,14 +347,20 @@ class ImageService:
 
         backup_path = f"{base_path}_orig.jpg"
         backup_full = self.storage_path / backup_path
-        # First removal wins: a second removal must not overwrite the true
-        # original with an already-processed image
-        if not backup_full.exists():
-            shutil.copy2(original_full, backup_full)
 
         image = Image.open(original_full).convert("RGB")
         provider = background_removal.get_provider()
         result = provider.remove(image)
+
+        if cutout_looks_damaged(image, result):
+            # The photo stays as it is; no backup is made for a removal that never happened.
+            logger.warning(f"Kept the photo of {image_path}: the cut-out lost part of the garment")
+            return {"original_backup_path": backup_path} if backup_full.exists() else {}
+
+        # First removal wins: a second removal must not overwrite the true
+        # original with an already-processed image
+        if not backup_full.exists():
+            shutil.copy2(original_full, backup_full)
 
         # Composite onto solid color background
         background = Image.new("RGBA", result.size, (*bg_color, 255))

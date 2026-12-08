@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
-from app.services.image_service import ImageService
+from app.services.image_service import ImageService, cutout_looks_damaged
 from app.workers.background_removal import remove_item_background_job
 
 GREEN = (10, 200, 30)
@@ -299,3 +299,65 @@ class TestDeleteCleansBackup:
         response = await client.delete(f"/api/v1/items/{item_with_image.id}", headers=auth_headers)
         assert response.status_code == 204
         assert not ImageService().get_image_path(backup_path).exists()
+
+
+def _provider_returning(cutout):
+    provider = MagicMock()
+    provider.remove.side_effect = lambda img: cutout(img.size)
+    return provider
+
+
+def _smeared(size):
+    # Mostly see-through: the kind of cut-out that leaves grey smears.
+    return Image.new("RGBA", size, (*BLUE, 200))
+
+
+class TestDamagedCutout:
+    @pytest.mark.asyncio
+    async def test_a_smeared_cutout_keeps_the_photo_and_makes_no_backup(
+        self, item_with_image: ClothingItem
+    ):
+        svc = ImageService()
+        before = svc.get_image_path(item_with_image.image_path).read_bytes()
+
+        with patch(
+            "app.services.background_removal.get_provider",
+            return_value=_provider_returning(_smeared),
+        ):
+            result = svc.remove_background(item_with_image.image_path)
+
+        assert result == {}
+        assert svc.get_image_path(item_with_image.image_path).read_bytes() == before
+        assert not list(svc.get_image_path(item_with_image.image_path).parent.glob("*_orig.jpg"))
+
+    def test_a_cutout_that_drops_a_light_garment_on_a_plain_backdrop_is_damaged(self):
+        # A white tee on a near-white backdrop; the model keeps only its middle.
+        photo = Image.new("RGB", (400, 400), (240, 240, 240))
+        photo.paste((255, 255, 255), (80, 80, 320, 320))
+        cutout = Image.new("RGBA", photo.size, (0, 0, 0, 0))
+        cutout.paste((255, 255, 255, 255), (140, 80, 260, 320))
+
+        assert cutout_looks_damaged(photo, cutout)
+
+    def test_a_clean_cutout_on_a_plain_backdrop_is_kept(self):
+        photo = Image.new("RGB", (400, 400), (240, 240, 240))
+        photo.paste((20, 20, 120), (80, 80, 320, 320))
+        cutout = Image.new("RGBA", photo.size, (0, 0, 0, 0))
+        cutout.paste((20, 20, 120, 255), (80, 80, 320, 320))
+
+        assert not cutout_looks_damaged(photo, cutout)
+
+    @pytest.mark.asyncio
+    async def test_the_job_finishes_with_the_photo_unchanged(
+        self, client: AsyncClient, auth_headers, db_session: AsyncSession, item_with_image
+    ):
+        with patch(f"{__name__}._mock_provider", lambda: _provider_returning(_smeared)):
+            backup_path = await _remove_background(
+                client, auth_headers, db_session, item_with_image.id
+            )
+
+        assert backup_path is None
+        status = await db_session.scalar(
+            select(ClothingItem.status).where(ClothingItem.id == item_with_image.id)
+        )
+        assert status == ItemStatus.ready
