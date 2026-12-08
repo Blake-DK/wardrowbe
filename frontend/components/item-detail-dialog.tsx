@@ -111,6 +111,7 @@ import { useAiUiEnabled, useFeatures } from '@/lib/hooks/use-features';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
+import { PHOTO_BACKGROUND } from '@/lib/colors';
 
 interface ItemDetailDialogProps {
   item: Item | null;
@@ -706,7 +707,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
             <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
             {/* Image Gallery */}
             <div className="space-y-2">
-              <div className="relative aspect-square bg-tile rounded-lg overflow-hidden">
+              {/* Photos keep their shape; the space around them takes the photo background colour, in dark mode too. */}
+              <div className="relative aspect-square bg-tile rounded-lg overflow-hidden" style={{ backgroundColor: PHOTO_BACKGROUND }}>
                 {(() => {
                   const allImages = [
                     { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
@@ -720,7 +722,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         src={currentImage.url}
                         alt={item.name || typeLabel(item.type)}
                         fill
-                        className="object-cover"
+                        className="object-contain"
                         sizes="(max-width: 640px) 100vw, 50vw"
                       />
                       {allImages.length > 1 && (
