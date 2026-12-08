@@ -449,6 +449,7 @@ async def tag_item_image(
     replace: bool = False,
     listing: str | None = None,
     follow_ups: bool = True,
+    then_remove_background: bool = False,
 ) -> dict[str, Any]:
     """
     Analyze an item's image and update it with AI-generated tags.
@@ -461,6 +462,8 @@ async def tag_item_image(
             of only filling the empty ones
         listing: the name of the shop listing the photo was matched to, given as context
         follow_ups: queue auto-rotation, background removal and the photo search afterwards
+        then_remove_background: without follow_ups, still queue background removal (after a
+            found photo became the main one)
 
     Returns:
         Dict with status and tags
@@ -648,6 +651,10 @@ async def tag_item_image(
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
 
             if not follow_ups:
+                if then_remove_background and _auto_background_removal_wanted(
+                    item.original_image_path
+                ):
+                    await queue_auto_background_removal(ctx, db, item.id, item.user_id)
                 return {"status": "success", "item_id": item_id}
 
             remove_background = _auto_background_removal_wanted(item.original_image_path)

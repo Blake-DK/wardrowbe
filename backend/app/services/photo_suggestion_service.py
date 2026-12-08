@@ -189,15 +189,18 @@ async def apply_suggestion(
         )
     for files in unused_files:
         image_service.delete_images(files)
-    await _tag_again(db, item, listing)
+    await _tag_again(db, item, listing, remove_background=True)
     return ApplyOutcome.applied
 
 
-async def _tag_again(db: AsyncSession, item: ClothingItem, listing: str) -> None:
+async def _tag_again(
+    db: AsyncSession, item: ClothingItem, listing: str, *, remove_background: bool = False
+) -> None:
     """Tag the item again from its main photo (with the listing's name as context after a match),
-    replacing the AI's earlier tags but never a person's. Nothing else follows the tagging: no
-    rotation, background removal or new search, so the swap can still be undone. When it cannot
-    be queued the item keeps its status: the swap itself stands."""
+    replacing the AI's earlier tags but never a person's. After a match the found photo's
+    background is removed next (in place, backup kept, so Undo still finds it); nothing else
+    follows: no rotation or new search. When it cannot be queued the item keeps its status:
+    the swap itself stands."""
     before = item.status
     item.status = ItemStatus.processing
     item.processing_kind = None
@@ -213,6 +216,7 @@ async def _tag_again(db: AsyncSession, item: ClothingItem, listing: str) -> None
                 replace=True,
                 listing=listing or None,
                 follow_ups=False,
+                then_remove_background=remove_background,
                 _queue_name=TAGGING_QUEUE,
             )
         finally:
@@ -281,6 +285,9 @@ async def undo_suggestion(
     item.thumbnail_path = owner_photo.thumbnail_path
     item.medium_path = owner_photo.medium_path
     item.image_hash = previous_hash
+    # A background-removal backup now belongs to the found photo that is going away.
+    found_backup = item.original_image_path
+    item.original_image_path = None
     for image in [owner_photo, *[i for i in item.additional_images if i.image_path in found_paths]]:
         item.additional_images.remove(image)
     now = datetime.now(UTC)
@@ -295,6 +302,7 @@ async def undo_suggestion(
             "thumbnail_path",
             "medium_path",
             "image_hash",
+            "original_image_path",
             "name",
             "tags",
             "updated_at",
@@ -302,6 +310,8 @@ async def undo_suggestion(
         ],
     )
     image_service = ImageService()
+    if found_backup:
+        image_service.delete_images({"original_backup_path": found_backup})
     for files in found_files:
         image_service.delete_images(files)
     await _tag_again(db, item, "")

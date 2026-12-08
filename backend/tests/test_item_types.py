@@ -27,19 +27,19 @@ def test_a_name_becomes_a_lower_case_value_with_hyphens():
 @pytest.mark.asyncio
 async def test_an_added_type_is_listed_and_worn_as_its_role(client: AsyncClient, auth_headers):
     added = await client.post(
-        BASE, json={"name": "Sports Bra", "role": "underwear"}, headers=auth_headers
+        BASE, json={"name": "Nursing Bra", "role": "underwear"}, headers=auth_headers
     )
     assert added.status_code == 201
-    assert added.json() == {"value": "sports-bra", "role": "underwear"}
+    assert added.json() == {"value": "nursing-bra", "role": "underwear"}
     await client.post(BASE, json={"name": "Kimono", "role": "outer_layer"}, headers=auth_headers)
 
     listed = (await client.get(BASE, headers=auth_headers)).json()
     assert listed == [
         {"value": "kimono", "role": "outer_layer"},
-        {"value": "sports-bra", "role": "underwear"},
+        {"value": "nursing-bra", "role": "underwear"},
     ]
     assert ITEM_ROLE["kimono"] == "outer_layer"
-    assert "sports-bra" in NOT_IN_OUTFITS and "kimono" not in NOT_IN_OUTFITS
+    assert "nursing-bra" in NOT_IN_OUTFITS and "kimono" not in NOT_IN_OUTFITS
     # A second coat-like layer clashes with a jacket, as a built-in one would.
     assert deduplicate_by_body_slot(["a", "b"], {"a": "jacket", "b": "kimono"}) == ["a"]
 
@@ -61,13 +61,13 @@ async def test_a_type_already_in_the_list_or_badly_named_is_refused(
 
 @pytest.mark.asyncio
 async def test_a_removed_type_leaves_the_list_and_loses_its_role(client: AsyncClient, auth_headers):
-    await client.post(BASE, json={"name": "Sports Bra", "role": "underwear"}, headers=auth_headers)
+    await client.post(BASE, json={"name": "Nursing Bra", "role": "underwear"}, headers=auth_headers)
 
-    removed = await client.delete(f"{BASE}/sports-bra", headers=auth_headers)
+    removed = await client.delete(f"{BASE}/nursing-bra", headers=auth_headers)
 
     assert removed.status_code == 204
     assert (await client.get(BASE, headers=auth_headers)).json() == []
-    assert "sports-bra" not in ITEM_ROLE and "sports-bra" not in NOT_IN_OUTFITS
+    assert "nursing-bra" not in ITEM_ROLE and "nursing-bra" not in NOT_IN_OUTFITS
 
 
 @pytest.mark.asyncio
