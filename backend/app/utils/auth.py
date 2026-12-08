@@ -5,6 +5,7 @@ from uuid import UUID
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
@@ -224,7 +225,12 @@ async def _acting_as(request: Request, user: User, db: DbSession) -> User:
     if member_id == user.id:
         return user
     # Loaded like the signed-in user, so code that reads preferences works when acting as someone.
-    member = await db.get(User, member_id, options=[selectinload(User.preferences)])
+    member = await db.scalar(
+        select(User)
+        .where(User.id == member_id)
+        .options(selectinload(User.preferences))
+        .execution_options(populate_existing=True)
+    )
     if (
         member is None
         or not member.is_active
