@@ -14,7 +14,9 @@ async def remove_item_background_job(
 
     async def remove(image_path: str) -> dict:
         out = await asyncio.to_thread(ImageService().remove_background, image_path, bg_color)
-        return {"original_image_path": out["original_backup_path"]}
+        # No backup means the cut-out was thrown away and the photo is unchanged.
+        backup = out.get("original_backup_path")
+        return {"original_image_path": backup} if backup else {}
 
     return await run_image_job(
         get_db_session(ctx), ctx, item_id, final_status, "Background removal", remove
