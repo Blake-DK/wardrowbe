@@ -286,7 +286,9 @@
       "move": "Verschieben",
       "moved": "In {name}s Kleiderschrank verschoben",
       "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
-      "tryOn": "Anprobieren"
+      "tryOn": "Anprobieren",
+      "makeMainPhoto": "Als Hauptfoto festlegen",
+      "deletePhoto": "Foto löschen"
     },
     "brand": "Marke",
     "size": "Größe",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analyse läuft...",
-      "deleteImage": "Bild löschen",
       "findMatchingOutfits": "Passende Outfits finden",
       "nextImage": "Nächstes Bild",
       "previousImage": "Vorheriges Bild",
@@ -339,7 +340,6 @@
       "replaceImage": "Bild ersetzen",
       "rotateLeft": "Nach links drehen",
       "rotateRight": "Nach rechts drehen",
-      "setAsPrimary": "Als Hauptbild festlegen",
       "splitPhoto": "Foto aufteilen",
       "suggestOutfit": "Outfit mit diesem Teil erstellen",
       "toggleFavorite": "Favorit umschalten",
@@ -403,7 +403,10 @@
       }
     },
     "quantity": "Anzahl",
-    "quantityHint": "Wie viele genau gleiche Stücke du davon hast, z. B. zwei gleiche Jogginghosen."
+    "quantityHint": "Wie viele genau gleiche Stücke du davon hast, z. B. zwei gleiche Jogginghosen.",
+    "mainPhotoHint": "Tippe unten auf ein anderes Foto, um es zum Hauptfoto zu machen oder zu löschen.",
+    "productLink": "Produktlink",
+    "productLinkInvalid": "Gib eine Webadresse ein, die mit https:// beginnt"
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"

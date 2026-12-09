@@ -286,7 +286,9 @@
       "move": "Sposta",
       "moved": "Spostato nel guardaroba di {name}",
       "moveError": "Non ha funzionato. Riprova.",
-      "tryOn": "Prova"
+      "tryOn": "Prova",
+      "makeMainPhoto": "Imposta come foto principale",
+      "deletePhoto": "Elimina foto"
     },
     "brand": "Marca",
     "size": "Taglia",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analisi in corso...",
-      "deleteImage": "Elimina immagine",
       "findMatchingOutfits": "Trova outfit abbinati",
       "nextImage": "Immagine successiva",
       "previousImage": "Immagine precedente",
@@ -339,7 +340,6 @@
       "replaceImage": "Sostituisci immagine",
       "rotateLeft": "Ruota a sinistra",
       "rotateRight": "Ruota a destra",
-      "setAsPrimary": "Imposta come principale",
       "splitPhoto": "Dividi la foto",
       "suggestOutfit": "Crea outfit con questo capo",
       "toggleFavorite": "Aggiungi/rimuovi dai preferiti",
@@ -403,7 +403,10 @@
       }
     },
     "quantity": "Quantità",
-    "quantityHint": "Quanti capi identici possiedi, ad es. due pantaloni da jogging uguali."
+    "quantityHint": "Quanti capi identici possiedi, ad es. due pantaloni da jogging uguali.",
+    "mainPhotoHint": "Tocca un'altra foto qui sotto per renderla principale o eliminarla.",
+    "productLink": "Link al prodotto",
+    "productLinkInvalid": "Inserisci un indirizzo web che inizi con https://"
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"

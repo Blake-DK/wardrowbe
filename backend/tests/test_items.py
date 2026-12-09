@@ -220,6 +220,30 @@ class TestItemCRUD:
             assert response.status_code == 422, bad
 
     @pytest.mark.asyncio
+    async def test_product_link_must_be_a_web_address(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = ClothingItem(
+            user_id=test_user.id, type="pants", image_path="test/j.jpg", status=ItemStatus.ready
+        )
+        db_session.add(item)
+        await db_session.commit()
+        url = f"/api/v1/items/{item.id}"
+
+        link = "https://www.example.com/joggers"
+        response = await client.patch(
+            url, json={"tags": {"source_url": link}}, headers=auth_headers
+        )
+        assert response.status_code == 200, response.json()
+        assert response.json()["tags"]["source_url"] == link
+
+        for bad in ("javascript:alert(1)", "example.com/joggers", "ftp://example.com/x"):
+            response = await client.patch(
+                url, json={"tags": {"source_url": bad}}, headers=auth_headers
+            )
+            assert response.status_code == 422, bad
+
+    @pytest.mark.asyncio
     async def test_update_item_not_found(self, client: AsyncClient, test_user, auth_headers):
         """Test updating a non-existent item."""
         response = await client.patch(

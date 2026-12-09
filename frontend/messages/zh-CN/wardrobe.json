@@ -286,7 +286,9 @@
       "move": "移动",
       "moved": "已移到{name}的衣橱",
       "moveError": "操作没有成功，请重试。",
-      "tryOn": "试穿"
+      "tryOn": "试穿",
+      "makeMainPhoto": "设为主图",
+      "deletePhoto": "删除照片"
     },
     "brand": "品牌",
     "size": "尺码",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "分析进行中...",
-      "deleteImage": "删除图片",
       "findMatchingOutfits": "寻找搭配穿搭",
       "nextImage": "下一张图片",
       "previousImage": "上一张图片",
@@ -339,7 +340,6 @@
       "replaceImage": "替换图片",
       "rotateLeft": "向左旋转",
       "rotateRight": "向右旋转",
-      "setAsPrimary": "设为主图",
       "splitPhoto": "拆分照片",
       "suggestOutfit": "用这件衣物创建穿搭",
       "toggleFavorite": "切换收藏",
@@ -403,7 +403,10 @@
       }
     },
     "quantity": "数量",
-    "quantityHint": "完全相同的单品有几件，例如两条一样的慢跑裤。"
+    "quantityHint": "完全相同的单品有几件，例如两条一样的慢跑裤。",
+    "mainPhotoHint": "点按下方的其他照片，可将其设为主图或删除。",
+    "productLink": "商品链接",
+    "productLinkInvalid": "请输入以 https:// 开头的网址"
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"

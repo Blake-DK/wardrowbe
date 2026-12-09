@@ -286,7 +286,9 @@
       "move": "Move",
       "moved": "Moved to {name}'s wardrobe",
       "moveError": "That didn't work. Please try again.",
-      "tryOn": "Try on"
+      "tryOn": "Try on",
+      "makeMainPhoto": "Make main photo",
+      "deletePhoto": "Delete photo"
     },
     "brand": "Brand",
     "size": "Size",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analysis in progress...",
-      "deleteImage": "Delete image",
       "findMatchingOutfits": "Find matching outfits",
       "nextImage": "Next image",
       "previousImage": "Previous image",
@@ -339,7 +340,6 @@
       "replaceImage": "Replace image",
       "rotateLeft": "Rotate left",
       "rotateRight": "Rotate right",
-      "setAsPrimary": "Set as primary",
       "splitPhoto": "Split photo",
       "suggestOutfit": "Create outfit with this item",
       "toggleFavorite": "Toggle favourite",
@@ -403,7 +403,10 @@
       }
     },
     "quantity": "Quantity",
-    "quantityHint": "How many of this exact item you own, e.g. two pairs of the same joggers."
+    "quantityHint": "How many of this exact item you own, e.g. two pairs of the same joggers.",
+    "mainPhotoHint": "Tap another photo below to make it the main one or delete it.",
+    "productLink": "Product link",
+    "productLinkInvalid": "Enter a web address starting with https://"
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"
