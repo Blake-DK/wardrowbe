@@ -217,9 +217,23 @@
   "title": "Paramètres",
   "unsavedChanges": "Vous avez des modifications non enregistrées. Quitter cette page ?",
   "wash": {
-    "description": "Combien de fois vous portez chaque type de vêtement avant qu'il doive être lavé. Laissez une case vide pour garder le nombre affiché. Un article avec son propre nombre dans sa fenêtre le garde.",
+    "byType": "Par type",
+    "categories": {
+      "tops": "Hauts",
+      "bottoms": "Bas",
+      "dresses": "Robes et combinaisons",
+      "knitwear": "Mailles et sweats",
+      "outerwear": "Vestes et manteaux",
+      "suits": "Costumes",
+      "shoes": "Chaussures",
+      "socks": "Chaussettes et collants",
+      "accessories": "Accessoires",
+      "underwear": "Sous-vêtements et maillots",
+      "other": "Autres"
+    },
+    "description": "Combien de fois vous portez vos vêtements avant qu'ils doivent être lavés. Fixez un nombre pour une catégorie, ou ouvrez Par type pour régler un type précis. Laissez une case vide pour garder le nombre affiché. Un article avec son propre nombre dans sa fenêtre le garde.",
     "empty": "Votre garde-robe n'a pas encore de vêtements.",
-    "hint": "Ports avant un lavage, de 1 à {max}. Le nombre entre parenthèses est le nombre d'articles de ce type.",
+    "hint": "Ports avant un lavage, de 1 à {max}. Le nombre entre parenthèses est le nombre d'articles.",
     "saveFailed": "Impossible d'enregistrer les nombres de lavage",
     "saved": "Nombres de lavage enregistrés",
     "title": "Lavage"

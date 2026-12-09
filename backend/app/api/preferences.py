@@ -15,6 +15,7 @@ from app.schemas.preference import (
     PreferenceResponse,
     PreferenceUpdate,
     StyleProfile,
+    WashCategory,
     WashIntervalsUpdate,
     WashSettings,
     WashType,
@@ -23,7 +24,12 @@ from app.services.preference_service import PreferenceService
 from app.utils.ai_endpoints import endpoint_api_key, find_stored_endpoint, public_endpoint
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
-from app.utils.garment_vocabulary import default_wash_interval, wash_interval_for
+from app.utils.garment_vocabulary import (
+    WASH_CATEGORIES,
+    default_wash_interval,
+    wash_category,
+    wash_interval_for,
+)
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -115,17 +121,36 @@ async def reset_preferences(
     return _build_preference_response(preferences)
 
 
-async def _wash_settings(db, user_id: UUID, own: dict) -> WashSettings:
+async def _wash_settings(db, user_id: UUID, stored: dict) -> WashSettings:
     counts = await db.execute(
         select(ClothingItem.type, func.count())
         .where(ClothingItem.user_id == user_id, ClothingItem.is_archived.is_(False))
         .group_by(ClothingItem.type)
         .order_by(ClothingItem.type)
     )
+    own_categories = stored.get("categories") or {}
+    own_types = stored.get("types") or {}
+    groups: dict[str | None, list[WashType]] = {}
+    for item_type, n in counts.all():
+        groups.setdefault(wash_category(item_type), []).append(
+            WashType(
+                type=item_type,
+                default=default_wash_interval(item_type),
+                own=own_types.get(item_type),
+                items=n,
+            )
+        )
+    order = [*WASH_CATEGORIES, None]
     return WashSettings(
-        types=[
-            WashType(type=t, default=default_wash_interval(t), own=own.get(t), items=n)
-            for t, n in counts.all()
+        categories=[
+            WashCategory(
+                category=name,
+                own=own_categories.get(name) if name else None,
+                items=sum(t.items for t in groups[name]),
+                types=groups[name],
+            )
+            for name in order
+            if name in groups
         ]
     )
 
@@ -148,8 +173,8 @@ async def set_wash_settings(
     """Store the person's own wears before a wash and re-check which items need a wash."""
     user_id = current_user.id
     preferences = await PreferenceService(db).get_or_create_preferences(user_id)
-    own = dict(data.wash_intervals)
-    preferences.wash_intervals = own
+    stored = {"categories": dict(data.categories), "types": dict(data.types)}
+    preferences.wash_intervals = stored
     items = await db.execute(
         select(ClothingItem.id, ClothingItem.type, ClothingItem.wears_since_wash).where(
             ClothingItem.user_id == user_id, ClothingItem.wash_interval.is_(None)
@@ -157,7 +182,7 @@ async def set_wash_settings(
     )
     due: dict[bool, list[UUID]] = {True: [], False: []}
     for item_id, item_type, wears in items.all():
-        limit = wash_interval_for(item_type, None, own.get(item_type))
+        limit = wash_interval_for(item_type, None, stored)
         due[(wears or 0) >= limit].append(item_id)
     for needs_wash, ids in due.items():
         if ids:
@@ -167,7 +192,7 @@ async def set_wash_settings(
     await db.commit()
     # Items already loaded in this session carry the old numbers.
     db.expire_all()
-    return await _wash_settings(db, user_id, own)
+    return await _wash_settings(db, user_id, stored)
 
 
 @router.post("/excluded-items/{item_id}", response_model=dict)

@@ -178,10 +178,10 @@ class ClothingItem(Base):
     )
 
     @property
-    def loaded_owner_wash_interval(self) -> int | None:
-        """The owner's own wears before a wash for this type (Settings), when it came with the
-        item's query; None otherwise. Never loads it: a lazy load cannot run in async code."""
-        value = inspect(self).attrs.owner_wash_interval.loaded_value
+    def loaded_owner_wash_settings(self) -> dict | None:
+        """The owner's Settings -> Washing numbers when they came with the item's query; None
+        otherwise. Never loads them: a lazy load cannot run in async code."""
+        value = inspect(self).attrs.owner_wash_settings.loaded_value
         return None if value is NO_VALUE else value
 
 

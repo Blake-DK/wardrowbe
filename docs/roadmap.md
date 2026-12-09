@@ -4,12 +4,15 @@ Ideas planned for this fork, not yet built. Newest first.
 
 ## Built: own wears before a wash (December 2026)
 
-Each person can set how many wears each clothing type takes before it needs a wash, for a hot
-climate or their own habits: `user_preferences.wash_intervals` (type to 1-99, reversible
-migration), edited in Settings → Washing for the types in their wardrobe. An item's own wash
-interval still wins, then the person's number for its type, then the built-in default. Saving
-re-checks "needs a wash" on the person's items. Items load the owner's number with them
-(`ClothingItem.owner_wash_interval`), so the family wardrobe uses each owner's own numbers.
+Each person can set how many wears clothes take before they need a wash, for a hot climate or
+their own habits: `user_preferences.wash_intervals` = `{"categories": {...}, "types": {...}}`
+(1-99, reversible migration), edited in Settings → Washing. Ten categories group the vocabulary's
+roles (`WASH_CATEGORIES`: tops, bottoms, dresses, knitwear, outerwear, suits, shoes, socks,
+accessories, underwear); By type opens a category to set single types; custom types, which have
+no category, are set one by one. The order is: the item's own wash interval, then the person's
+number for its type, then for its category, then the built-in default. Saving re-checks "needs a
+wash" on the person's items. Items load the owner's numbers with them
+(`ClothingItem.owner_wash_settings`, read only when loaded), and logging a wear reads them itself.
 
 ## Built: item quantity (December 2026)
 

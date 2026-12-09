@@ -217,9 +217,23 @@
   "title": "Einstellungen",
   "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?",
   "wash": {
-    "description": "Wie oft du jede Kleidungsart trägst, bevor sie gewaschen werden muss. Lass ein Feld leer, um die angezeigte Zahl zu behalten. Ein Teil mit eigener Zahl in seinem Fenster behält diese.",
+    "byType": "Nach Art",
+    "categories": {
+      "tops": "Oberteile",
+      "bottoms": "Hosen und Röcke",
+      "dresses": "Kleider und Jumpsuits",
+      "knitwear": "Strick und Hoodies",
+      "outerwear": "Jacken und Mäntel",
+      "suits": "Anzüge",
+      "shoes": "Schuhe",
+      "socks": "Socken und Strumpfhosen",
+      "accessories": "Accessoires",
+      "underwear": "Unterwäsche und Badebekleidung",
+      "other": "Sonstiges"
+    },
+    "description": "Wie oft du Kleidung trägst, bevor sie gewaschen werden muss. Lege eine Zahl für eine Kategorie fest oder öffne Nach Art, um einzelne Arten festzulegen. Lass ein Feld leer, um die angezeigte Zahl zu behalten. Ein Teil mit eigener Zahl in seinem Fenster behält diese.",
     "empty": "Deine Garderobe hat noch keine Kleidung.",
-    "hint": "Tragen vor dem Waschen, von 1 bis {max}. Die Zahl in Klammern ist, wie viele Teile dieser Art du hast.",
+    "hint": "Tragen vor dem Waschen, von 1 bis {max}. Die Zahl in Klammern ist, wie viele du hast.",
     "saveFailed": "Waschzahlen konnten nicht gespeichert werden",
     "saved": "Waschzahlen gespeichert",
     "title": "Waschen"

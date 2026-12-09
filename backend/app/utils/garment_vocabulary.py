@@ -24,13 +24,39 @@ DEFAULT_WASH_INTERVALS: dict[str, int] = {
 
 MAX_WASH_INTERVAL = 99
 
+# Settings -> Washing groups the roles into the categories people think in. A type outside the
+# built-in vocabulary (a custom type) has no category and is set on its own.
+WASH_CATEGORIES: dict[str, tuple[str, ...]] = {
+    "tops": ("base_top",),
+    "bottoms": ("bottom",),
+    "dresses": ("full_body",),
+    "knitwear": ("mid_layer",),
+    "outerwear": ("outer_layer",),
+    "suits": ("suit",),
+    "shoes": ("footwear",),
+    "socks": ("socks", "legwear"),
+    "accessories": ("neckwear", "accessory"),
+    "underwear": ("underwear",),
+}
+_ROLE_CATEGORY = {role: name for name, roles in WASH_CATEGORIES.items() for role in roles}
 
-def wash_interval_for(item_type: str, own: int | None, owner_default: int | None) -> int:
-    """The item's own number, else the owner's for its type (Settings), else the default."""
+
+def wash_category(item_type: str) -> str | None:
+    return _ROLE_CATEGORY.get(ITEM_ROLE.get(item_type, ""))
+
+
+def wash_interval_for(item_type: str, own: int | None, owner: dict | None) -> int:
+    """The item's own number, else the owner's number for its type, else for its category
+    (Settings -> Washing, stored as {"types": {...}, "categories": {...}}), else the default."""
     if own is not None:
         return own
-    if owner_default is not None:
-        return owner_default
+    owner = owner or {}
+    by_type = (owner.get("types") or {}).get(item_type)
+    if by_type is not None:
+        return by_type
+    by_category = (owner.get("categories") or {}).get(wash_category(item_type) or "")
+    if by_category is not None:
+        return by_category
     return default_wash_interval(item_type)
 
 
