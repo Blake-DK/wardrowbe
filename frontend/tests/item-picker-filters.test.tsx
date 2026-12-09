@@ -2,13 +2,18 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ItemPicker } from '@/components/shared/item-picker'
 
-const useItems = vi.hoisted(() =>
-  vi.fn(() => ({ data: { items: [], total: 0, has_more: false }, isLoading: false, isFetching: false })),
-)
+// One result object for every render: the picker stores the page's items in an effect, so a
+// fresh array on each call would re-render forever.
+const useItems = vi.hoisted(() => {
+  const result = { data: { items: [], total: 0, has_more: false }, isLoading: false, isFetching: false }
+  return vi.fn(() => result)
+})
+const types = vi.hoisted(() => ({ data: [{ type: 'shirt', count: 3 }] }))
+const colors = vi.hoisted(() => ({ data: [{ color: 'navy', count: 2 }] }))
 vi.mock('@/lib/hooks/use-items', () => ({
   useItems,
-  useItemTypes: () => ({ data: [{ type: 'shirt', count: 3 }] }),
-  useColorDistribution: () => ({ data: [{ color: 'navy', count: 2 }] }),
+  useItemTypes: () => types,
+  useColorDistribution: () => colors,
 }))
 
 describe('item picker filters', () => {
