@@ -1,0 +1,84 @@
+{
+  "title": "가상 피팅",
+  "subtitle": "입기 전에 내 사진으로 옷을 미리 확인하세요.",
+  "unavailable": "가상 피팅을 사용할 수 없습니다. 이 서버에서 꺼져 있거나 다른 사람의 옷장을 보고 있습니다.",
+  "tabs": {
+    "create": "입어 보기",
+    "history": "기록"
+  },
+  "generate": "생성",
+  "generating": "생성 중…",
+  "timeHint": "보통 30초 정도 걸리며, 첫 번째는 최대 1분까지 걸립니다.",
+  "startError": "가상 피팅을 시작할 수 없습니다.",
+  "noPhoto": {
+    "title": "먼저 사진을 추가하세요",
+    "description": "가상 피팅은 내 전신 사진에 옷을 입혀 보여 줍니다. 설정에서 추가하세요.",
+    "action": "설정으로 이동"
+  },
+  "garment": {
+    "title": "옷",
+    "fromWardrobe": "내 옷장에서",
+    "upload": "사진 업로드",
+    "chooseFile": "옷 사진 선택",
+    "changeFile": "다른 사진 선택",
+    "uploadHint": "옷만 선명하게 찍힌 사진이 가장 좋습니다.",
+    "notWearable": "이 아이템은 입어 볼 수 없습니다. 상의, 하의, 원피스 또는 점프슈트를 선택하세요."
+  },
+  "category": {
+    "label": "입는 위치",
+    "upper": "상체",
+    "lower": "하체",
+    "overall": "전신"
+  },
+  "arms": {
+    "label": "팔",
+    "keep": "팔 그대로 두기 (민소매)",
+    "repaint": "소매로 덮기"
+  },
+  "result": {
+    "title": "결과",
+    "alt": "옷을 입은 나"
+  },
+  "photo": {
+    "title": "피팅용 사진",
+    "description": "옷을 입혀 볼 내 전신 사진 한 장입니다.",
+    "alt": "내 피팅용 사진",
+    "tipsTitle": "좋은 결과를 위한 팁",
+    "tips": {
+      "fullBody": "머리부터 발끝까지 전신이 나오도록",
+      "light": "강한 그림자 없이 고른 조명",
+      "background": "단색 배경",
+      "upright": "카메라를 보고 똑바로 서서, 팔은 몸 옆에"
+    },
+    "privacy": "이 사진과 피팅 결과는 나만 볼 수 있습니다. 이 서버에서 생성되며 외부 서비스로 전송되지 않습니다.",
+    "choose": "사진 선택",
+    "change": "사진 변경",
+    "remove": "사진 삭제",
+    "saved": "사진을 저장했습니다",
+    "saveError": "사진을 저장할 수 없습니다.",
+    "removed": "사진을 삭제했습니다",
+    "removeError": "사진을 삭제할 수 없습니다."
+  },
+  "status": {
+    "pending": "대기 중",
+    "processing": "생성 중",
+    "completed": "완료",
+    "failed": "실패"
+  },
+  "errors": {
+    "timedOut": "시간이 너무 오래 걸렸습니다. 1분 후에 다시 시도하세요.",
+    "missingPhoto": "내 사진이나 옷 사진이 없습니다.",
+    "busy": "피팅 서버가 바빴습니다. 잠시 후 다시 시도하세요.",
+    "disabled": "이 피팅이 실행되기 전에 가상 피팅이 꺼졌습니다.",
+    "failed": "가상 피팅에 실패했습니다. 다시 시도하거나 다른 사진을 사용하세요."
+  },
+  "history": {
+    "filter": "입는 위치로 필터",
+    "all": "전체",
+    "empty": "아직 피팅 기록이 없습니다.",
+    "uploaded": "업로드한 사진",
+    "seconds": "{seconds}초",
+    "delete": "삭제",
+    "deleteError": "피팅 결과를 삭제할 수 없습니다."
+  }
+}

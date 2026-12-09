@@ -117,6 +117,30 @@ async function send(endpoint: string, options: FetchOptions): Promise<Response> 
   return response;
 }
 
+// Multipart request (POST or PUT) with the session token when there is one.
+export async function sendForm<R>(
+  path: string,
+  form: FormData,
+  token?: string | null,
+  method: 'POST' | 'PUT' = 'POST'
+): Promise<R> {
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const response = await fetch(`${API_BASE_PATH}${path}`, {
+    method,
+    body: form,
+    credentials: 'include',
+    headers,
+  }).catch(() => {
+    throw networkErrorNow();
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw apiErrorFromBody(response.status, data);
+  }
+  return response.json() as Promise<R>;
+}
+
 export const api = {
   get: <T>(endpoint: string, options?: FetchOptions) =>
     fetchApi<T>(endpoint, { ...options, method: 'GET' }),

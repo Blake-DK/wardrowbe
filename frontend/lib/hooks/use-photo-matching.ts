@@ -4,10 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import {
   api,
-  API_BASE_PATH,
-  apiErrorFromBody,
   getAccessToken,
-  networkErrorNow,
+  sendForm,
 } from '@/lib/api';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -137,23 +135,7 @@ export interface SearchAgainInput {
 }
 
 // Multipart POST through the Next.js proxy, with the session token when there is one.
-async function postForm<R>(path: string, form: FormData, token?: string | null): Promise<R> {
-  const headers: Record<string, string> = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const response = await fetch(`${API_BASE_PATH}${path}`, {
-    method: 'POST',
-    body: form,
-    credentials: 'include',
-    headers,
-  }).catch(() => {
-    throw networkErrorNow();
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw apiErrorFromBody(response.status, data);
-  }
-  return response.json() as Promise<R>;
-}
+const postForm = sendForm;
 
 function appendFields(form: FormData, fields: Array<[string, string | undefined]>) {
   for (const [name, value] of fields) {

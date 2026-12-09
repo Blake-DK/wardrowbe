@@ -285,7 +285,8 @@
       "moveDescription": "{item} lascerà il tuo guardaroba e comparirà in quello di {name}, con foto e dettagli.",
       "move": "Sposta",
       "moved": "Spostato nel guardaroba di {name}",
-      "moveError": "Non ha funzionato. Riprova."
+      "moveError": "Non ha funzionato. Riprova.",
+      "tryOn": "Prova"
     },
     "brand": "Marca",
     "size": "Taglia",

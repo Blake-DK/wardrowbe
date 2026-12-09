@@ -209,7 +209,8 @@ async def get_current_user(
 
 def _blocked_while_acting(request: Request) -> bool:
     path = request.url.path
-    if path.startswith("/api/v1/auth/api-keys"):
+    # Try-on photos are of the person's body: only they see them, even while someone acts as them.
+    if path.startswith(("/api/v1/auth/api-keys", "/api/v1/try-on", "/api/v1/users/me/try-on")):
         return True
     return request.method != "GET" and path.startswith(("/api/v1/auth", "/api/v1/families"))
 

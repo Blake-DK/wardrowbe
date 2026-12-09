@@ -1,0 +1,158 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
+import { useActingAs } from '@/lib/act-as';
+import { api, getAccessToken, sendForm } from '@/lib/api';
+import { useTryOnEnabled } from '@/lib/hooks/use-features';
+import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
+import { queryKeys } from '@/lib/hooks/query-keys';
+
+export type TryOnCategory = 'upper' | 'lower' | 'overall';
+export type TryOnArms = 'keep' | 'repaint';
+export type TryOnStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
+export const TRY_ON_CATEGORIES: TryOnCategory[] = ['upper', 'lower', 'overall'];
+export const TRY_ON_ARMS: TryOnArms[] = ['repaint', 'keep'];
+
+export interface TryOnPhoto {
+  image_url: string;
+  medium_url: string | null;
+  updated_at: string | null;
+}
+
+export interface TryOn {
+  id: string;
+  item_id: string | null;
+  item_name: string | null;
+  garment_url: string | null;
+  category: TryOnCategory;
+  arms: TryOnArms;
+  status: TryOnStatus;
+  error_code: string | null;
+  result_url: string | null;
+  result_medium_url: string | null;
+  duration_seconds: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export function isRunning(tryOn: TryOn): boolean {
+  return tryOn.status === 'pending' || tryOn.status === 'processing';
+}
+
+// Try-on shows only when the server has it set up, and never while acting as a family member:
+// the photos are of the person's own body.
+export function useTryOnAvailable(): boolean {
+  const enabled = useTryOnEnabled();
+  const acting = useActingAs();
+  return enabled && acting === null;
+}
+
+function useReady() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useTryOnAvailable() && status !== 'loading';
+}
+
+export function useTryOnPhoto() {
+  const ready = useReady();
+  return useQuery({
+    queryKey: queryKeys.tryOn.photo,
+    queryFn: () => api.get<TryOnPhoto | null>('/users/me/try-on-photo'),
+    enabled: ready,
+  });
+}
+
+function useToken() {
+  const { data: session } = useSession();
+  return () => {
+    applySessionToken(session);
+    return session?.accessToken || getAccessToken();
+  };
+}
+
+export function useSetTryOnPhoto() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append('image', file);
+      return sendForm<TryOnPhoto>('/users/me/try-on-photo', form, token(), 'PUT');
+    },
+    onSuccess: (photo) => queryClient.setQueryData(queryKeys.tryOn.photo, photo),
+  });
+}
+
+export function useRemoveTryOnPhoto() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: () => {
+      token();
+      return api.delete('/users/me/try-on-photo');
+    },
+    onSuccess: () => queryClient.setQueryData(queryKeys.tryOn.photo, null),
+  });
+}
+
+// The history, newest first; polls while a try-on is still rendering.
+export function useTryOns(category: TryOnCategory | 'all' = 'all') {
+  const ready = useReady();
+  return useQuery({
+    queryKey: queryKeys.tryOn.list(category),
+    queryFn: () =>
+      api.get<TryOn[]>('/try-on', category === 'all' ? undefined : { params: { category } }),
+    enabled: ready,
+    refetchInterval: (query) => (query.state.data?.some(isRunning) ? 3000 : false),
+  });
+}
+
+// The category and arms setting the server picks for an item; null when it cannot be tried on.
+export function useTryOnDefaults(itemId: string | null) {
+  const ready = useReady();
+  return useQuery({
+    queryKey: queryKeys.tryOn.defaults(itemId ?? ''),
+    queryFn: () =>
+      api.get<{ category: TryOnCategory; arms: TryOnArms } | null>(
+        `/try-on/items/${itemId}/defaults`
+      ),
+    enabled: ready && !!itemId,
+  });
+}
+
+export interface StartTryOnInput {
+  itemId?: string;
+  garment?: File;
+  category?: TryOnCategory;
+  arms?: TryOnArms;
+}
+
+export function useStartTryOn() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (input: StartTryOnInput) => {
+      const form = new FormData();
+      if (input.itemId) form.append('item_id', input.itemId);
+      if (input.garment) form.append('garment', input.garment);
+      if (input.category) form.append('category', input.category);
+      if (input.arms) form.append('arms', input.arms);
+      return sendForm<TryOn>('/try-on', form, token());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all }),
+  });
+}
+
+export function useDeleteTryOn() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (id: string) => {
+      token();
+      return api.delete(`/try-on/${id}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all }),
+  });
+}

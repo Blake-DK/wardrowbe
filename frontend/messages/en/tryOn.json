@@ -1,0 +1,84 @@
+{
+  "title": "Try on",
+  "subtitle": "See a garment on your own photo before you wear it.",
+  "unavailable": "Try-on is not available. It is off on this server, or you are viewing someone else's wardrobe.",
+  "tabs": {
+    "create": "Try on",
+    "history": "History"
+  },
+  "generate": "Generate",
+  "generating": "Rendering…",
+  "timeHint": "This usually takes about 30 seconds, up to a minute for the first one.",
+  "startError": "The try-on could not be started.",
+  "noPhoto": {
+    "title": "Add your photo first",
+    "description": "Try-on puts garments on a full-body photo of you. Add one in Settings.",
+    "action": "Go to Settings"
+  },
+  "garment": {
+    "title": "Garment",
+    "fromWardrobe": "From my wardrobe",
+    "upload": "Upload a photo",
+    "chooseFile": "Choose a garment photo",
+    "changeFile": "Choose another photo",
+    "uploadHint": "A clear photo of the garment on its own works best.",
+    "notWearable": "This item cannot be tried on. Choose a top, bottom, dress or jumpsuit."
+  },
+  "category": {
+    "label": "Where it goes",
+    "upper": "Top half",
+    "lower": "Bottom half",
+    "overall": "Whole body"
+  },
+  "arms": {
+    "label": "Arms",
+    "keep": "Keep my arms (sleeveless)",
+    "repaint": "Cover with sleeves"
+  },
+  "result": {
+    "title": "Result",
+    "alt": "You wearing the garment"
+  },
+  "photo": {
+    "title": "Try-on photo",
+    "description": "One full-body photo of you that garments are drawn onto.",
+    "alt": "Your try-on photo",
+    "tipsTitle": "For the best results",
+    "tips": {
+      "fullBody": "Your whole body in the frame, head to feet",
+      "light": "Even light, without strong shadows",
+      "background": "A plain background",
+      "upright": "Standing upright, facing the camera, arms by your sides"
+    },
+    "privacy": "Only you can see this photo and your try-ons. They are rendered on this server and never sent to an outside service.",
+    "choose": "Choose photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "saved": "Photo saved",
+    "saveError": "The photo could not be saved.",
+    "removed": "Photo removed",
+    "removeError": "The photo could not be removed."
+  },
+  "status": {
+    "pending": "Waiting",
+    "processing": "Rendering",
+    "completed": "Done",
+    "failed": "Failed"
+  },
+  "errors": {
+    "timedOut": "It took too long. Try again in a minute.",
+    "missingPhoto": "Your photo or the garment photo is missing.",
+    "busy": "The try-on server was busy. Try again shortly.",
+    "disabled": "Try-on was turned off before this one ran.",
+    "failed": "The try-on did not work. Try again, or try another photo."
+  },
+  "history": {
+    "filter": "Filter by where it goes",
+    "all": "All",
+    "empty": "No try-ons yet.",
+    "uploaded": "Uploaded photo",
+    "seconds": "{seconds, plural, one {# second} other {# seconds}}",
+    "delete": "Delete",
+    "deleteError": "The try-on could not be deleted."
+  }
+}

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.achievements import router as achievements_router
+from app.api.try_on import router as try_on_router
 from app.api.analytics import router as analytics_router
 from app.api.api_keys import router as api_keys_router
 from app.api.auth import router as auth_router
@@ -50,3 +51,4 @@ api_router.include_router(analytics_router)
 api_router.include_router(learning_router)
 api_router.include_router(wardrobe_gaps_router)
 api_router.include_router(achievements_router)
+api_router.include_router(try_on_router)

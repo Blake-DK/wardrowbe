@@ -1,0 +1,84 @@
+{
+  "title": "Prova virtuale",
+  "subtitle": "Guarda un capo sulla tua foto prima di indossarlo.",
+  "unavailable": "La prova virtuale non è disponibile. È disattivata su questo server, oppure stai guardando il guardaroba di un'altra persona.",
+  "tabs": {
+    "create": "Prova",
+    "history": "Cronologia"
+  },
+  "generate": "Genera",
+  "generating": "Elaborazione…",
+  "timeHint": "Di solito servono circa 30 secondi, fino a un minuto per la prima.",
+  "startError": "Non è stato possibile avviare la prova.",
+  "noPhoto": {
+    "title": "Aggiungi prima la tua foto",
+    "description": "La prova virtuale mette i capi su una tua foto a figura intera. Aggiungine una nelle Impostazioni.",
+    "action": "Vai alle Impostazioni"
+  },
+  "garment": {
+    "title": "Capo",
+    "fromWardrobe": "Dal mio guardaroba",
+    "upload": "Carica una foto",
+    "chooseFile": "Scegli una foto del capo",
+    "changeFile": "Scegli un'altra foto",
+    "uploadHint": "Una foto nitida del solo capo funziona meglio.",
+    "notWearable": "Questo articolo non si può provare. Scegli una parte sopra, una parte sotto, un abito o una tuta."
+  },
+  "category": {
+    "label": "Dove va",
+    "upper": "Parte superiore",
+    "lower": "Parte inferiore",
+    "overall": "Tutto il corpo"
+  },
+  "arms": {
+    "label": "Braccia",
+    "keep": "Mantieni le braccia (senza maniche)",
+    "repaint": "Copri con le maniche"
+  },
+  "result": {
+    "title": "Risultato",
+    "alt": "Tu con il capo indosso"
+  },
+  "photo": {
+    "title": "Foto per la prova",
+    "description": "Una tua foto a figura intera su cui vengono disegnati i capi.",
+    "alt": "La tua foto per la prova",
+    "tipsTitle": "Per risultati migliori",
+    "tips": {
+      "fullBody": "Tutto il corpo nell'inquadratura, dalla testa ai piedi",
+      "light": "Luce uniforme, senza ombre forti",
+      "background": "Uno sfondo semplice",
+      "upright": "In piedi, rivolto alla fotocamera, braccia lungo i fianchi"
+    },
+    "privacy": "Solo tu puoi vedere questa foto e le tue prove. Vengono elaborate su questo server e mai inviate a un servizio esterno.",
+    "choose": "Scegli foto",
+    "change": "Cambia foto",
+    "remove": "Rimuovi foto",
+    "saved": "Foto salvata",
+    "saveError": "Non è stato possibile salvare la foto.",
+    "removed": "Foto rimossa",
+    "removeError": "Non è stato possibile rimuovere la foto."
+  },
+  "status": {
+    "pending": "In attesa",
+    "processing": "In elaborazione",
+    "completed": "Pronta",
+    "failed": "Non riuscita"
+  },
+  "errors": {
+    "timedOut": "Ci è voluto troppo tempo. Riprova tra un minuto.",
+    "missingPhoto": "Manca la tua foto o quella del capo.",
+    "busy": "Il server per le prove era occupato. Riprova tra poco.",
+    "disabled": "La prova virtuale è stata disattivata prima che questa partisse.",
+    "failed": "La prova non è riuscita. Riprova, oppure usa un'altra foto."
+  },
+  "history": {
+    "filter": "Filtra per posizione",
+    "all": "Tutte",
+    "empty": "Ancora nessuna prova.",
+    "uploaded": "Foto caricata",
+    "seconds": "{seconds, plural, one {# secondo} other {# secondi}}",
+    "delete": "Elimina",
+    "deleteError": "Non è stato possibile eliminare la prova."
+  }
+}

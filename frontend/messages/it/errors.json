@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "L'accesso MCP è disattivato su questo server.",
   "OAUTH_INVALID_CLIENT": "App o indirizzo di ritorno sconosciuti. Ricomincia dall'app.",
-  "OAUTH_INVALID_REQUEST": "Questa richiesta di accesso non è valida. Ricomincia dall'app."
+  "OAUTH_INVALID_REQUEST": "Questa richiesta di accesso non è valida. Ricomincia dall'app.",
+  "TRY_ON_DISABLED": "La prova virtuale non è configurata su questo server.",
+  "TRY_ON_NOT_FOUND": "Prova non trovata.",
+  "TRY_ON_ONE_GARMENT": "Scegli un articolo dal guardaroba oppure carica la foto di un capo.",
+  "TRY_ON_NO_PHOTO": "Aggiungi prima la tua foto a figura intera nelle Impostazioni.",
+  "TRY_ON_IN_PROGRESS": "Una prova è già in corso. Attendi che finisca.",
+  "TRY_ON_NOT_WEARABLE": "Questo articolo non si può provare.",
+  "TRY_ON_CATEGORY": "Scegli dove va il capo."
 }

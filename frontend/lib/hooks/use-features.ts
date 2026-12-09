@@ -14,6 +14,7 @@ interface Features {
   ai_ui_enabled?: boolean;
   photo_search?: boolean;
   ai_text?: boolean;
+  try_on_enabled?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -66,6 +67,12 @@ export function usePhotoSearchEnabled(): boolean {
 export function useAiTextEnabled(): boolean {
   const { data } = useFeatures();
   return data?.ai_text === true;
+}
+
+// Only true once the server says try-on is set up (a ComfyUI server is configured).
+export function useTryOnEnabled(): boolean {
+  const { data } = useFeatures();
+  return data?.try_on_enabled === true;
 }
 
 // null means "unknown": callers fall back to learning the limit from the

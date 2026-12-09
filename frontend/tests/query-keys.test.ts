@@ -26,6 +26,10 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['photoSuggestion', queryKeys.photoSuggestion('i1'), ['photo-suggestion', 'i1']],
     ['wardrobeGaps', queryKeys.wardrobeGaps, ['wardrobe-gaps']],
     ['achievements', queryKeys.achievements, ['achievements']],
+    ['tryOn.all', queryKeys.tryOn.all, ['try-on']],
+    ['tryOn.photo', queryKeys.tryOn.photo, ['try-on', 'photo']],
+    ['tryOn.list', queryKeys.tryOn.list('upper'), ['try-on', 'list', 'upper']],
+    ['tryOn.defaults', queryKeys.tryOn.defaults('i1'), ['try-on', 'defaults', 'i1']],
     ['photoMatching.summary', queryKeys.photoMatching.summary, ['photo-matching', 'summary']],
     [
       'photoMatching.section',
