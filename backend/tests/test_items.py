@@ -243,6 +243,12 @@ class TestItemCRUD:
             )
             assert response.status_code == 422, bad
 
+        response = await client.patch(
+            url, json={"tags": {"source_url": None}}, headers=auth_headers
+        )
+        assert response.status_code == 200, response.json()
+        assert "source_url" not in response.json()["tags"]
+
     @pytest.mark.asyncio
     async def test_update_item_not_found(self, client: AsyncClient, test_user, auth_headers):
         """Test updating a non-existent item."""

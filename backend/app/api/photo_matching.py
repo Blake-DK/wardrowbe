@@ -983,6 +983,8 @@ async def rematch_from_link(
         if item is None:
             raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
     await _check_searchable(db, item)
+    # The owner's own link is the item's product page from now on.
+    item.tags = {**(item.tags or {}), "source_url": url}
     hint = PhotoSearchHint(item_id=item.id, product_url=url, notes=(notes or "").strip() or None)
     await _reuse_last_label(db, item, hint)
     await _store_hint_and_queue(db, item, hint)

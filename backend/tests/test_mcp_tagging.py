@@ -38,12 +38,25 @@ async def test_update_item_sets_quantity(call_tool, make_item, test_user):
 
 
 @pytest.mark.asyncio
+async def test_update_item_sets_and_clears_the_product_link(call_tool, make_item, test_user):
+    item = await make_item(test_user)
+    url = "https://shop.example.com/p/169279704"
+    added = await call_tool("update_item", {"item_id": str(item.id), "product_url": url})
+    cleared = await call_tool("update_item", {"item_id": str(item.id), "product_url": ""})
+    assert added["tags"]["source_url"] == url
+    assert added["tagging_status"] == "pending"
+    assert "source_url" not in (cleared["tags"] or {})
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
         ("set_item_tags", {}),
         ("update_item", {}),
         ("update_item", {"quantity": 0}),
+        ("update_item", {"product_url": "javascript:alert(1)"}),
+        ("update_item", {"product_url": "ftp://shop.example.com/p/1"}),
         ("set_item_tags", {"type": "cape"}),
         ("set_item_tags", {"material": "unobtainium"}),
         ("set_item_tags", {"style": ["casual", "swashbuckling"]}),
