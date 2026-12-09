@@ -217,9 +217,23 @@
   "title": "Impostazioni",
   "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?",
   "wash": {
-    "description": "Quante volte indossi ogni tipo di capo prima che vada lavato. Lascia una casella vuota per mantenere il numero mostrato. Un capo con un proprio numero nella sua finestra mantiene quello.",
+    "byType": "Per tipo",
+    "categories": {
+      "tops": "Top",
+      "bottoms": "Pantaloni e gonne",
+      "dresses": "Abiti e tute",
+      "knitwear": "Maglieria e felpe",
+      "outerwear": "Giacche e cappotti",
+      "suits": "Completi",
+      "shoes": "Scarpe",
+      "socks": "Calze e collant",
+      "accessories": "Accessori",
+      "underwear": "Intimo e costumi",
+      "other": "Altro"
+    },
+    "description": "Quante volte indossi i capi prima che vadano lavati. Imposta un numero per una categoria, oppure apri Per tipo per impostare singoli tipi. Lascia una casella vuota per mantenere il numero mostrato. Un capo con un proprio numero nella sua finestra mantiene quello.",
     "empty": "Il tuo guardaroba non ha ancora capi.",
-    "hint": "Utilizzi prima di un lavaggio, da 1 a {max}. Il numero tra parentesi è quanti capi di quel tipo hai.",
+    "hint": "Utilizzi prima di un lavaggio, da 1 a {max}. Il numero tra parentesi è quanti capi hai.",
     "saveFailed": "Impossibile salvare i numeri di lavaggio",
     "saved": "Numeri di lavaggio salvati",
     "title": "Lavaggio"

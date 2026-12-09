@@ -97,9 +97,23 @@ export function useTestAIEndpoint() {
 
 export interface WashType {
   type: string;
+  // The built-in number; the category's own number, when set, stands in for it.
   default: number;
   own: number | null;
   items: number;
+}
+
+export interface WashCategory {
+  // null groups the types outside the built-in list, which are set one by one.
+  category: string | null;
+  own: number | null;
+  items: number;
+  types: WashType[];
+}
+
+export interface WashNumbers {
+  categories: Record<string, number>;
+  types: Record<string, number>;
 }
 
 export function useWashSettings() {
@@ -108,7 +122,7 @@ export function useWashSettings() {
 
   return useQuery({
     queryKey: queryKeys.washSettings,
-    queryFn: () => api.get<{ types: WashType[] }>('/users/me/preferences/wash'),
+    queryFn: () => api.get<{ categories: WashCategory[] }>('/users/me/preferences/wash'),
     enabled: status !== 'loading',
   });
 }
@@ -118,11 +132,9 @@ export function useSaveWashSettings() {
   const { data: session } = useSession();
 
   return useMutation({
-    mutationFn: (washIntervals: Record<string, number>) => {
+    mutationFn: (numbers: WashNumbers) => {
       applySessionToken(session);
-      return api.patch<{ types: WashType[] }>('/users/me/preferences/wash', {
-        wash_intervals: washIntervals,
-      });
+      return api.patch<{ categories: WashCategory[] }>('/users/me/preferences/wash', numbers);
     },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.washSettings, data);

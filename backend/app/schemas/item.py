@@ -189,9 +189,9 @@ class ItemResponse(ItemBase):
     wears_since_wash: int = 0
     last_washed_at: date | None = None
     wash_interval: int | None = None
-    # The owner's own number for the item's type (Settings, Washing); feeds the field below.
-    owner_wash_interval: int | None = Field(
-        default=None, exclude=True, validation_alias="loaded_owner_wash_interval"
+    # The owner's Settings -> Washing numbers; only feed effective_wash_interval below.
+    owner_wash_settings: dict | None = Field(
+        default=None, exclude=True, validation_alias="loaded_owner_wash_settings"
     )
     needs_wash: bool = False
     additional_images: list["ItemImageResponse"] = Field(default_factory=list)
@@ -236,7 +236,7 @@ class ItemResponse(ItemBase):
     @computed_field
     @property
     def effective_wash_interval(self) -> int:
-        return wash_interval_for(self.type, self.wash_interval, self.owner_wash_interval)
+        return wash_interval_for(self.type, self.wash_interval, self.owner_wash_settings)
 
 
 class AnalysisInProgress(BaseModel):

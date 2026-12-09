@@ -78,7 +78,7 @@ class UserPreference(Base):
     staples_set: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # The country the Shopping list shops in (shop_countries code); None means SHOP_SEARCH_COUNTRY.
     shop_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
-    # The person's own wears before a wash, by clothing type; a type left out keeps its default.
+    # The person's own wears before a wash: {"categories": {name: n}, "types": {type: n}}.
     # A database default only, so inserts naming older columns still fit older schemas.
     wash_intervals: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
@@ -93,9 +93,9 @@ class UserPreference(Base):
     user: Mapped["User"] = relationship("User", back_populates="preferences")
 
 
-# The owner's own wears before a wash for the item's type, loaded with the item itself.
-ClothingItem.owner_wash_interval = column_property(
-    select(UserPreference.wash_intervals.op("->>")(ClothingItem.type).cast(Integer))
+# The owner's Settings -> Washing numbers, loaded with the item itself.
+ClothingItem.owner_wash_settings = column_property(
+    select(UserPreference.wash_intervals)
     .where(UserPreference.user_id == ClothingItem.user_id)
     .correlate_except(UserPreference)
     .scalar_subquery()

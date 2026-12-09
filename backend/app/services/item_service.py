@@ -692,16 +692,14 @@ class ItemService:
                 ClothingItem.id.in_(item_ids), ClothingItem.user_id == user_id
             )
         )
-        own_numbers = (
+        owner_numbers = (
             await self.db.scalar(
                 select(UserPreference.wash_intervals).where(UserPreference.user_id == user_id)
             )
         ) or {}
         histories = []
         for item in result.scalars().all():
-            effective_interval = wash_interval_for(
-                item.type, item.wash_interval, own_numbers.get(item.type)
-            )
+            effective_interval = wash_interval_for(item.type, item.wash_interval, owner_numbers)
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.
             await self.db.execute(

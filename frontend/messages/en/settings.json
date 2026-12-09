@@ -217,9 +217,23 @@
   "title": "Settings",
   "unsavedChanges": "You have unsaved changes. Leave this page?",
   "wash": {
-    "description": "How many times you wear each kind of clothing before it needs a wash. Leave a box empty to keep the number shown. An item with its own number in its window keeps that.",
+    "byType": "By type",
+    "categories": {
+      "tops": "Tops",
+      "bottoms": "Bottoms",
+      "dresses": "Dresses and jumpsuits",
+      "knitwear": "Knitwear and hoodies",
+      "outerwear": "Jackets and coats",
+      "suits": "Suits",
+      "shoes": "Shoes",
+      "socks": "Socks and tights",
+      "accessories": "Accessories",
+      "underwear": "Underwear and swimwear",
+      "other": "Other"
+    },
+    "description": "How many times you wear clothes before they need a wash. Set one number for a category, or open By type to set single types. Leave a box empty to keep the number shown. An item with its own number in its window keeps that.",
     "empty": "Your wardrobe has no clothes yet.",
-    "hint": "Wears before a wash, from 1 to {max}. The number in brackets is how many of that type you have.",
+    "hint": "Wears before a wash, from 1 to {max}. The number in brackets is how many you have.",
     "saveFailed": "Could not save the washing numbers",
     "saved": "Washing numbers saved",
     "title": "Washing"

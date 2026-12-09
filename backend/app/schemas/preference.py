@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
-from app.utils.garment_vocabulary import MAX_WASH_INTERVAL
+from app.utils.garment_vocabulary import MAX_WASH_INTERVAL, WASH_CATEGORIES
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
@@ -209,19 +209,38 @@ WashWears = Annotated[int, Field(ge=1, le=MAX_WASH_INTERVAL)]
 
 
 class WashIntervalsUpdate(BaseModel):
-    """The person's own wears before a wash, by clothing type; it replaces the stored set."""
+    """The person's own wears before a wash, by category and by type; it replaces the stored
+    set. A type's number wins over its category's."""
 
-    wash_intervals: dict[WashTypeName, WashWears] = Field(max_length=200)
+    categories: dict[str, WashWears] = Field(default_factory=dict, max_length=len(WASH_CATEGORIES))
+    types: dict[WashTypeName, WashWears] = Field(default_factory=dict, max_length=200)
+
+    @field_validator("categories")
+    @classmethod
+    def _known_categories(cls, value: dict[str, int]) -> dict[str, int]:
+        unknown = sorted(set(value) - set(WASH_CATEGORIES))
+        if unknown:
+            raise ValueError(f"Unknown categories: {', '.join(unknown)}")
+        return value
 
 
 class WashType(BaseModel):
     type: str
+    # The built-in number; the category's own number, when set, stands in for it.
     default: int
     own: int | None = None
     items: int
 
 
-class WashSettings(BaseModel):
-    """The clothing types in the person's wardrobe, with the default and their own number."""
-
+class WashCategory(BaseModel):
+    # None groups the types outside the built-in vocabulary, which are set one by one.
+    category: str | None
+    own: int | None = None
+    items: int
     types: list[WashType]
+
+
+class WashSettings(BaseModel):
+    """The categories and types in the person's wardrobe, with defaults and their own numbers."""
+
+    categories: list[WashCategory]
