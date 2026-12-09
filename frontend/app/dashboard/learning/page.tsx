@@ -356,6 +356,8 @@ export default function LearningPage() {
     setIsRefreshing(true);
     try {
       await recompute.mutateAsync();
+      // Rewrites the style insights too; a button press skips the server's once-a-day wait.
+      await generateInsights.mutateAsync();
     } finally {
       setIsRefreshing(false);
     }

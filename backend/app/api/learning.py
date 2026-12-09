@@ -282,7 +282,7 @@ async def generate_insights(
     """
     learning_service = LearningService(db)
 
-    insights = await learning_service.generate_insights(current_user.id)
+    insights = await learning_service.generate_insights(current_user.id, force=True)
 
     return [_insight_response(insight) for insight in insights]
 

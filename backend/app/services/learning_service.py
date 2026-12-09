@@ -31,6 +31,8 @@ from app.models.learning import (
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
+from app.services.style_insights import RUN_KEY as AI_RUN_KEY
+from app.services.style_insights import ai_insights
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
@@ -152,6 +154,8 @@ def insight_message(insight: StyleInsight) -> tuple[str | None, dict]:
     translate them render too. generate_insights must keep writing the fields read here.
     """
     data = insight.supporting_data or {}
+    if data.get("source") == "ai":
+        return None, {}  # written in the owner's language already
     kind = (insight.category, insight.insight_type)
     if kind == ("color", "positive") and data.get("color"):
         return "insightColorLoved", {"color": data["color"]}
@@ -748,13 +752,40 @@ class LearningService:
 
         return suggestions[:limit]
 
-    async def generate_insights(self, user_id: UUID) -> list[StyleInsight]:
-        """Generate human-readable insights about the user's style."""
+    async def generate_insights(self, user_id: UUID, force: bool = False) -> list[StyleInsight]:
+        """Write the user's style insights: Claude's when it is set up and has enough to go on,
+        else the rule insights below. A new run replaces the unacknowledged insights; a run the
+        guards skip keeps them. `force` (a button press) skips the 24 hour wait."""
         profile = await self._get_or_create_profile(user_id)
 
         if not profile.last_computed_at or profile.feedback_count < self.MIN_FEEDBACK_FOR_LEARNING:
             return []
 
+        outcome, insights = await ai_insights(self.db, user_id, profile.feedback_count, force=force)
+        if outcome == "skip":
+            return await self.get_active_insights(user_id)
+        if outcome != "ai":
+            insights = self._rule_insights(profile, user_id)
+        if outcome == "failed":
+            for insight in insights:
+                insight.supporting_data = {
+                    **insight.supporting_data,
+                    AI_RUN_KEY: profile.feedback_count,
+                }
+
+        await self.db.execute(
+            delete(StyleInsight).where(
+                StyleInsight.user_id == user_id, StyleInsight.is_acknowledged.is_(False)
+            )
+        )
+        for insight in insights:
+            self.db.add(insight)
+
+        await self.db.commit()
+
+        return insights
+
+    def _rule_insights(self, profile: UserLearningProfile, user_id: UUID) -> list[StyleInsight]:
         insights = []
         now = datetime.now(UTC)
         expiry = now + timedelta(days=30)
@@ -848,12 +879,6 @@ class LearningService:
                         expires_at=expiry,
                     )
                 )
-
-        # Save insights to database
-        for insight in insights:
-            self.db.add(insight)
-
-        await self.db.commit()
 
         return insights
 

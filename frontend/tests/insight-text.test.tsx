@@ -151,7 +151,9 @@ describe('learning insight cards', () => {
 
     expect(screen.getByText(learning.insightColorLovedTitle.replace('{color}', navy))).toBeInTheDocument()
     expect(screen.queryByText('You love navy!')).not.toBeInTheDocument()
+    // AI insights carry no key either: their stored title and description show as written.
     expect(screen.getByText('Legacy English title')).toBeInTheDocument()
+    expect(screen.getByText('Legacy English description')).toBeInTheDocument()
     expect(screen.getByText(learning.insightCategoryColor)).toBeInTheDocument()
     expect(screen.getByText(learning.insightCategoryWeather)).toBeInTheDocument()
   })

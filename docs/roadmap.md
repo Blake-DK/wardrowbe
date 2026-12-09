@@ -2,6 +2,26 @@
 
 Ideas planned for this fork, not yet built. Newest first.
 
+## Built: AI style insights (December 2026)
+
+The style insights on the AI Learning page are written by Claude when it is set up
+(`backend/app/services/style_insights.py`, one call with a JSON schema on
+`STYLE_INSIGHTS_MODEL`, default Claude Haiku 5.5, photo search key). It reads a compact summary
+of the owner's last 200 rated, accepted, rejected or worn outfits (occasion, weather, items as
+colour + type + name, accepted, worn, ratings, comment) and returns up to 5 insights: category,
+type, title, description, confidence and how many outfits each rests on. Item names and
+comments are passed as data, and the model is told never to follow instructions in them. It is
+asked for what the rules cannot see (colour pairs per occasion, layering, items rejected
+together, weather habits) and writes in the owner's language. Insights resting on fewer than 3
+outfits are dropped; the rest are stored as `StyleInsight` rows with
+`supporting_data.source = "ai"`, so the page shows their stored text.
+
+Guards: no call without a key, with fewer than 5 feedbacks, within 24 hours of the last run, or
+when the feedback count has not changed since it. Recompute and the insights card's button skip
+the 24 hour wait only. A failed or empty reply falls back to the rule insights. Every run
+replaces the owner's unacknowledged insights instead of adding to them (the rule insights used
+to stack a new copy each hour).
+
 ## Built: achievements (December 2026)
 
 Sidebar → **Achievements** (`/dashboard/achievements`). Everything is worked out when the page
