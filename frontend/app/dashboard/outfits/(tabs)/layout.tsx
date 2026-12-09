@@ -17,11 +17,6 @@ export default function OutfitsTabsLayout({ children }: { children: React.ReactN
       : [{ label: t('outfitTabs.plan'), href: OUTFIT_TABS.plan, match: startsWith(OUTFIT_TABS.plan) }]),
     { label: t('outfitTabs.calendar'), href: OUTFIT_TABS.calendar },
     { label: t('outfitTabs.saved'), href: OUTFIT_TABS.saved },
-    {
-      label: t('outfitTabs.insights'),
-      href: aiUiEnabled === false ? OUTFIT_TABS.statistics : OUTFIT_TABS.insights,
-      match: startsWith(OUTFIT_TABS.insights),
-    },
   ];
 
   return (

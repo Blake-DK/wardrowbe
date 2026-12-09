@@ -26,12 +26,12 @@
   "outfitTabs": {
     "plan": "計畫",
     "calendar": "日曆",
-    "saved": "已儲存",
-    "insights": "洞察"
+    "saved": "已儲存"
   },
   "insightSections": {
     "style": "你的風格",
     "statistics": "統計",
     "achievements": "成就"
-  }
+  },
+  "insights": "洞察"
 }

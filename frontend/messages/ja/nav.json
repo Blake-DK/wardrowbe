@@ -26,12 +26,12 @@
   "outfitTabs": {
     "plan": "計画",
     "calendar": "カレンダー",
-    "saved": "保存済み",
-    "insights": "インサイト"
+    "saved": "保存済み"
   },
   "insightSections": {
     "style": "あなたのスタイル",
     "statistics": "統計",
     "achievements": "実績"
-  }
+  },
+  "insights": "インサイト"
 }

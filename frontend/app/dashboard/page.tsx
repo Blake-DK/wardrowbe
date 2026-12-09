@@ -41,7 +41,7 @@ import { formatShortDate } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
-import { OUTFIT_TABS } from '@/lib/outfit-routes';
+import { INSIGHTS, OUTFIT_TABS } from '@/lib/outfit-routes';
 
 function WeatherCard() {
   const { data: weather, isLoading, isError } = useWeather();
@@ -481,7 +481,7 @@ function InsightsCard() {
             {t('insights.title')}
           </CardTitle>
           {insights.length > 3 && (
-            <Link href={OUTFIT_TABS.statistics} className="text-sm text-muted-foreground hover:text-foreground flex items-center">
+            <Link href={INSIGHTS.statistics} className="text-sm text-muted-foreground hover:text-foreground flex items-center">
               {tc('viewAll')} <ChevronRight className="h-4 w-4" />
             </Link>
           )}
