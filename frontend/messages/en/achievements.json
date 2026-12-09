@@ -1,0 +1,71 @@
+{
+  "title": "Achievements",
+  "subtitle": "Points, streaks and badges for keeping up with your wardrobe.",
+  "level": "Level {level}",
+  "points": "{points, plural, one {# point} other {# points}}",
+  "toNextLevel": "{points, plural, one {# more point} other {# more points}} to level {level}",
+  "new": "New",
+  "unlockedOn": "Unlocked {date}",
+  "progress": "{current}/{target}",
+  "loadError": "Your achievements could not be loaded. Try again in a moment.",
+  "streak": {
+    "title": "Streak",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "longest": "Longest: {days, plural, one {# day} other {# days}}",
+    "freezes": "{count, plural, =0 {No freezes left this month} one {# freeze left this month} other {# freezes left this month}}"
+  },
+  "categories": {
+    "wardrobe": "Wardrobe",
+    "outfits": "Outfits",
+    "streak": "Streak",
+    "loyalty": "Loyalty"
+  },
+  "goals": {
+    "items_added": "Add {count, plural, one {# item} other {# items}}",
+    "wears_logged": "Log {count, plural, one {# wear} other {# wears}}",
+    "suggestions_accepted": "Accept {count, plural, one {# suggestion} other {# suggestions}}",
+    "feedback_given": "Give feedback on {count, plural, one {# outfit} other {# outfits}}",
+    "streak": "Stay active {count, plural, one {# day} other {# days}} in a row",
+    "active_months": "Have {count, plural, one {# active month} other {# active months}}"
+  },
+  "badges": {
+    "items_added_1": "First Hanger",
+    "items_added_10": "Rail Starter",
+    "items_added_50": "Full Rail",
+    "items_added_100": "Walk-in Wardrobe",
+    "wears_logged_50": "Well Worn",
+    "wears_logged_250": "Lived In",
+    "suggestions_accepted_1": "First Yes",
+    "suggestions_accepted_25": "Trusted Stylist",
+    "feedback_given_10": "Critic's Eye",
+    "streak_3": "Warming Up",
+    "streak_7": "Week Strong",
+    "streak_14": "Fortnight Flair",
+    "streak_30": "Month of Style",
+    "streak_60": "Two-Month Run",
+    "streak_100": "Century",
+    "streak_200": "Double Century",
+    "streak_365": "Year Round",
+    "active_months_1": "Regular",
+    "active_months_6": "Half-Year Regular",
+    "active_months_12": "Year of Style"
+  },
+  "howItWorks": {
+    "button": "How it works",
+    "title": "How it works",
+    "pointsTitle": "Points",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "Add an item",
+      "wears_logged": "Log a wear",
+      "outfits_worn": "Mark an outfit as worn",
+      "suggestions_accepted": "Accept a suggestion",
+      "feedback_given": "Give feedback on an outfit",
+      "active_day": "Each day you do any of these"
+    },
+    "wornNote": "Marking an outfit as worn also logs a wear for each piece in it.",
+    "levels": "Level 2 starts at 100 points. Each level after that needs 50 more points than the one before: 150 more for level 3, 200 more for level 4, and so on.",
+    "streak": "Your streak is the number of days in a row you did at least one of these, by your own time zone. Today counts as soon as you do something. You get 2 freezes each calendar month: a missed day uses one and keeps your streak going.",
+    "activeMonth": "An active month is a calendar month with 12 or more active days."
+  }
+}

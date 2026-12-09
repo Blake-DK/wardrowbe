@@ -1,0 +1,71 @@
+{
+  "title": "成就",
+  "subtitle": "持續整理衣櫥，就能獲得點數、連續紀錄和徽章。",
+  "level": "等級 {level}",
+  "points": "{points} 點",
+  "toNextLevel": "距離等級 {level} 還差 {points} 點",
+  "new": "新",
+  "unlockedOn": "{date} 解鎖",
+  "progress": "{current}/{target}",
+  "loadError": "無法載入你的成就，請稍後再試。",
+  "streak": {
+    "title": "連續紀錄",
+    "days": "{days} 天",
+    "longest": "最長：{days} 天",
+    "freezes": "{count, plural, =0 {本月沒有剩餘的補簽卡} other {本月剩餘 # 張補簽卡}}"
+  },
+  "categories": {
+    "wardrobe": "衣櫥",
+    "outfits": "穿搭",
+    "streak": "連續紀錄",
+    "loyalty": "忠實"
+  },
+  "goals": {
+    "items_added": "新增 {count} 件單品",
+    "wears_logged": "記錄 {count} 次穿著",
+    "suggestions_accepted": "接受 {count} 則建議",
+    "feedback_given": "為 {count} 套穿搭提供回饋",
+    "streak": "連續活躍 {count} 天",
+    "active_months": "擁有 {count} 個活躍月"
+  },
+  "badges": {
+    "items_added_1": "第一個衣架",
+    "items_added_10": "衣架入門",
+    "items_added_50": "滿滿衣架",
+    "items_added_100": "步入式更衣間",
+    "wears_logged_50": "常穿",
+    "wears_logged_250": "心頭好",
+    "suggestions_accepted_1": "第一次接受",
+    "suggestions_accepted_25": "可靠的造型師",
+    "feedback_given_10": "挑剔的眼光",
+    "streak_3": "暖身",
+    "streak_7": "堅持一週",
+    "streak_14": "兩週時尚",
+    "streak_30": "一個月時尚",
+    "streak_60": "連續兩個月",
+    "streak_100": "百日",
+    "streak_200": "兩百日",
+    "streak_365": "全年無休",
+    "active_months_1": "常客",
+    "active_months_6": "半年常客",
+    "active_months_12": "時尚一年"
+  },
+  "howItWorks": {
+    "button": "規則說明",
+    "title": "規則說明",
+    "pointsTitle": "點數",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "新增單品",
+      "wears_logged": "記錄穿著",
+      "outfits_worn": "將穿搭標記為已穿",
+      "suggestions_accepted": "接受建議",
+      "feedback_given": "為穿搭提供回饋",
+      "active_day": "每個做過以上任一操作的日子"
+    },
+    "wornNote": "將穿搭標記為已穿時，其中每件單品也會記錄一次穿著。",
+    "levels": "等級 2 從 100 點開始。之後每一級比上一級多需要 50 點：升到等級 3 還需 150，升到等級 4 還需 200，依此類推。",
+    "streak": "連續紀錄依你所在的時區，計算你連續多少天至少做了一項操作。今天只要做了任何操作就會計入。每個日曆月有 2 張補簽卡：漏掉的一天會用掉一張，連續紀錄得以保持。",
+    "activeMonth": "活躍月是指有 12 天或以上活躍日的日曆月。"
+  }
+}

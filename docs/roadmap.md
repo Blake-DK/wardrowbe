@@ -2,6 +2,33 @@
 
 Ideas planned for this fork, not yet built. Newest first.
 
+## Built: achievements (December 2026)
+
+Sidebar → **Achievements** (`/dashboard/achievements`). Everything is worked out when the page
+loads from the tables that already exist, so no other code records points:
+
+| Action | Points | Read from |
+| --- | --- | --- |
+| Add an item | 10 | `clothing_items.created_at` |
+| Log a wear | 5 | `item_history.created_at` (marking an outfit worn logs one per item) |
+| Mark an outfit worn | 15 | `user_feedback.worn_at`, unless `actually_worn` is false |
+| Accept a suggestion | 20 | scheduled or on-demand outfits with status accepted, `responded_at` |
+| Give feedback | 10 | feedback with a rating or comment (not studio or "wore instead" copies) |
+| Each day with any of these | 5 | |
+
+Days are the owner's own days (their profile time zone). Level 2 starts at 100 points and each
+level needs 50 more than the one before (100, 150, 200 ...). The streak counts days in a row with
+an action; today never breaks it. Each calendar month has 2 freezes: a missed day in that month
+uses one while a streak is running. Badges: items 1/10/50/100, wears 50/250, suggestions accepted
+1/25, feedback 10, streaks 3/7/14/30/60/100/200/365 days, active months (12+ active days) 1/6/12.
+There are no rewards.
+
+All the rules are in `compute()` in `backend/app/services/achievements.py`. Earned badges are
+stored in `achievement_unlocks` (user, badge, the day it was reached, seen) by
+`GET /achievements` and by the hourly `check_achievements` cron, which sends one message per
+user through their notification channels for badges reached in the last day. Badges found for
+the first time but reached earlier (the first run) are stored without a message.
+
 ## Built: add a new item from a photo of its label (December 2026)
 
 Add item → **Scan the label**, shown when photo search is on. The owner takes two photos one

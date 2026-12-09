@@ -1,0 +1,71 @@
+{
+  "title": "업적",
+  "subtitle": "옷장을 꾸준히 관리하면 포인트, 연속 기록, 배지를 얻을 수 있어요.",
+  "level": "레벨 {level}",
+  "points": "{points}포인트",
+  "toNextLevel": "레벨 {level}까지 {points}포인트 남음",
+  "new": "새로움",
+  "unlockedOn": "{date}에 획득",
+  "progress": "{current}/{target}",
+  "loadError": "업적을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "streak": {
+    "title": "연속 기록",
+    "days": "{days}일",
+    "longest": "최장: {days}일",
+    "freezes": "{count, plural, =0 {이번 달 남은 휴식권 없음} other {이번 달 남은 휴식권 #개}}"
+  },
+  "categories": {
+    "wardrobe": "옷장",
+    "outfits": "코디",
+    "streak": "연속 기록",
+    "loyalty": "꾸준함"
+  },
+  "goals": {
+    "items_added": "아이템 {count}개 추가",
+    "wears_logged": "착용 {count}회 기록",
+    "suggestions_accepted": "추천 {count}개 수락",
+    "feedback_given": "코디 {count}개에 피드백 남기기",
+    "streak": "{count}일 연속 활동",
+    "active_months": "활동한 달 {count}개월 달성"
+  },
+  "badges": {
+    "items_added_1": "첫 옷걸이",
+    "items_added_10": "행거 입문",
+    "items_added_50": "가득 찬 행거",
+    "items_added_100": "드레스룸",
+    "wears_logged_50": "자주 입은 옷",
+    "wears_logged_250": "애착 옷",
+    "suggestions_accepted_1": "첫 수락",
+    "suggestions_accepted_25": "믿음직한 스타일리스트",
+    "feedback_given_10": "비평가의 눈",
+    "streak_3": "몸풀기",
+    "streak_7": "일주일 달성",
+    "streak_14": "2주의 스타일",
+    "streak_30": "한 달의 스타일",
+    "streak_60": "두 달 연속",
+    "streak_100": "100일",
+    "streak_200": "200일",
+    "streak_365": "일 년 내내",
+    "active_months_1": "단골",
+    "active_months_6": "반년 단골",
+    "active_months_12": "일 년의 스타일"
+  },
+  "howItWorks": {
+    "button": "작동 방식",
+    "title": "작동 방식",
+    "pointsTitle": "포인트",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "아이템 추가",
+      "wears_logged": "착용 기록",
+      "outfits_worn": "코디를 입은 것으로 표시",
+      "suggestions_accepted": "추천 수락",
+      "feedback_given": "코디에 피드백 남기기",
+      "active_day": "이 중 하나라도 한 날마다"
+    },
+    "wornNote": "코디를 입은 것으로 표시하면 그 안의 각 아이템에도 착용이 기록돼요.",
+    "levels": "레벨 2는 100포인트부터 시작해요. 그다음 레벨은 앞 레벨보다 50포인트씩 더 필요해요. 레벨 3까지는 150, 레벨 4까지는 200을 더 모으는 식이에요.",
+    "streak": "연속 기록은 이 중 하나 이상을 한 날이 며칠 연속인지 내 시간대 기준으로 세요. 오늘은 무언가를 하는 순간 집계돼요. 매달 휴식권 2개가 주어지며, 놓친 날에 하나를 쓰면 연속 기록이 이어져요.",
+    "activeMonth": "활동한 달이란 활동한 날이 12일 이상인 달력상의 달이에요."
+  }
+}

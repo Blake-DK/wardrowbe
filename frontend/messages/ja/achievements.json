@@ -1,0 +1,71 @@
+{
+  "title": "実績",
+  "subtitle": "ワードローブを続けて記録するとポイント、連続記録、バッジがもらえます。",
+  "level": "レベル{level}",
+  "points": "{points}ポイント",
+  "toNextLevel": "レベル{level}まであと{points}ポイント",
+  "new": "新着",
+  "unlockedOn": "{date}に獲得",
+  "progress": "{current}/{target}",
+  "loadError": "実績を読み込めませんでした。しばらくしてからもう一度お試しください。",
+  "streak": {
+    "title": "連続記録",
+    "days": "{days}日",
+    "longest": "最長: {days}日",
+    "freezes": "{count, plural, =0 {今月のお休みチケットは残っていません} other {今月のお休みチケット残り#枚}}"
+  },
+  "categories": {
+    "wardrobe": "ワードローブ",
+    "outfits": "コーディネート",
+    "streak": "連続記録",
+    "loyalty": "継続"
+  },
+  "goals": {
+    "items_added": "アイテムを{count}点追加",
+    "wears_logged": "着用を{count}回記録",
+    "suggestions_accepted": "提案を{count}件採用",
+    "feedback_given": "{count}件のコーディネートにフィードバック",
+    "streak": "{count}日連続で利用",
+    "active_months": "アクティブな月を{count}か月達成"
+  },
+  "badges": {
+    "items_added_1": "はじめてのハンガー",
+    "items_added_10": "ラックデビュー",
+    "items_added_50": "満杯のラック",
+    "items_added_100": "ウォークインクローゼット",
+    "wears_logged_50": "よく着た",
+    "wears_logged_250": "愛用品",
+    "suggestions_accepted_1": "はじめての採用",
+    "suggestions_accepted_25": "信頼のスタイリスト",
+    "feedback_given_10": "批評家の目",
+    "streak_3": "ウォーミングアップ",
+    "streak_7": "1週間達成",
+    "streak_14": "2週間のおしゃれ",
+    "streak_30": "1か月のおしゃれ",
+    "streak_60": "2か月連続",
+    "streak_100": "100日",
+    "streak_200": "200日",
+    "streak_365": "1年中",
+    "active_months_1": "常連",
+    "active_months_6": "半年の常連",
+    "active_months_12": "1年のおしゃれ"
+  },
+  "howItWorks": {
+    "button": "仕組み",
+    "title": "仕組み",
+    "pointsTitle": "ポイント",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "アイテムを追加",
+      "wears_logged": "着用を記録",
+      "outfits_worn": "コーディネートを着用済みにする",
+      "suggestions_accepted": "提案を採用",
+      "feedback_given": "コーディネートにフィードバック",
+      "active_day": "これらのどれかをした日ごと"
+    },
+    "wornNote": "コーディネートを着用済みにすると、その中の各アイテムにも着用が記録されます。",
+    "levels": "レベル2は100ポイントから始まります。その後のレベルは前のレベルより50ポイント多く必要です。レベル3まではさらに150、レベル4まではさらに200、という具合です。",
+    "streak": "連続記録は、これらのどれかを1つ以上した日が何日続いたかを、あなたのタイムゾーンで数えます。今日は何かをした時点で数えられます。暦月ごとにお休みチケットが2枚あり、記録できなかった日に1枚使うと連続記録が続きます。",
+    "activeMonth": "アクティブな月とは、アクティブな日が12日以上ある暦月のことです。"
+  }
+}
