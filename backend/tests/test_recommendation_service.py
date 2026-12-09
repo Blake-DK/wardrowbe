@@ -832,6 +832,7 @@ class TestIncludeItems:
                 o = MagicMock()
                 o.id = uuid4()
                 o.occasion = "casual"
+                o.vibe = None
                 o.scheduled_for = None
                 o.status = MagicMock(value="pending")
                 o.name = None
@@ -1252,18 +1253,18 @@ class TestHotDayLegwear:
 
 
 class TestVibe:
-    BASE = dict(
-        occasion="brunch",
-        time_of_day="morning",
-        temperature=18,
-        feels_like=17,
-        condition="clear",
-        precipitation_chance=5,
-        temp_range_text="",
-        preferences_text="- Style: casual",
-        items_text="[1] shirt",
-        mandatory_items_section="",
-    )
+    BASE = {
+        "occasion": "brunch",
+        "time_of_day": "morning",
+        "temperature": 18,
+        "feels_like": 17,
+        "condition": "clear",
+        "precipitation_chance": 5,
+        "temp_range_text": "",
+        "preferences_text": "- Style: casual",
+        "items_text": "[1] shirt",
+        "mandatory_items_section": "",
+    }
 
     def test_empty_vibe_leaves_the_prompt_exactly_as_before(self):
         from app.services.recommendation_service import format_vibe_section

@@ -1,11 +1,13 @@
 import os
 import subprocess
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User
-from app.models.outfit import Outfit, OutfitSource
+from app.models.outfit import Outfit, OutfitSource, OutfitStatus
 
 PREVIOUS = "921b8d3bc2b8"
 
@@ -21,36 +23,33 @@ async def test_clears_only_generated_wore_instead_names(db_session: AsyncSession
     await db_session.commit()
     _alembic("downgrade", PREVIOUS)
     try:
-        original = Outfit(user_id=user_id, occasion="casual", source=OutfitSource.manual)
-        db_session.add(original)
-        await db_session.flush()
-
-        def wore_instead(occasion: str, name: str) -> Outfit:
-            return Outfit(
-                user_id=user_id,
-                occasion=occasion,
-                source=OutfitSource.manual,
-                replaces_outfit_id=original.id,
-                name=name,
+        # Core inserts name only the columns this old schema has; the ORM would list every
+        # column of today's model, including ones added after PREVIOUS.
+        async def add(**values) -> UUID:
+            outfit_id = uuid4()
+            await db_session.execute(
+                insert(Outfit.__table__).values(
+                    id=outfit_id,
+                    user_id=user_id,
+                    source=OutfitSource.manual,
+                    status=OutfitStatus.pending,
+                    **values,
+                )
             )
+            return outfit_id
 
-        generated = wore_instead("casual", "Casual (wore instead)")
-        multiword = wore_instead("date_night", "Date_Night (wore instead)")
-        renamed = wore_instead("casual", "My favourite look")
-        kept = Outfit(
-            user_id=user_id,
-            occasion="casual",
-            source=OutfitSource.manual,
-            name="Casual (wore instead)",
-        )
-        db_session.add_all([generated, multiword, renamed, kept])
-        await db_session.commit()
+        original = await add(occasion="casual")
+
+        async def wore_instead(occasion: str, name: str) -> UUID:
+            return await add(occasion=occasion, replaces_outfit_id=original, name=name)
+
         ids = {
-            "generated": generated.id,
-            "multiword": multiword.id,
-            "renamed": renamed.id,
-            "kept": kept.id,
+            "generated": await wore_instead("casual", "Casual (wore instead)"),
+            "multiword": await wore_instead("date_night", "Date_Night (wore instead)"),
+            "renamed": await wore_instead("casual", "My favourite look"),
+            "kept": await add(occasion="casual", name="Casual (wore instead)"),
         }
+        await db_session.commit()
     finally:
         _alembic("upgrade", "head")
 
