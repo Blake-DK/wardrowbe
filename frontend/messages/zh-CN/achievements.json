@@ -1,0 +1,71 @@
+{
+  "title": "成就",
+  "subtitle": "坚持打理衣橱，即可获得积分、连续记录和徽章。",
+  "level": "等级 {level}",
+  "points": "{points} 积分",
+  "toNextLevel": "距离等级 {level} 还差 {points} 积分",
+  "new": "新",
+  "unlockedOn": "{date} 解锁",
+  "progress": "{current}/{target}",
+  "loadError": "无法加载你的成就，请稍后再试。",
+  "streak": {
+    "title": "连续记录",
+    "days": "{days} 天",
+    "longest": "最长：{days} 天",
+    "freezes": "{count, plural, =0 {本月没有剩余的补签卡} other {本月剩余 # 张补签卡}}"
+  },
+  "categories": {
+    "wardrobe": "衣橱",
+    "outfits": "搭配",
+    "streak": "连续记录",
+    "loyalty": "忠实"
+  },
+  "goals": {
+    "items_added": "添加 {count} 件单品",
+    "wears_logged": "记录 {count} 次穿着",
+    "suggestions_accepted": "接受 {count} 条建议",
+    "feedback_given": "为 {count} 套搭配提供反馈",
+    "streak": "连续活跃 {count} 天",
+    "active_months": "拥有 {count} 个活跃月"
+  },
+  "badges": {
+    "items_added_1": "第一个衣架",
+    "items_added_10": "衣架入门",
+    "items_added_50": "满满衣架",
+    "items_added_100": "步入式衣帽间",
+    "wears_logged_50": "常穿",
+    "wears_logged_250": "心头好",
+    "suggestions_accepted_1": "第一次接受",
+    "suggestions_accepted_25": "可靠的造型师",
+    "feedback_given_10": "挑剔的眼光",
+    "streak_3": "热身",
+    "streak_7": "坚持一周",
+    "streak_14": "两周时尚",
+    "streak_30": "一个月时尚",
+    "streak_60": "连续两个月",
+    "streak_100": "百日",
+    "streak_200": "两百日",
+    "streak_365": "全年无休",
+    "active_months_1": "常客",
+    "active_months_6": "半年常客",
+    "active_months_12": "时尚一年"
+  },
+  "howItWorks": {
+    "button": "规则说明",
+    "title": "规则说明",
+    "pointsTitle": "积分",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "添加单品",
+      "wears_logged": "记录穿着",
+      "outfits_worn": "将搭配标记为已穿",
+      "suggestions_accepted": "接受建议",
+      "feedback_given": "为搭配提供反馈",
+      "active_day": "每个做过以上任一操作的日子"
+    },
+    "wornNote": "将搭配标记为已穿时，其中每件单品也会记录一次穿着。",
+    "levels": "等级 2 从 100 积分开始。之后每一级比上一级多需要 50 积分：升到等级 3 还需 150，升到等级 4 还需 200，依此类推。",
+    "streak": "连续记录按你所在的时区，统计你连续多少天至少做了一项以上操作。今天只要做了任何操作就会计入。每个自然月有 2 张补签卡：漏掉的一天会用掉一张，连续记录得以保持。",
+    "activeMonth": "活跃月是指有 12 天或以上活跃日的自然月。"
+  }
+}

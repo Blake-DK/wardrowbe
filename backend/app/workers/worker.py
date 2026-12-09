@@ -10,6 +10,7 @@ from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
 from app.services.item_types import refresh_custom_types
+from app.workers.achievements import check_achievements
 from app.workers.db import close_db, get_db_session, init_db
 from app.workers.notifications import (
     check_scheduled_notifications,
@@ -150,6 +151,7 @@ class WorkerSettings:
         process_scheduled_notification,
         check_wash_reminders,
         update_learning_profiles,
+        check_achievements,
     ]
 
     cron_jobs = [
@@ -158,6 +160,7 @@ class WorkerSettings:
         cron(check_wash_reminders, minute=15, hour={0, 6, 12, 18}),
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
+        cron(check_achievements, minute=50),
     ]
 
     on_startup = startup

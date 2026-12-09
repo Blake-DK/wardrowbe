@@ -52,6 +52,22 @@ const STAPLES = JSON.parse(
   readFileSync(resolve(__dirname, '..', '..', 'backend', 'app', 'data', 'staples.json'), 'utf8'),
 ) as { sets: string[]; staples: Array<{ key: string }> };
 
+// The Achievements page names each badge, category, goal and point rule the API sends by its id.
+// Mirrors BADGES and POINTS in backend/app/services/achievements.py.
+const BADGE_IDS = [
+  'items_added_1', 'items_added_10', 'items_added_50', 'items_added_100',
+  'wears_logged_50', 'wears_logged_250', 'suggestions_accepted_1', 'suggestions_accepted_25',
+  'feedback_given_10', 'streak_3', 'streak_7', 'streak_14', 'streak_30', 'streak_60',
+  'streak_100', 'streak_200', 'streak_365', 'active_months_1', 'active_months_6', 'active_months_12',
+] as const;
+const BADGE_COUNTERS = [
+  'items_added', 'wears_logged', 'suggestions_accepted', 'feedback_given', 'streak', 'active_months',
+] as const;
+const BADGE_CATEGORIES = ['wardrobe', 'outfits', 'streak', 'loyalty'] as const;
+const POINT_ACTIONS = [
+  'items_added', 'wears_logged', 'outfits_worn', 'suggestions_accepted', 'feedback_given', 'active_day',
+] as const;
+
 const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.types', CLOTHING_TYPES.map((t) => t.value)],
   ['constants.colors', CLOTHING_COLORS.map((c) => c.value)],
@@ -67,6 +83,10 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['settings.body.sizePlaceholders', SIZE_FIELDS],
   ['wardrobe.gaps.sets', STAPLES.sets],
   ['wardrobe.gaps.staple', STAPLES.staples.map((s) => s.key)],
+  ['achievements.badges', BADGE_IDS],
+  ['achievements.goals', BADGE_COUNTERS],
+  ['achievements.categories', BADGE_CATEGORIES],
+  ['achievements.howItWorks.actions', POINT_ACTIONS],
 ];
 
 describe('runtime-built translation keys', () => {

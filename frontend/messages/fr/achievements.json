@@ -1,0 +1,71 @@
+{
+  "title": "Succès",
+  "subtitle": "Points, séries et badges pour suivre votre garde-robe.",
+  "level": "Niveau {level}",
+  "points": "{points, plural, one {# point} other {# points}}",
+  "toNextLevel": "Encore {points, plural, one {# point} other {# points}} avant le niveau {level}",
+  "new": "Nouveau",
+  "unlockedOn": "Débloqué le {date}",
+  "progress": "{current}/{target}",
+  "loadError": "Impossible de charger vos succès. Réessayez dans un instant.",
+  "streak": {
+    "title": "Série",
+    "days": "{days, plural, one {# jour} other {# jours}}",
+    "longest": "La plus longue : {days, plural, one {# jour} other {# jours}}",
+    "freezes": "{count, plural, =0 {Plus de joker ce mois-ci} one {# joker restant ce mois-ci} other {# jokers restants ce mois-ci}}"
+  },
+  "categories": {
+    "wardrobe": "Garde-robe",
+    "outfits": "Tenues",
+    "streak": "Série",
+    "loyalty": "Fidélité"
+  },
+  "goals": {
+    "items_added": "Ajouter {count, plural, one {# vêtement} other {# vêtements}}",
+    "wears_logged": "Noter {count, plural, one {# port} other {# ports}}",
+    "suggestions_accepted": "Accepter {count, plural, one {# suggestion} other {# suggestions}}",
+    "feedback_given": "Donner votre avis sur {count, plural, one {# tenue} other {# tenues}}",
+    "streak": "Être actif {count, plural, one {# jour} other {# jours}} d'affilée",
+    "active_months": "Avoir {count, plural, one {# mois actif} other {# mois actifs}}"
+  },
+  "badges": {
+    "items_added_1": "Premier cintre",
+    "items_added_10": "Premier portant",
+    "items_added_50": "Portant plein",
+    "items_added_100": "Dressing",
+    "wears_logged_50": "Bien porté",
+    "wears_logged_250": "Vécu",
+    "suggestions_accepted_1": "Premier oui",
+    "suggestions_accepted_25": "Styliste de confiance",
+    "feedback_given_10": "Œil critique",
+    "streak_3": "Échauffement",
+    "streak_7": "Une semaine",
+    "streak_14": "Quinze jours de style",
+    "streak_30": "Un mois de style",
+    "streak_60": "Deux mois",
+    "streak_100": "Centenaire",
+    "streak_200": "Double centenaire",
+    "streak_365": "Toute l'année",
+    "active_months_1": "Habitué",
+    "active_months_6": "Habitué de six mois",
+    "active_months_12": "Une année de style"
+  },
+  "howItWorks": {
+    "button": "Comment ça marche",
+    "title": "Comment ça marche",
+    "pointsTitle": "Points",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "Ajouter un vêtement",
+      "wears_logged": "Noter un port",
+      "outfits_worn": "Marquer une tenue comme portée",
+      "suggestions_accepted": "Accepter une suggestion",
+      "feedback_given": "Donner votre avis sur une tenue",
+      "active_day": "Chaque jour où vous faites l'une de ces actions"
+    },
+    "wornNote": "Marquer une tenue comme portée note aussi un port pour chaque pièce qui la compose.",
+    "levels": "Le niveau 2 commence à 100 points. Chaque niveau suivant demande 50 points de plus que le précédent : 150 de plus pour le niveau 3, 200 de plus pour le niveau 4, et ainsi de suite.",
+    "streak": "Votre série compte les jours consécutifs où vous avez fait au moins l'une de ces actions, selon votre fuseau horaire. Aujourd'hui compte dès que vous faites quelque chose. Vous avez 2 jokers par mois civil : un jour manqué en utilise un et votre série continue.",
+    "activeMonth": "Un mois actif est un mois civil comptant 12 jours actifs ou plus."
+  }
+}

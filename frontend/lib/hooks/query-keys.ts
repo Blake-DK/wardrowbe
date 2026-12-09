@@ -45,6 +45,7 @@ export const queryKeys = {
   garmentDetection: (itemId: string) => ['garment-detection', itemId] as const,
   photoSuggestion: (itemId: string) => ['photo-suggestion', itemId] as const,
   wardrobeGaps: ['wardrobe-gaps'] as const,
+  achievements: ['achievements'] as const,
   photoMatching: {
     all: PHOTO_MATCHING,
     summary: [...PHOTO_MATCHING, 'summary'] as const,

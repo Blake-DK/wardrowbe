@@ -1,0 +1,71 @@
+{
+  "title": "Traguardi",
+  "subtitle": "Punti, serie e badge per prenderti cura del tuo guardaroba.",
+  "level": "Livello {level}",
+  "points": "{points, plural, one {# punto} other {# punti}}",
+  "toNextLevel": "Ancora {points, plural, one {# punto} other {# punti}} per il livello {level}",
+  "new": "Nuovo",
+  "unlockedOn": "Sbloccato il {date}",
+  "progress": "{current}/{target}",
+  "loadError": "Impossibile caricare i tuoi traguardi. Riprova tra un attimo.",
+  "streak": {
+    "title": "Serie",
+    "days": "{days, plural, one {# giorno} other {# giorni}}",
+    "longest": "La più lunga: {days, plural, one {# giorno} other {# giorni}}",
+    "freezes": "{count, plural, =0 {Nessun jolly rimasto questo mese} one {# jolly rimasto questo mese} other {# jolly rimasti questo mese}}"
+  },
+  "categories": {
+    "wardrobe": "Guardaroba",
+    "outfits": "Outfit",
+    "streak": "Serie",
+    "loyalty": "Fedeltà"
+  },
+  "goals": {
+    "items_added": "Aggiungi {count, plural, one {# capo} other {# capi}}",
+    "wears_logged": "Registra {count, plural, one {# utilizzo} other {# utilizzi}}",
+    "suggestions_accepted": "Accetta {count, plural, one {# suggerimento} other {# suggerimenti}}",
+    "feedback_given": "Dai un parere su {count, plural, one {# outfit} other {# outfit}}",
+    "streak": "Resta attivo per {count, plural, one {# giorno} other {# giorni}} di fila",
+    "active_months": "Totalizza {count, plural, one {# mese attivo} other {# mesi attivi}}"
+  },
+  "badges": {
+    "items_added_1": "Prima gruccia",
+    "items_added_10": "Primo appendiabiti",
+    "items_added_50": "Appendiabiti pieno",
+    "items_added_100": "Cabina armadio",
+    "wears_logged_50": "Ben indossato",
+    "wears_logged_250": "Vissuto",
+    "suggestions_accepted_1": "Primo sì",
+    "suggestions_accepted_25": "Stylist di fiducia",
+    "feedback_given_10": "Occhio critico",
+    "streak_3": "Riscaldamento",
+    "streak_7": "Una settimana",
+    "streak_14": "Due settimane di stile",
+    "streak_30": "Un mese di stile",
+    "streak_60": "Due mesi",
+    "streak_100": "Cento",
+    "streak_200": "Duecento",
+    "streak_365": "Tutto l'anno",
+    "active_months_1": "Habitué",
+    "active_months_6": "Habitué da sei mesi",
+    "active_months_12": "Un anno di stile"
+  },
+  "howItWorks": {
+    "button": "Come funziona",
+    "title": "Come funziona",
+    "pointsTitle": "Punti",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "Aggiungi un capo",
+      "wears_logged": "Registra un utilizzo",
+      "outfits_worn": "Segna un outfit come indossato",
+      "suggestions_accepted": "Accetta un suggerimento",
+      "feedback_given": "Dai un parere su un outfit",
+      "active_day": "Ogni giorno in cui fai una di queste cose"
+    },
+    "wornNote": "Segnare un outfit come indossato registra anche un utilizzo per ogni capo che lo compone.",
+    "levels": "Il livello 2 inizia a 100 punti. Ogni livello successivo richiede 50 punti in più del precedente: 150 in più per il livello 3, 200 in più per il livello 4 e così via.",
+    "streak": "La tua serie conta i giorni consecutivi in cui hai fatto almeno una di queste cose, secondo il tuo fuso orario. Oggi conta appena fai qualcosa. Hai 2 jolly ogni mese di calendario: un giorno saltato ne usa uno e la serie continua.",
+    "activeMonth": "Un mese attivo è un mese di calendario con 12 o più giorni attivi."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "title": "Erfolge",
+  "subtitle": "Punkte, Serien und Abzeichen für die Pflege deiner Garderobe.",
+  "level": "Stufe {level}",
+  "points": "{points, plural, one {# Punkt} other {# Punkte}}",
+  "toNextLevel": "Noch {points, plural, one {# Punkt} other {# Punkte}} bis Stufe {level}",
+  "new": "Neu",
+  "unlockedOn": "Freigeschaltet am {date}",
+  "progress": "{current}/{target}",
+  "loadError": "Deine Erfolge konnten nicht geladen werden. Versuche es gleich noch einmal.",
+  "streak": {
+    "title": "Serie",
+    "days": "{days, plural, one {# Tag} other {# Tage}}",
+    "longest": "Längste: {days, plural, one {# Tag} other {# Tage}}",
+    "freezes": "{count, plural, =0 {Keine Joker mehr in diesem Monat} one {Noch # Joker in diesem Monat} other {Noch # Joker in diesem Monat}}"
+  },
+  "categories": {
+    "wardrobe": "Garderobe",
+    "outfits": "Outfits",
+    "streak": "Serie",
+    "loyalty": "Treue"
+  },
+  "goals": {
+    "items_added": "{count, plural, one {# Teil} other {# Teile}} hinzufügen",
+    "wears_logged": "{count, plural, one {# Mal} other {# Mal}} Tragen eintragen",
+    "suggestions_accepted": "{count, plural, one {# Vorschlag} other {# Vorschläge}} annehmen",
+    "feedback_given": "Zu {count, plural, one {# Outfit} other {# Outfits}} Feedback geben",
+    "streak": "{count, plural, one {# Tag} other {# Tage}} in Folge aktiv sein",
+    "active_months": "{count, plural, one {# aktiven Monat} other {# aktive Monate}} haben"
+  },
+  "badges": {
+    "items_added_1": "Erster Bügel",
+    "items_added_10": "Kleiderstange",
+    "items_added_50": "Volle Stange",
+    "items_added_100": "Begehbarer Schrank",
+    "wears_logged_50": "Gut getragen",
+    "wears_logged_250": "Lieblingsstücke",
+    "suggestions_accepted_1": "Erstes Ja",
+    "suggestions_accepted_25": "Vertraute Stylistin",
+    "feedback_given_10": "Kritisches Auge",
+    "streak_3": "Warmlaufen",
+    "streak_7": "Eine Woche stark",
+    "streak_14": "Zwei Wochen Stil",
+    "streak_30": "Ein Monat Stil",
+    "streak_60": "Zwei Monate dran",
+    "streak_100": "Hundert",
+    "streak_200": "Zweihundert",
+    "streak_365": "Das ganze Jahr",
+    "active_months_1": "Stammgast",
+    "active_months_6": "Halbjahres-Stammgast",
+    "active_months_12": "Ein Jahr Stil"
+  },
+  "howItWorks": {
+    "button": "So funktioniert es",
+    "title": "So funktioniert es",
+    "pointsTitle": "Punkte",
+    "pointsValue": "+{points}",
+    "actions": {
+      "items_added": "Teil hinzufügen",
+      "wears_logged": "Tragen eintragen",
+      "outfits_worn": "Outfit als getragen markieren",
+      "suggestions_accepted": "Vorschlag annehmen",
+      "feedback_given": "Feedback zu einem Outfit geben",
+      "active_day": "Jeder Tag, an dem du etwas davon tust"
+    },
+    "wornNote": "Wenn du ein Outfit als getragen markierst, wird auch für jedes Teil darin ein Tragen eingetragen.",
+    "levels": "Stufe 2 beginnt bei 100 Punkten. Jede weitere Stufe braucht 50 Punkte mehr als die vorige: 150 mehr für Stufe 3, 200 mehr für Stufe 4 und so weiter.",
+    "streak": "Deine Serie zählt die Tage in Folge, an denen du mindestens eines davon getan hast, nach deiner eigenen Zeitzone. Heute zählt, sobald du etwas tust. Du bekommst jeden Kalendermonat 2 Joker: Ein verpasster Tag verbraucht einen und deine Serie läuft weiter.",
+    "activeMonth": "Ein aktiver Monat ist ein Kalendermonat mit 12 oder mehr aktiven Tagen."
+  }
+}

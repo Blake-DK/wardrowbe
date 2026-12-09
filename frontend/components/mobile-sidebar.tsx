@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake, Copy, ScanSearch, ShoppingBag } from 'lucide-react';
+import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake, Copy, ScanSearch, ShoppingBag, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute, PHOTO_MATCHING_ROUTE } from '@/lib/ai-routes';
 import { useAiUiEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
@@ -31,6 +31,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
     { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
     { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
+    { name: t('achievements'), href: '/dashboard/achievements', icon: Trophy },
     { name: t('photoMatching'), href: PHOTO_MATCHING_ROUTE, icon: ScanSearch },
     { name: t('duplicates'), href: '/dashboard/duplicates', icon: Copy },
   ]

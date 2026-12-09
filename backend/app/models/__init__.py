@@ -1,3 +1,4 @@
+from app.models.achievement import AchievementUnlock
 from app.models.api_key import ApiKey
 from app.models.family import Family, FamilyInvite
 from app.models.identity import UserIdentity
@@ -24,6 +25,7 @@ from app.models.user import User
 from app.models.wardrobe_want import WantStatus, WardrobeWant
 
 __all__ = [
+    "AchievementUnlock",
     "ApiKey",
     "Family",
     "FamilyInvite",
