@@ -59,6 +59,29 @@ class TestItemList:
         assert data["total"] == 3
 
     @pytest.mark.asyncio
+    async def test_an_item_without_a_photo_fingerprint_is_flagged_photo_missing(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        for name, image_hash in [("photo", "c3d4c3d4c3d4c3d4"), ("stand-in", None)]:
+            db_session.add(
+                ClothingItem(
+                    user_id=test_user.id,
+                    type="shirt",
+                    name=name,
+                    image_path=f"test/{name}.jpg",
+                    image_hash=image_hash,
+                    status=ItemStatus.ready,
+                )
+            )
+        await db_session.commit()
+
+        response = await client.get("/api/v1/items", headers=auth_headers)
+        items = {i["name"]: i for i in response.json()["items"]}
+        assert items["photo"]["photo_missing"] is False
+        assert items["stand-in"]["photo_missing"] is True
+        assert "image_hash" not in items["photo"]
+
+    @pytest.mark.asyncio
     async def test_list_items_pagination(
         self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
     ):

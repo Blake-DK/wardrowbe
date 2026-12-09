@@ -72,7 +72,8 @@
     "notes": "Notes",
     "notesPlaceholder": "Comment la porter, par ex. nœud demi-Windsor, manches retroussées une fois",
     "notesSaved": "Notes enregistrées",
-    "notesSaveError": "Échec de l’enregistrement des notes"
+    "notesSaveError": "Échec de l’enregistrement des notes",
+    "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée, ou elle appartient à quelqu'un d'autre."
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

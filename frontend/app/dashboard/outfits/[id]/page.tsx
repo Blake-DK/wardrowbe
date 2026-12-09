@@ -57,7 +57,7 @@ export default function OutfitDetailPage() {
   const params = useParams<{ id: string }>();
   const outfitId = params?.id;
 
-  const { data: outfit, isLoading } = useOutfit(outfitId);
+  const { data: outfit, isLoading, isError } = useOutfit(outfitId);
   const deleteMutation = useDeleteOutfit();
   const wearTodayMutation = useWearToday(outfitId ?? '');
   const patchMutation = usePatchOutfit();
@@ -79,6 +79,18 @@ export default function OutfitDetailPage() {
     1,
     10
   );
+
+  // Deleted, or another person's outfit: say so instead of loading forever.
+  if (isError) {
+    return (
+      <div className="space-y-4 py-8 text-center">
+        <p className="text-muted-foreground">{t('detail.notFound')}</p>
+        <Button asChild variant="outline">
+          <Link href={OUTFIT_TABS.saved}>{t('detail.backToOutfits')}</Link>
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoading || !outfit) {
     return (

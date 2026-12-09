@@ -72,7 +72,8 @@
     "notes": "메모",
     "notesPlaceholder": "착용 방법 (예: 하프 윈저 매듭, 소매 한 번 걷기)",
     "notesSaved": "메모를 저장했어요",
-    "notesSaveError": "메모를 저장하지 못했어요"
+    "notesSaveError": "메모를 저장하지 못했어요",
+    "notFound": "이 코디를 찾을 수 없어요. 삭제되었거나 다른 사람의 코디예요."
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",
