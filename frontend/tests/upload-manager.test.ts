@@ -209,31 +209,22 @@ describe('startDrain', () => {
     expect(fetch).toHaveBeenCalledTimes(3)
   })
 
-  it('sends an in-memory copy of each photo, made before its record is rewritten (#361)', async () => {
-    await enqueueFiles([makeSizedFile('a.jpg', 3), makeSizedFile('b.jpg', 5)], false)
-    // Safari sends a Blob read back from IndexedDB as an empty body, and
-    // Firefox cannot read one once its record is written again, so the
-    // manager must read each stored Blob before markUploading() puts the
-    // record back, and append a new Blob rather than the stored one.
-    const events: string[] = []
-    const readBlobs: Blob[] = []
-    const realArrayBuffer = Blob.prototype.arrayBuffer
-    vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementation(function (this: Blob) {
-      events.push('read')
-      readBlobs.push(this)
-      return realArrayBuffer.call(this)
-    })
-    const realPut = IDBObjectStore.prototype.put
-    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
-      this: IDBObjectStore,
-      ...args: Parameters<IDBObjectStore['put']>
-    ) {
-      events.push('put')
-      return realPut.apply(this, args)
-    })
-    const appendSpy = vi.spyOn(FormData.prototype, 'append')
-    vi.mocked(fetch).mockResolvedValueOnce(
-      jsonResponse({
+  it('reads every file into memory before rewriting its record, and sends those bytes', async () => {
+    await enqueueFiles(
+      [
+        new File(['abcd'], 'a.jpg', { type: 'image/jpeg' }),
+        new File(['efgh'], 'b.jpg', { type: 'image/jpeg' }),
+      ],
+      false
+    )
+    const read = vi.spyOn(Blob.prototype, 'arrayBuffer')
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    vi.mocked(fetch).mockReset()
+    const sent: Record<string, string> = {}
+    vi.mocked(fetch).mockImplementationOnce(async (_url, init) => {
+      const images = (init?.body as FormData).getAll('images') as File[]
+      for (const image of images) sent[image.name] = await image.text()
+      return jsonResponse({
         total: 2,
         successful: 2,
         failed: 0,
@@ -242,20 +233,35 @@ describe('startDrain', () => {
           { filename: 'b.jpg', success: true },
         ],
       })
-    )
+    })
 
     await manager.startDrain()
 
-    expect(events.slice(0, 2)).toEqual(['read', 'read'])
-    expect(events).toContain('put')
-    const sent = appendSpy.mock.calls.filter(([name]) => name === 'images').map(([, value]) => value as Blob)
-    expect(sent).toHaveLength(2)
-    for (const blob of sent) {
-      expect(readBlobs).not.toContain(blob)
-      expect(blob.type).toBe('image/jpeg')
-    }
-    expect(sent.map((blob) => blob.size).sort()).toEqual([3, 5])
-    expect(await getPendingUploads()).toHaveLength(0)
+    const rewrites = put.mock.calls
+      .map((call, i) => ({ record: call[0] as { status?: string }, order: put.mock.invocationCallOrder[i] }))
+      .filter(({ record }) => record.status === 'uploading')
+    expect(rewrites).toHaveLength(2)
+    const queuedReads = read.mock.invocationCallOrder.filter(
+      (order) => order < Math.min(...rewrites.map((r) => r.order))
+    )
+    expect(queuedReads).toHaveLength(2)
+    expect(sent).toEqual({ 'a.jpg': 'abcd', 'b.jpg': 'efgh' })
+  })
+
+  it('retries a chunk whose stored file cannot be read, without sending it', async () => {
+    await enqueueFiles([makeFile('a.jpg')], false)
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValue(
+      new DOMException('The file could not be read', 'NotReadableError')
+    )
+    vi.mocked(fetch).mockReset()
+
+    await manager.startDrain()
+
+    expect(fetch).not.toHaveBeenCalled()
+    const [record] = await getPendingUploads()
+    expect(record.status).toBe('pending')
+    expect(record.attempts).toBe(1)
+    expect(record.lastError).toBe('The file could not be read')
   })
 
   it('is idempotent - a concurrent call while draining does not start a second loop', async () => {

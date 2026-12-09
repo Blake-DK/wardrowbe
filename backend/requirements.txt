@@ -2,7 +2,7 @@
 fastapi>=0.165.0
 # FastAPI's telemetry passes get_logger arguments by position, which 1.46 refuses.
 opentelemetry-api>=1.45,<1.46
-uvicorn[standard]>=0.54.0
+uvicorn[standard]>=0.55.0
 python-multipart>=0.0.34
 
 # MCP server
@@ -20,13 +20,13 @@ email-validator>=2.4.0
 
 # Authentication
 PyJWT[crypto]>=2.15.1
-httpx>=0.28.1
+httpx>=0.29.0
 # Older bundles trust the compromised eMudhra intermediates, and httpx verifies against certifi
 certifi>=2026.11.20
 
 # Image processing
 pillow>=13.0.0
-pillow-heif>=1.8.1
+pillow-heif>=1.9.0
 zxing-cpp==3.2.0.post1  # QR codes and barcodes on clothing tags
 
 # Background jobs
@@ -54,4 +54,4 @@ pytest-asyncio>=1.5.0
 pytest-cov>=7.1.0
 pyyaml>=6.0.4
 aiosqlite>=0.22.1
-httpx>=0.28.1
+httpx>=0.29.0

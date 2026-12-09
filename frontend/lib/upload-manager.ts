@@ -195,6 +195,28 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Upload failed';
 }
 
+async function withFileInMemory(record: QueuedUpload): Promise<QueuedUpload> {
+  const bytes = await record.file.arrayBuffer();
+  return { ...record, file: new Blob([bytes], { type: record.file.type }) };
+}
+
+async function failChunk(chunk: QueuedUpload[], error: unknown): Promise<void> {
+  const message = errorMessage(error);
+  // A 413 for a chunk of one file means that file alone is over the proxy's
+  // body limit, so resending it can never succeed.
+  if (error instanceof PayloadTooLargeError && chunk.length === 1) {
+    await markTerminal(chunk[0].id, message, 'too_large');
+    return;
+  }
+  await Promise.all(
+    chunk.map((record) =>
+      record.attempts + 1 >= MAX_ATTEMPTS
+        ? markTerminal(record.id, message)
+        : markRetryable(record.id, message)
+    )
+  );
+}
+
 async function drainOnce(): Promise<boolean> {
   const records = await getPendingUploads();
   // A record left 'uploading' means a previous drain (this tab or another)
@@ -232,22 +254,25 @@ async function drainOnce(): Promise<boolean> {
     chunkBytes += record.size;
   }
 
+  // Firefox stops reading a Blob from IndexedDB once its record is written again
+  // (Mozilla bug 1541864) and Safari can send one as an empty body, so the bytes
+  // are copied before markUploading rewrites the records.
+  let sendable: QueuedUpload[];
   try {
-    // Send an in-memory copy of each photo, not the Blob read back from
-    // IndexedDB: Safari sends such a Blob as an empty body, and Firefox can no
-    // longer read it once markUploading() rewrites its record (#361). A read
-    // that fails lands in the catch below, like a failed upload.
-    for (const record of chunk) {
-      record.file = new Blob([await record.file.arrayBuffer()], {
-        type: record.file.type || 'application/octet-stream',
-      });
-    }
-    for (const record of chunk) {
-      await markUploading(record.id);
-    }
+    sendable = await Promise.all(chunk.map(withFileInMemory));
+  } catch (error) {
+    await failChunk(chunk, error);
     await emit();
+    return true;
+  }
 
-    const response = await uploadChunkWithinServerLimit(chunk);
+  for (const record of chunk) {
+    await markUploading(record.id);
+  }
+  await emit();
+
+  try {
+    const response = await uploadChunkWithinServerLimit(sendable);
     await Promise.all(
       response.results.map(async (result, idx) => {
         const record = chunk[idx];
@@ -260,20 +285,7 @@ async function drainOnce(): Promise<boolean> {
       })
     );
   } catch (error) {
-    const message = errorMessage(error);
-    // A 413 for a chunk of one file means that file alone is over the proxy's
-    // body limit, so resending it can never succeed.
-    if (error instanceof PayloadTooLargeError && chunk.length === 1) {
-      await markTerminal(chunk[0].id, message, 'too_large');
-    } else {
-      await Promise.all(
-        chunk.map((record) =>
-          record.attempts + 1 >= MAX_ATTEMPTS
-            ? markTerminal(record.id, message)
-            : markRetryable(record.id, message)
-        )
-      );
-    }
+    await failChunk(chunk, error);
   }
 
   queryClient?.invalidateQueries({ queryKey: queryKeys.items.all });
