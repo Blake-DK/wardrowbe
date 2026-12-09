@@ -1,21 +1,4 @@
 {
-  "allItemTypes": "所有单品类型",
-  "card": {
-    "badge": "搭配",
-    "builtAround": "核心单品：",
-    "deleteError": "删除搭配失败",
-    "deletePairing": "删除搭配",
-    "deleted": "搭配已删除",
-    "externalBadge": "外部",
-    "rateThisPairing": "评价这组搭配",
-    "tip": "小贴士：",
-    "updateRating": "更新评分"
-  },
-  "empty": {
-    "description": "从衣柜中选择一件单品，使用「寻找搭配」来发现好看的穿搭组合。",
-    "goToWardrobe": "前往衣柜",
-    "title": "还没有搭配"
-  },
   "generate": {
     "colorAndType": "{color}{type}",
     "description": "AI 将为这件单品创建完整的穿搭",
@@ -28,10 +11,5 @@
     "successDesc": "在搭配页面查看",
     "title": "寻找搭配穿搭",
     "viewPairings": "查看搭配"
-  },
-  "itemTypeOption": "{type}（{count}）",
-  "loadError": "加载搭配失败，请重试。",
-  "pairingCount": "{count, plural, other {{count}组搭配}}",
-  "subtitle": "AI 为你的单品生成的穿搭组合",
-  "title": "搭配"
+  }
 }

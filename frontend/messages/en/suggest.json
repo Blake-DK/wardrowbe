@@ -19,7 +19,7 @@
     "commentsOptional": "Comments (optional)",
     "commentsPlaceholder": "Any thoughts about this outfit?",
     "didYouWear": "Did you wear this outfit?",
-    "didYouWearDesc": "Let us know if you followed this recommendation so we can learn your preferences.",
+    "didYouWearDesc": "Let us know if you wore this suggestion so we can learn your preferences.",
     "howDidItWork": "How did this outfit work out for you?",
     "itemsSelected": "{count, plural, one {# item selected} other {# items selected}}",
     "loadingMore": "Loading more...",
@@ -40,7 +40,7 @@
     "whatDidYouWearDesc": "Select the items you actually wore. This helps us learn your preferences.",
     "yesWoreIt": "Yes, I wore it"
   },
-  "generating": "Creating your look...",
+  "generating": "Creating your outfit...",
   "getSuggestion": "Get Suggestion",
   "greeting": {
     "afternoon": "Good afternoon",
@@ -55,9 +55,9 @@
   "occasionPrompt": "What's the occasion?",
   "options": {
     "allOptions": "Compare All",
-    "chooseThis": "Choose this look",
-    "generateNew": "Generate 3 New Looks",
-    "optionNumber": "Look {number}",
+    "chooseThis": "Choose this outfit",
+    "generateNew": "Generate 3 New Outfits",
+    "optionNumber": "Outfit {number}",
     "singleView": "Focus View",
     "title": "{count} Outfit Options"
   },

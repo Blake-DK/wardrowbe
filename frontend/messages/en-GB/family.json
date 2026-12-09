@@ -24,7 +24,7 @@
       "title": "No other members yet"
     },
     "noOutfits": {
-      "description": "{member} hasn't received any outfit recommendations yet. Check back later!",
+      "description": "{member} hasn't received any outfit suggestions yet. Check back later!",
       "title": "No outfits yet"
     },
     "rateOutfit": "Rate {member}'s outfit",

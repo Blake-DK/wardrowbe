@@ -38,19 +38,6 @@ export interface Schedule {
   updated_at: string;
 }
 
-export interface NotificationHistory {
-  id: string;
-  user_id: string;
-  outfit_id?: string;
-  channel: string;
-  status: string;
-  attempts: number;
-  sent_at?: string;
-  delivered_at?: string;
-  error_message?: string;
-  created_at: string;
-}
-
 export function useNotificationSettings() {
   const { status } = useSession();
   useSetTokenIfAvailable();
@@ -215,13 +202,3 @@ export function useDeleteSchedule() {
   });
 }
 
-export function useNotificationHistory(limit = 20) {
-  const { status } = useSession();
-  useSetTokenIfAvailable();
-
-  return useQuery({
-    queryKey: queryKeys.notificationHistory(limit),
-    queryFn: () => api.get<NotificationHistory[]>(`/notifications/history?limit=${limit}`),
-    enabled: status !== 'loading',
-  });
-}

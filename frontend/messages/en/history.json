@@ -17,9 +17,9 @@
     "vibe": "Vibe: “{vibe}”"
   },
   "empty": {
-    "description": "Your outfit recommendation history will appear here once you start receiving suggestions.",
+    "description": "Your outfits will appear here once you start receiving suggestions.",
     "getFirstSuggestion": "Get Your First Suggestion",
-    "title": "No recommendation history"
+    "title": "No outfits yet"
   },
   "filters": {
     "allOccasions": "All occasions",
@@ -37,6 +37,6 @@
     "skipped": "Skipped",
     "viewed": "Viewed"
   },
-  "subtitle": "View your past outfit recommendations",
+  "subtitle": "Your past outfits and suggestions",
   "title": "History"
 }

@@ -296,7 +296,7 @@
     "name": "Name",
     "neverSuggest": {
       "error": "Couldn't update this setting",
-      "helper": "Keep it in your wardrobe, but never use it in AI outfit suggestions or pairings. Useful for underwear, socks or worn-out pieces.",
+      "helper": "Keep it in your wardrobe, but never use it in AI outfit suggestions. Useful for underwear, socks or worn-out pieces.",
       "label": "Don't suggest in outfits"
     },
     "notes": "Notes",

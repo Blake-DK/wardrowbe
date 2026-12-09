@@ -108,7 +108,7 @@
   },
   "body": {
     "bodyLabel": "Body",
-    "description": "Help AI recommend better-fitting outfits",
+    "description": "Help AI suggest better-fitting outfits",
     "errors": {
       "positiveNumber": "{field} must be a positive number"
     },
@@ -143,7 +143,7 @@
   },
   "colors": {
     "colorsToAvoid": "Colors to Avoid",
-    "description": "Select colors you love and colors to avoid in recommendations",
+    "description": "Select colors you love and colors to avoid in suggestions",
     "favoriteColors": "Favorite Colors"
   },
   "confirmReset": "Are you sure you want to reset all preferences to defaults?",
@@ -165,7 +165,7 @@
     "approximateDetectedWithReason": "{reason} Approximate location filled in. Review it, then save.",
     "cityLabel": "City / Location Name (optional)",
     "cityPlaceholder": "e.g., London, UK",
-    "description": "Set your location for weather-based outfit recommendations",
+    "description": "Set your location for weather-based outfit suggestions",
     "detected": "Location detected. Review it, then save.",
     "errors": {
       "geolocationDenied": "Location access was denied.",
@@ -181,7 +181,7 @@
     },
     "latitude": "Latitude",
     "longitude": "Longitude",
-    "required": "Location is required for weather-based outfit recommendations.",
+    "required": "Location is required for weather-based outfit suggestions.",
     "saveLocation": "Save Location",
     "saved": "Location and timezone saved",
     "selectTimezone": "Select timezone",
@@ -192,10 +192,10 @@
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",
     "defaultOccasion": "Default Occasion",
-    "description": "Customize how outfit recommendations are generated",
+    "description": "Customize how outfit suggestions are generated",
     "no": "No",
     "preferUnderused": "Prefer Underused Items",
-    "title": "Recommendation Settings",
+    "title": "Suggestion Settings",
     "varietyLevel": "Variety Level",
     "varietyOptions": {
       "high": "High (try new combinations)",
@@ -211,14 +211,14 @@
     "defaultCountry": "App default"
   },
   "styleProfile": {
-    "description": "Adjust how much you prefer each style in outfit recommendations",
+    "description": "Adjust how much you prefer each style in outfit suggestions",
     "title": "Style Profile"
   },
   "subtitle": "Manage your preferences and account settings",
   "temperature": {
     "celsius": "Celsius",
     "coldThreshold": "Cold Threshold ({unit})",
-    "description": "Adjust how recommendations adapt to weather",
+    "description": "Adjust how suggestions adapt to weather",
     "fahrenheit": "Fahrenheit",
     "hotThreshold": "Hot Threshold ({unit})",
     "layering": "Layering Preference",

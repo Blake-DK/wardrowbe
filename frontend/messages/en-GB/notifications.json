@@ -12,9 +12,9 @@
       "description": "This will remove this notification channel and stop all notifications sent through it.",
       "title": "Delete Notification Channel?"
     },
-    "description": "Add channels to receive your daily outfit recommendations",
+    "description": "Add channels to receive your daily outfit suggestions",
     "dialog": {
-      "description": "Configure a new way to receive outfit recommendations.",
+      "description": "Configure a new way to receive outfit suggestions.",
       "title": "Notification Channel"
     },
     "fields": {
@@ -76,8 +76,8 @@
       "title": "Delete Schedule?"
     },
     "deleteSchedule": "Delete schedule",
-    "description": "Set when you want to receive outfit recommendations each day",
-    "dialogDescription": "Set up when you want to receive outfit recommendations.",
+    "description": "Set when you want to receive outfit suggestions each day",
+    "dialogDescription": "Set up when you want to receive outfit suggestions.",
     "noSchedules": "No schedules configured",
     "noSchedulesDesc": "Add a schedule to receive daily outfit suggestions",
     "notifyDayBefore": "Notify day before",
@@ -95,7 +95,7 @@
     "willNotifyDayBefore": "Will notify day before",
     "willNotifySameDay": "Will notify same day"
   },
-  "subtitle": "Configure how and when you receive outfit recommendations",
+  "subtitle": "Configure how and when you receive outfit suggestions",
   "title": "Notifications",
   "updateFailed": "Failed to update"
 }

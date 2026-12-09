@@ -17,7 +17,7 @@
   "insightCategoryWeather": "Weather",
   "insightColorAvoidedDescription": "You tend to reject outfits with {color}. We'll suggest alternatives.",
   "insightColorAvoidedTitle": "Not a fan of {color}",
-  "insightColorLovedDescription": "Your feedback shows a strong preference for {color} items. We'll prioritize these in your recommendations.",
+  "insightColorLovedDescription": "Your feedback shows a strong preference for {color} items. We'll prioritize these in your suggestions.",
   "insightColorLovedTitle": "You love {color}!",
   "insightGreatMatchDescription": "You accept {percent} of our suggestions. We're learning your style well!",
   "insightGreatMatchTitle": "Great match!",

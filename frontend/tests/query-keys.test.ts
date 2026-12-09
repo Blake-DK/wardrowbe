@@ -60,18 +60,11 @@ describe('queryKeys equal the literal keys they replaced', () => {
       queryKeys.familyOutfits.list('m1', 1, 20),
       ['familyOutfits', 'm1', 1, 20],
     ],
-    ['familyRatings', queryKeys.familyRatings('o1'), ['familyRatings', 'o1']],
     ['analytics.all', queryKeys.analytics.all, ['analytics']],
     ['analytics.summary', queryKeys.analytics.summary(30), ['analytics', 30]],
     ['learning.all', queryKeys.learning.all, ['learning']],
-    [
-      'learning.itemPairs',
-      queryKeys.learning.itemPairs('i1', 5),
-      ['learning', 'item-pairs', 'i1', 5],
-    ],
     ['notificationSettings', queryKeys.notificationSettings, ['notification-settings']],
     ['schedules', queryKeys.schedules, ['schedules']],
-    ['notificationHistory', queryKeys.notificationHistory(20), ['notification-history', 20]],
   ])('%s', (_name, actual, expected) => {
     expect(actual).toStrictEqual(expected)
   })
