@@ -33,6 +33,7 @@ export interface Item {
   purchase_date?: string;
   purchase_price?: number;
   favorite: boolean;
+  quantity?: number;
   image_path: string;
   thumbnail_path?: string;
   medium_path?: string;

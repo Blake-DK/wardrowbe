@@ -145,6 +145,10 @@ class ClothingItem(Base):
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     notes: Mapped[str | None] = mapped_column(Text)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    # How many identical pieces this item stands for (two pairs of the same joggers).
+    # Database default only, so an insert that does not set it leaves the column out (and older
+    # schemas, as in the migration tests, still accept the row); the value comes back by RETURNING.
+    quantity: Mapped[int] = mapped_column(Integer, server_default="1")
 
     # Lifecycle
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)

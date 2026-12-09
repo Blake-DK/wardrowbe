@@ -286,7 +286,9 @@
       "move": "移動",
       "moved": "已移到{name}的衣櫥",
       "moveError": "操作沒有成功，請再試一次。",
-      "tryOn": "試穿"
+      "tryOn": "試穿",
+      "makeMainPhoto": "設為主圖",
+      "deletePhoto": "刪除照片"
     },
     "brand": "品牌",
     "size": "尺碼",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "分析進行中...",
-      "deleteImage": "刪除圖片",
       "findMatchingOutfits": "尋找搭配穿搭",
       "nextImage": "下一張圖片",
       "previousImage": "上一張圖片",
@@ -339,7 +340,6 @@
       "replaceImage": "替換圖片",
       "rotateLeft": "向左旋轉",
       "rotateRight": "向右旋轉",
-      "setAsPrimary": "設為主要",
       "splitPhoto": "拆分照片",
       "suggestOutfit": "用這件衣物建立穿搭",
       "toggleFavorite": "切換收藏",
@@ -376,7 +376,8 @@
       "wearsSinceWash": "洗滌後穿著次數：{current}/{max}",
       "wornCount": "{count, plural, one {已穿著 # 次} other {已穿著 # 次}}",
       "size": "尺碼 {size}",
-      "articleNumber": "貨號 {number}"
+      "articleNumber": "貨號 {number}",
+      "quantity": "{count, plural, other {你有 # 件}}"
     },
     "washInterval": "洗滌間隔",
     "photoSuggestion": {
@@ -400,7 +401,12 @@
         "worn_front": "上身正面",
         "worn_back": "上身背面"
       }
-    }
+    },
+    "quantity": "數量",
+    "quantityHint": "完全相同的單品有幾件，例如兩條一樣的慢跑褲。",
+    "mainPhotoHint": "點按下方的其他照片，可將其設為主圖或刪除。",
+    "productLink": "商品連結",
+    "productLinkInvalid": "請輸入以 https:// 開頭的網址"
   },
   "lightbox": {
     "openInWardrobe": "在衣櫥中開啟"
@@ -674,5 +680,6 @@
     "keepError": "無法封存重複單品。",
     "dismissed": "已標記為不同單品。",
     "dismissError": "無法儲存。"
-  }
+  },
+  "quantityBadge": "{count, plural, other {# 件}}"
 }

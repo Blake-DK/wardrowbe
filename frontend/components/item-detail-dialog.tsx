@@ -35,6 +35,7 @@ import {
   Star,
   ImageIcon,
   EyeOff,
+  Copy,
 } from 'lucide-react';
 import {
   Dialog,
@@ -123,6 +124,9 @@ interface ItemDetailDialogProps {
 
 // Images now use signed URLs from backend (item.image_url, item.thumbnail_url)
 
+// The server refuses more (backend app/schemas/item.py).
+const MAX_QUANTITY = 99;
+
 interface EditForm {
   name: string;
   type: string;
@@ -130,9 +134,11 @@ interface EditForm {
   brand: string;
   size: string;
   article_number: string;
+  source_url: string;
   primary_color: string;
   notes: string;
   favorite: boolean;
+  quantity: number;
   wash_interval: number | undefined;
 }
 
@@ -151,9 +157,11 @@ function editFormFromItem(item: Item): EditForm {
     brand: item.brand || '',
     size: item.tags?.size || '',
     article_number: item.tags?.article_number || '',
+    source_url: item.tags?.source_url || '',
     primary_color: primaryColorOfItem(item) || '',
     notes: item.notes || '',
     favorite: item.favorite,
+    quantity: item.quantity ?? 1,
     wash_interval: item.wash_interval ?? undefined,
   };
 }
@@ -205,9 +213,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     brand: '',
     size: '',
     article_number: '',
+    source_url: '',
     primary_color: '',
     notes: '',
     favorite: false,
+    quantity: 1,
     wash_interval: undefined,
   });
   const [tagDraft, setTagDraft] = useState<TagDraft>(() =>
@@ -291,6 +301,9 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
   const today = getUserToday();
 
+  // An edited product link must be a web address; the link in the details only opens http(s).
+  const sourceUrlInvalid = editForm.source_url.trim() !== '' && !webSite(editForm.source_url.trim());
+
   const handleSave = async () => {
     const base = editBase ?? item;
     // Only what the person changed since editing began; an untouched field is not sent at all.
@@ -307,6 +320,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
     if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
+    if (editForm.quantity !== before.quantity) data.quantity = editForm.quantity;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
     const tagChanges = diffTags(
       base.tags,
@@ -314,7 +328,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       editForm.primary_color || undefined,
       primaryColorOfItem(base),
     );
-    for (const key of ['size', 'article_number'] as const) {
+    if (sourceUrlInvalid) return;
+    for (const key of ['size', 'article_number', 'source_url'] as const) {
       const value = editForm[key].trim();
       if (value !== before[key]) tagChanges[key] = value || null;
     }
@@ -707,11 +722,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
           {/* Scrollable content */}
           <div className="flex-1 overflow-y-auto overscroll-contain p-6 pt-4">
-            <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
-            {/* Image Gallery */}
+            <div className="space-y-6 [&>*]:min-w-0">
+            {/* Image Gallery: on top, details below */}
             <div className="space-y-2">
               {/* Photos keep their shape; the space around them takes the photo background colour, in dark mode too. */}
-              <div className="relative aspect-square bg-tile rounded-lg overflow-hidden" style={{ backgroundColor: PHOTO_BACKGROUND }}>
+              <div className="relative aspect-square sm:aspect-auto sm:h-96 bg-tile rounded-lg overflow-hidden" style={{ backgroundColor: PHOTO_BACKGROUND }}>
                 {(() => {
                   const allImages = [
                     { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
@@ -775,50 +790,24 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               {(item.additional_images?.length > 0 || isEditing) && (
                 <div className="flex gap-1.5 overflow-x-auto">
                   <button
-                    className={`relative w-12 h-12 rounded border-2 overflow-hidden flex-shrink-0 ${activeImageIndex === 0 ? 'border-primary' : 'border-transparent'}`}
+                    className={`relative w-16 h-16 rounded border-2 overflow-hidden flex-shrink-0 ${activeImageIndex === 0 ? 'border-primary' : 'border-transparent'}`}
                     onClick={() => setActiveImageIndex(0)}
                   >
-                    <Image src={imageUrl} alt={t('view.primaryImage')} fill className="object-cover" sizes="48px" />
+                    <Image src={imageUrl} alt={t('view.primaryImage')} fill className="object-cover" sizes="64px" />
                   </button>
                   {(item.additional_images || []).map((img, idx) => (
                     <div key={img.id} className="relative flex-shrink-0">
                       <button
-                        className={`relative w-12 h-12 rounded border-2 overflow-hidden ${activeImageIndex === idx + 1 ? 'border-primary' : 'border-transparent'}`}
+                        className={`relative w-16 h-16 rounded border-2 overflow-hidden ${activeImageIndex === idx + 1 ? 'border-primary' : 'border-transparent'}`}
                         onClick={() => setActiveImageIndex(idx + 1)}
                       >
-                        <Image src={img.thumbnail_url || img.image_url} alt="" fill className="object-cover" sizes="48px" />
+                        <Image src={img.thumbnail_url || img.image_url} alt="" fill className="object-cover" sizes="64px" />
                       </button>
-                      {isEditing && (
-                        <div className="absolute -top-1 -right-1 flex gap-0.5">
-                          <button
-                            className="bg-primary text-primary-foreground rounded-full p-0.5 hover:bg-primary/90"
-                            title={t('titles.setAsPrimary')}
-                            aria-label={t('titles.setAsPrimary')}
-                            onClick={() => {
-                              setPrimary.mutate({ itemId: item.id, imageId: img.id });
-                              setActiveImageIndex(0);
-                            }}
-                          >
-                            <Star className="h-2.5 w-2.5" />
-                          </button>
-                          <button
-                            className="bg-destructive text-destructive-foreground rounded-full p-0.5 hover:bg-destructive/90"
-                            title={t('titles.deleteImage')}
-                            aria-label={t('titles.deleteImage')}
-                            onClick={() => {
-                              deleteImage.mutate({ itemId: item.id, imageId: img.id });
-                              if (activeImageIndex > idx) setActiveImageIndex((i) => i - 1);
-                            }}
-                          >
-                            <X className="h-2.5 w-2.5" />
-                          </button>
-                        </div>
-                      )}
                     </div>
                   ))}
                   {isEditing && (item.additional_images?.length || 0) < 4 && (
                     <label
-                      className="w-12 h-12 rounded border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary/50 flex-shrink-0"
+                      className="w-16 h-16 rounded border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary/50 flex-shrink-0"
                     >
                       {addImage.isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -840,6 +829,40 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     </label>
                   )}
                 </div>
+              )}
+              {isEditing && activeImageIndex > 0 && item.additional_images?.[activeImageIndex - 1] && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={setPrimary.isPending}
+                    onClick={() => {
+                      const img = item.additional_images[activeImageIndex - 1];
+                      setPrimary.mutate({ itemId: item.id, imageId: img.id });
+                      setActiveImageIndex(0);
+                    }}
+                  >
+                    <Star className="h-4 w-4 mr-1.5" />
+                    {t('actions.makeMainPhoto')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive hover:text-destructive"
+                    disabled={deleteImage.isPending}
+                    onClick={() => {
+                      const img = item.additional_images[activeImageIndex - 1];
+                      deleteImage.mutate({ itemId: item.id, imageId: img.id });
+                      setActiveImageIndex((i) => i - 1);
+                    }}
+                  >
+                    <X className="h-4 w-4 mr-1.5" />
+                    {t('actions.deletePhoto')}
+                  </Button>
+                </div>
+              )}
+              {isEditing && activeImageIndex === 0 && (item.additional_images?.length || 0) > 0 && (
+                <p className="text-xs text-muted-foreground">{t('mainPhotoHint')}</p>
               )}
               {!isEditing && (
                 <PhotoSuggestionCard
@@ -863,8 +886,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
             {/* Details */}
             <div className="space-y-4">
               {isEditing ? (
-                // Edit form
-                <div className="space-y-3">
+                // Edit form: two columns from sm up, long fields across both
+                <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
                   <div className="space-y-2">
                     <Label>{t('name')}</Label>
                     <Input
@@ -945,6 +968,40 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     </div>
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="item-quantity">{t('quantity')}</Label>
+                    <Input
+                      id="item-quantity"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_QUANTITY}
+                      className="w-24"
+                      value={editForm.quantity}
+                      onChange={(e) => {
+                        const n = parseInt(e.target.value, 10);
+                        const quantity = Number.isNaN(n) ? 1 : Math.min(MAX_QUANTITY, Math.max(1, n));
+                        setEditForm({ ...editForm, quantity });
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground">{t('quantityHint')}</p>
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="item-source-url">{t('productLink')}</Label>
+                    <Input
+                      id="item-source-url"
+                      type="url"
+                      inputMode="url"
+                      maxLength={500}
+                      placeholder="https://"
+                      value={editForm.source_url}
+                      aria-invalid={sourceUrlInvalid}
+                      onChange={(e) => setEditForm({ ...editForm, source_url: e.target.value })}
+                    />
+                    {sourceUrlInvalid && (
+                      <p className="text-xs text-destructive">{t('productLinkInvalid')}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
                     <Label>{t('primaryColor')}</Label>
                     <div className="flex gap-2">
                       <Select
@@ -974,7 +1031,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <Label>{t('notes')}</Label>
                     <Textarea
                       value={editForm.notes}
@@ -997,12 +1054,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       {t('view.washIntervalHint')}
                     </p>
                   </div>
-                  <ItemTagsEditor
-                    draft={tagDraft}
-                    onChange={setTagDraft}
-                    primaryColor={editForm.primary_color || undefined}
-                  />
-                  <div className="flex gap-2 pt-2">
+                  <div className="sm:col-span-2">
+                    <ItemTagsEditor
+                      draft={tagDraft}
+                      onChange={setTagDraft}
+                      primaryColor={editForm.primary_color || undefined}
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-2 sm:col-span-2">
                     <Button
                       variant="outline"
                       className="flex-1"
@@ -1013,7 +1072,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     <Button
                       className="flex-1"
                       onClick={handleSave}
-                      disabled={updateItem.isPending}
+                      disabled={updateItem.isPending || sourceUrlInvalid}
                     >
                       {updateItem.isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -1043,6 +1102,12 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <div className="flex items-center gap-2 text-sm">
                         <Tag className="h-4 w-4 text-muted-foreground" />
                         <span>{item.brand}</span>
+                      </div>
+                    )}
+                    {(item.quantity ?? 1) > 1 && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Copy className="h-4 w-4 text-muted-foreground" />
+                        <span>{t('view.quantity', { count: item.quantity ?? 1 })}</span>
                       </div>
                     )}
                     {(item.tags?.size || item.tags?.article_number) && (

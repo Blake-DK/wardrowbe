@@ -286,7 +286,9 @@
       "move": "Déplacer",
       "moved": "Déplacé dans la garde-robe de {name}",
       "moveError": "Cela n'a pas fonctionné. Veuillez réessayer.",
-      "tryOn": "Essayer"
+      "tryOn": "Essayer",
+      "makeMainPhoto": "Définir comme photo principale",
+      "deletePhoto": "Supprimer la photo"
     },
     "brand": "Marque",
     "size": "Taille",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analyse en cours...",
-      "deleteImage": "Supprimer l'image",
       "findMatchingOutfits": "Trouver des tenues assorties",
       "nextImage": "Image suivante",
       "previousImage": "Image précédente",
@@ -339,7 +340,6 @@
       "replaceImage": "Remplacer l'image",
       "rotateLeft": "Rotation à gauche",
       "rotateRight": "Rotation à droite",
-      "setAsPrimary": "Définir comme image principale",
       "splitPhoto": "Diviser la photo",
       "suggestOutfit": "Créer une tenue avec cet article",
       "toggleFavorite": "Basculer le favori",
@@ -376,7 +376,8 @@
       "wearsSinceWash": "Ports depuis le lavage : {current}/{max}",
       "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}",
       "size": "Taille {size}",
-      "articleNumber": "Réf. {number}"
+      "articleNumber": "Réf. {number}",
+      "quantity": "{count, plural, other {Vous en avez #}}"
     },
     "washInterval": "Intervalle de lavage",
     "photoSuggestion": {
@@ -400,7 +401,12 @@
         "worn_front": "Porté, devant",
         "worn_back": "Porté, dos"
       }
-    }
+    },
+    "quantity": "Quantité",
+    "quantityHint": "Combien d'exemplaires identiques vous possédez, par ex. deux joggings identiques.",
+    "mainPhotoHint": "Touchez une autre photo ci-dessous pour en faire la principale ou la supprimer.",
+    "productLink": "Lien du produit",
+    "productLinkInvalid": "Saisissez une adresse web commençant par https://"
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"
@@ -674,5 +680,6 @@
     "keepError": "Impossible d'archiver les doublons.",
     "dismissed": "Marqués comme articles différents.",
     "dismissError": "Impossible d'enregistrer."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# exemplaires}}"
 }

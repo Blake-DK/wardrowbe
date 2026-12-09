@@ -194,6 +194,56 @@ class TestItemCRUD:
         assert data["brand"] == "Test Brand"
 
     @pytest.mark.asyncio
+    async def test_quantity_defaults_to_one_and_can_be_set(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="pants",
+            name="Joggers",
+            image_path="test/joggers.jpg",
+            status=ItemStatus.ready,
+        )
+        db_session.add(item)
+        await db_session.commit()
+
+        url = f"/api/v1/items/{item.id}"
+        assert (await client.get(url, headers=auth_headers)).json()["quantity"] == 1
+
+        response = await client.patch(url, json={"quantity": 2}, headers=auth_headers)
+        assert response.status_code == 200, response.json()
+        assert response.json()["quantity"] == 2
+        assert (await client.get(url, headers=auth_headers)).json()["quantity"] == 2
+
+        for bad in (0, -1, 100):
+            response = await client.patch(url, json={"quantity": bad}, headers=auth_headers)
+            assert response.status_code == 422, bad
+
+    @pytest.mark.asyncio
+    async def test_product_link_must_be_a_web_address(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = ClothingItem(
+            user_id=test_user.id, type="pants", image_path="test/j.jpg", status=ItemStatus.ready
+        )
+        db_session.add(item)
+        await db_session.commit()
+        url = f"/api/v1/items/{item.id}"
+
+        link = "https://www.example.com/joggers"
+        response = await client.patch(
+            url, json={"tags": {"source_url": link}}, headers=auth_headers
+        )
+        assert response.status_code == 200, response.json()
+        assert response.json()["tags"]["source_url"] == link
+
+        for bad in ("javascript:alert(1)", "example.com/joggers", "ftp://example.com/x"):
+            response = await client.patch(
+                url, json={"tags": {"source_url": bad}}, headers=auth_headers
+            )
+            assert response.status_code == 422, bad
+
+    @pytest.mark.asyncio
     async def test_update_item_not_found(self, client: AsyncClient, test_user, auth_headers):
         """Test updating a non-existent item."""
         response = await client.patch(

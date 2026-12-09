@@ -3,7 +3,15 @@ from decimal import Decimal
 from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, computed_field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 
 from app.config import PHOTO_BACKGROUND
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
@@ -31,6 +39,20 @@ class ItemTags(BaseModel):
     source_url: str | None = Field(None, max_length=500)
     # The style or article number printed on the tag, e.g. from Scan the label.
     article_number: str | None = Field(None, max_length=100)
+
+    @field_validator("source_url")
+    @classmethod
+    def _web_address_only(cls, value: str | None) -> str | None:
+        # Shown as a link in the item window, so nothing but a web address is stored.
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if not value.lower().startswith(("http://", "https://")):
+            raise ValueError("Product link must start with http:// or https://")
+        return value
+
     # Tag keys changed by hand, kept so a later "re-analyse and replace" can leave them alone.
     # The server maintains it; whatever a client sends for it is ignored.
     user_edited_keys: list[str] = Field(default_factory=list)
@@ -39,6 +61,9 @@ class ItemTags(BaseModel):
 USER_TAG_KEYS = frozenset(
     {"size", "care_instructions", "source_url", "article_number", "user_edited_keys"}
 )
+
+
+MAX_QUANTITY = 99
 
 
 class ItemBase(BaseModel):
@@ -50,6 +75,7 @@ class ItemBase(BaseModel):
     purchase_date: date | None = None
     purchase_price: Decimal | None = Field(None, ge=0)
     favorite: bool = False
+    quantity: int = Field(default=1, ge=1, le=MAX_QUANTITY)
 
 
 class ItemCreate(ItemBase):
@@ -67,6 +93,7 @@ class ItemUpdate(BaseModel):
     purchase_date: date | None = None
     purchase_price: Decimal | None = Field(None, ge=0)
     favorite: bool | None = None
+    quantity: int | None = Field(None, ge=1, le=MAX_QUANTITY)
     tags: ItemTags | None = None
     colors: ColorList | None = None
     primary_color: ColorName | None = None

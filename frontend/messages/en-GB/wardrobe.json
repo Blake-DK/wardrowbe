@@ -286,7 +286,9 @@
       "move": "Move",
       "moved": "Moved to {name}'s wardrobe",
       "moveError": "That didn't work. Please try again.",
-      "tryOn": "Try on"
+      "tryOn": "Try on",
+      "makeMainPhoto": "Make main photo",
+      "deletePhoto": "Delete photo"
     },
     "brand": "Brand",
     "size": "Size",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analysis in progress...",
-      "deleteImage": "Delete image",
       "findMatchingOutfits": "Find matching outfits",
       "nextImage": "Next image",
       "previousImage": "Previous image",
@@ -339,7 +340,6 @@
       "replaceImage": "Replace image",
       "rotateLeft": "Rotate left",
       "rotateRight": "Rotate right",
-      "setAsPrimary": "Set as primary",
       "splitPhoto": "Split photo",
       "suggestOutfit": "Create outfit with this item",
       "toggleFavorite": "Toggle favourite",
@@ -376,7 +376,8 @@
       "wearsSinceWash": "Wears since wash: {current}/{max}",
       "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}",
       "size": "Size {size}",
-      "articleNumber": "Article number {number}"
+      "articleNumber": "Article number {number}",
+      "quantity": "{count, plural, other {You have # of these}}"
     },
     "washInterval": "Wash Interval",
     "photoSuggestion": {
@@ -400,7 +401,12 @@
         "worn_front": "Worn, front",
         "worn_back": "Worn, back"
       }
-    }
+    },
+    "quantity": "Quantity",
+    "quantityHint": "How many of this exact item you own, e.g. two pairs of the same joggers.",
+    "mainPhotoHint": "Tap another photo below to make it the main one or delete it.",
+    "productLink": "Product link",
+    "productLinkInvalid": "Enter a web address starting with https://"
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"
@@ -674,5 +680,6 @@
     "keepError": "Couldn't archive the duplicates.",
     "dismissed": "Marked as different items.",
     "dismissError": "Couldn't save that."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# of these}}"
 }

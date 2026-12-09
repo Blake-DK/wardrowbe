@@ -1,8 +1,11 @@
 """Shop pages that refuse plain requests: the browser-fetch service, the app's fallback to it,
 the tag's colour on the product page, and checking found photos against a tag-only photo."""
 
+import base64
 import html
 import json
+import os
+import threading
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -15,6 +18,7 @@ from app.services.photo_search import (
     TAG_PHOTO_NOTE,
     DownloadRefused,
     colour_variant_url,
+    download_image,
     fetch_page,
     find_clearer_photo,
     inditex_detail_url,
@@ -152,6 +156,137 @@ class TestFetchPageFallback:
 
         with pytest.raises(DownloadRefused, match="browser-fetch"):
             await fetch_page(SHOP_PAGE)
+
+
+PHOTO = "https://images.shop.example.com/products/hoodie/1-black"
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
+
+def _photo_mock(monkeypatch, photo_status, browser):
+    """The image host answers photo_status (a JPEG on 200); the browser answers browser."""
+    calls = []
+
+    def handler(request):
+        if request.url.host == "browser-fetch":
+            calls.append((request.url.path, json.loads(request.content)))
+            if isinstance(browser, Exception):
+                raise browser
+            return browser
+        if photo_status == 200:
+            return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=b"jpeg")
+        return httpx.Response(photo_status, headers={"content-type": "text/html"}, text="no")
+
+    async def _resolve(host, port):
+        return ["93.184.216.34"]
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(photo_search, "_resolve", _resolve)
+    monkeypatch.setattr(
+        photo_search,
+        "_http_client",
+        lambda: real(transport=httpx.MockTransport(handler), follow_redirects=False),
+    )
+    monkeypatch.setattr(
+        photo_search.httpx,
+        "AsyncClient",
+        lambda **kwargs: real(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    return calls
+
+
+def _browser_photo(content_type="image/png", data=PNG):
+    return httpx.Response(
+        200, json={"data": base64.b64encode(data).decode(), "content_type": content_type}
+    )
+
+
+class TestDownloadImageFallback:
+    @pytest.mark.asyncio
+    async def test_the_plain_download_goes_first_and_alone_when_it_works(self, monkeypatch):
+        _browser_on(monkeypatch)
+        calls = _photo_mock(monkeypatch, 200, _browser_photo())
+
+        assert await download_image(PHOTO) == (b"jpeg", ".jpg")
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_a_refused_photo_is_downloaded_through_the_browser(self, monkeypatch):
+        _browser_on(monkeypatch)
+        calls = _photo_mock(monkeypatch, 403, _browser_photo())
+
+        assert await download_image(PHOTO) == (PNG, ".png")
+        assert calls == [("/image", {"url": PHOTO, "timeout": photo_search.BROWSER_IMAGE_SECONDS})]
+
+    @pytest.mark.asyncio
+    async def test_without_the_service_a_refused_photo_stays_refused(self, monkeypatch):
+        _browser_on(monkeypatch, url="")
+        calls = _photo_mock(monkeypatch, 403, _browser_photo())
+
+        with pytest.raises(DownloadRefused):
+            await download_image(PHOTO)
+        assert calls == []
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "browser",
+        [
+            httpx.ConnectError("refused"),
+            httpx.Response(502, json={"error": "the photo answered 403"}),
+            _browser_photo(content_type="text/html"),
+            _browser_photo(data=b""),
+            httpx.Response(200, json={"data": "not base64!", "content_type": "image/png"}),
+        ],
+    )
+    async def test_a_browser_failure_is_a_refusal(self, monkeypatch, browser):
+        _browser_on(monkeypatch)
+        _photo_mock(monkeypatch, 403, browser)
+
+        with pytest.raises(DownloadRefused, match="browser-fetch"):
+            await download_image(PHOTO)
+
+
+class TestDevToolsPipe:
+    def test_answers_are_matched_by_id_and_events_skipped(self):
+        to_chrome_r, to_chrome_w = os.pipe()
+        from_chrome_r, from_chrome_w = os.pipe()
+
+        def chrome():
+            sent = os.read(to_chrome_r, 65536).split(b"\0")[0]
+            request = json.loads(sent)
+            os.write(from_chrome_w, json.dumps({"method": "Page.loadEventFired"}).encode() + b"\0")
+            reply = {"id": request["id"], "result": {"targetId": "t1"}}
+            os.write(from_chrome_w, json.dumps(reply).encode() + b"\0")
+
+        thread = threading.Thread(target=chrome)
+        thread.start()
+        tools = server.DevTools(to_chrome_w, from_chrome_r, deadline=server.time.monotonic() + 5)
+        try:
+            assert tools.call("Target.createTarget", {"url": "about:blank"}) == {"targetId": "t1"}
+        finally:
+            thread.join()
+            for fd in (to_chrome_r, to_chrome_w, from_chrome_r, from_chrome_w):
+                os.close(fd)
+
+    def test_a_silent_browser_times_out(self):
+        to_chrome_r, to_chrome_w = os.pipe()
+        from_chrome_r, from_chrome_w = os.pipe()
+        tools = server.DevTools(to_chrome_w, from_chrome_r, deadline=server.time.monotonic() + 0.2)
+        try:
+            with pytest.raises(server.FetchError, match="too long"):
+                tools.call("Page.navigate", {"url": PHOTO})
+        finally:
+            for fd in (to_chrome_r, to_chrome_w, from_chrome_r, from_chrome_w):
+                os.close(fd)
+
+    def test_image_mode_drives_chromium_over_the_pipe_not_dump_dom(self):
+        command = server.image_command("/tmp/p", server.user_agent("131"))
+
+        assert "--remote-debugging-pipe" in command
+        assert "--dump-dom" not in command
+        assert not any("virtual-time" in c for c in command)
+        assert "--user-data-dir=/tmp/p" in command
 
 
 class TestColourVariant:

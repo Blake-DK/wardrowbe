@@ -286,7 +286,9 @@
       "move": "Verschieben",
       "moved": "In {name}s Kleiderschrank verschoben",
       "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
-      "tryOn": "Anprobieren"
+      "tryOn": "Anprobieren",
+      "makeMainPhoto": "Als Hauptfoto festlegen",
+      "deletePhoto": "Foto löschen"
     },
     "brand": "Marke",
     "size": "Größe",
@@ -329,7 +331,6 @@
     },
     "titles": {
       "analysisInProgress": "Analyse läuft...",
-      "deleteImage": "Bild löschen",
       "findMatchingOutfits": "Passende Outfits finden",
       "nextImage": "Nächstes Bild",
       "previousImage": "Vorheriges Bild",
@@ -339,7 +340,6 @@
       "replaceImage": "Bild ersetzen",
       "rotateLeft": "Nach links drehen",
       "rotateRight": "Nach rechts drehen",
-      "setAsPrimary": "Als Hauptbild festlegen",
       "splitPhoto": "Foto aufteilen",
       "suggestOutfit": "Outfit mit diesem Teil erstellen",
       "toggleFavorite": "Favorit umschalten",
@@ -376,7 +376,8 @@
       "wearsSinceWash": "Getragen seit Wäsche: {current}/{max}",
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
       "size": "Größe {size}",
-      "articleNumber": "Art.-Nr. {number}"
+      "articleNumber": "Art.-Nr. {number}",
+      "quantity": "{count, plural, other {Du hast # davon}}"
     },
     "washInterval": "Waschintervall",
     "photoSuggestion": {
@@ -400,7 +401,12 @@
         "worn_front": "Getragen, vorne",
         "worn_back": "Getragen, hinten"
       }
-    }
+    },
+    "quantity": "Anzahl",
+    "quantityHint": "Wie viele genau gleiche Stücke du davon hast, z. B. zwei gleiche Jogginghosen.",
+    "mainPhotoHint": "Tippe unten auf ein anderes Foto, um es zum Hauptfoto zu machen oder zu löschen.",
+    "productLink": "Produktlink",
+    "productLinkInvalid": "Gib eine Webadresse ein, die mit https:// beginnt"
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"
@@ -674,5 +680,6 @@
     "keepError": "Die Duplikate konnten nicht archiviert werden.",
     "dismissed": "Als verschiedene Artikel markiert.",
     "dismissError": "Das konnte nicht gespeichert werden."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# Stück}}"
 }

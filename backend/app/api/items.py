@@ -39,6 +39,7 @@ from app.models.item import (
 from app.models.outfit import Outfit, OutfitItem
 from app.models.user import User
 from app.schemas.item import (
+    MAX_QUANTITY,
     AnalysisCompletion,
     AnalysisFailure,
     AnalysisInProgress,
@@ -316,6 +317,7 @@ async def create_item(
     colors: str | None = Form(None),
     primary_color: str | None = Form(None),
     favorite: bool = Form(False),
+    quantity: int = Form(1, ge=1, le=MAX_QUANTITY),
     skip_ai: bool = Form(False),
 ) -> ItemResponse:
     # Create item - use "unknown" if type not provided (AI will detect)
@@ -328,6 +330,7 @@ async def create_item(
         colors=colors.split(",") if colors else None,
         primary_color=primary_color,
         favorite=favorite,
+        quantity=quantity,
     )
     item = await _store_new_item(db, current_user, image, item_data, skip_ai)
     return ItemResponse.model_validate(item)

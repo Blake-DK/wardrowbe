@@ -145,3 +145,42 @@ describe('edit toggle', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 })
+
+describe('quantity', () => {
+  it('says how many you have only when there is more than one', () => {
+    const { unmount } = render(
+      <ItemDetailDialog item={{ ...item, quantity: 2 }} open onOpenChange={() => {}} />,
+      { wrapper: wrapperFor('en') },
+    )
+    expect(screen.getByText('You have 2 of these')).toBeInTheDocument()
+    unmount()
+
+    render(<ItemDetailDialog item={{ ...item, quantity: 1 }} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(screen.queryByText(/of these/)).not.toBeInTheDocument()
+  })
+})
+
+describe('main photo', () => {
+  it('makes the photo being shown the main one with a full-size button', async () => {
+    vi.mocked(api.post).mockResolvedValue(item)
+    const withPhotos = {
+      ...item,
+      additional_images: [
+        { id: 'img2', image_url: 'https://example.test/2.jpg', thumbnail_url: 'https://example.test/2t.jpg' },
+      ],
+    } as unknown as Item
+    render(<ItemDetailDialog item={withPhotos} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit item' }))
+    expect(screen.queryByRole('button', { name: 'Make main photo' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next image' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make main photo' }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/items/i1/images/img2/set-primary'),
+    )
+  })
+})
