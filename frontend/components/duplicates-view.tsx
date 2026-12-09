@@ -15,6 +15,7 @@ import {
   useNotDuplicates,
   type DuplicateGroup,
 } from '@/lib/hooks/use-duplicates';
+import { useItem } from '@/lib/hooks/use-items';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 
 function GroupCard({ group }: { group: DuplicateGroup }) {
@@ -26,7 +27,9 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
   const [keepId, setKeepId] = useState(group.items[0].id);
   // The item open in the full item window, to compare photos and details.
   const [openId, setOpenId] = useState<string | null>(null);
-  const openItem = group.items.find((i) => i.id === openId) ?? null;
+  // The window loads the item itself, so a photo made main or deleted there shows at once.
+  const { data: freshItem } = useItem(openId ?? '');
+  const openItem = freshItem ?? group.items.find((i) => i.id === openId) ?? null;
   const busy = keep.isPending || notDuplicates.isPending;
 
   return (

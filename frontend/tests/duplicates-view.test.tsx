@@ -33,6 +33,7 @@ function mockApi() {
   vi.mocked(global.fetch).mockImplementation(async (input, init) => {
     const url = String(input).split('?')[0]
     if (init?.method === 'POST') return new Response(url.includes('not-duplicates') ? null : '{}', { status: url.includes('not-duplicates') ? 204 : 200 })
+    if (url === '/api/v1/items/b') return new Response(JSON.stringify({ ...item('b'), name: 'Tee b, new main photo' }))
     if (url === '/api/v1/duplicates')
       return new Response(JSON.stringify({ groups: [{ reasons: ['photo', 'details'], items: [item('a'), item('b'), item('c')] }] }))
     return new Response('{}', { status: 404 })
@@ -88,6 +89,8 @@ describe('DuplicatesView', () => {
     expect(open).toHaveLength(3)
     fireEvent.click(open[1])
     expect(screen.getByRole('dialog')).toHaveTextContent('Tee b')
+    // The window shows the item as loaded now, not the copy the Duplicates list holds.
+    expect(await screen.findByText('Tee b, new main photo')).toBeInTheDocument()
     expect(within(group).getAllByRole('radio')[0]).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

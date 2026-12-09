@@ -4,6 +4,8 @@ import { queryKeys } from '@/lib/hooks/query-keys';
 export function invalidateItemCaches(queryClient: QueryClient, itemId: string) {
   queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId) });
+  // The Duplicates page holds its own copies of items (photos, names).
+  queryClient.invalidateQueries({ queryKey: queryKeys.duplicates });
 }
 
 export function invalidateItemWearCaches(queryClient: QueryClient, itemId: string) {
