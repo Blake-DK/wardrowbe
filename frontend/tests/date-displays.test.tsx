@@ -75,7 +75,8 @@ describe.each(CASES)('date displays under $locale', ({ locale, heading, emptyDat
 
   it('renders the history day heading and empty-day date on the app locale', () => {
     render(<HistoryPage />)
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(heading)
+    // The first h2 is the tab's title, the second the selected day.
+    expect(screen.getAllByRole('heading', { level: 2 })[1].textContent).toBe(heading)
     expect(screen.getByText(emptyDate)).toBeInTheDocument()
   })
 
