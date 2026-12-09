@@ -5,12 +5,14 @@ import SettingsPage from '@/app/dashboard/settings/page'
 
 vi.mock('@/lib/hooks/use-preferences', () => {
   const preferences = {}
+  // One object, as react-query keeps it: a new one each render would reset the card forever.
+  const wash = { types: [] }
   return {
     usePreferences: () => ({ data: preferences, isLoading: false }),
     useUpdatePreferences: () => ({ isPending: false, mutateAsync: vi.fn() }),
     useResetPreferences: () => ({ isPending: false, mutateAsync: vi.fn() }),
     useTestAIEndpoint: () => ({ mutateAsync: vi.fn() }),
-    useWashSettings: () => ({ data: { types: [] }, isLoading: false }),
+    useWashSettings: () => ({ data: wash, isLoading: false }),
     useSaveWashSettings: () => ({ isPending: false, mutateAsync: vi.fn() }),
   }
 })
