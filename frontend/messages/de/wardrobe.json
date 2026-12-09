@@ -376,7 +376,8 @@
       "wearsSinceWash": "Getragen seit Wäsche: {current}/{max}",
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
       "size": "Größe {size}",
-      "articleNumber": "Art.-Nr. {number}"
+      "articleNumber": "Art.-Nr. {number}",
+      "quantity": "{count, plural, other {Du hast # davon}}"
     },
     "washInterval": "Waschintervall",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "Getragen, vorne",
         "worn_back": "Getragen, hinten"
       }
-    }
+    },
+    "quantity": "Anzahl",
+    "quantityHint": "Wie viele genau gleiche Stücke du davon hast, z. B. zwei gleiche Jogginghosen."
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"
@@ -674,5 +677,6 @@
     "keepError": "Die Duplikate konnten nicht archiviert werden.",
     "dismissed": "Als verschiedene Artikel markiert.",
     "dismissError": "Das konnte nicht gespeichert werden."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# Stück}}"
 }

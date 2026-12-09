@@ -145,6 +145,8 @@ class ClothingItem(Base):
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     notes: Mapped[str | None] = mapped_column(Text)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    # How many identical pieces this item stands for (two pairs of the same joggers).
+    quantity: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     # Lifecycle
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)

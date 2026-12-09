@@ -89,11 +89,18 @@ def register(mcp: MCPServer) -> None:
         notes: str | None = None,
         favorite: bool | None = None,
         wash_interval: int | None = None,
+        quantity: int | None = None,
     ) -> dict:
-        """Update non-tag item fields (name, brand, notes, favorite, wash_interval).
+        """Update non-tag item fields (name, brand, notes, favorite, wash_interval, quantity:
+        how many identical pieces the item stands for, 1-99).
         Omitted fields are left unchanged; a field cannot be cleared here."""
         payload = present(
-            name=name, brand=brand, notes=notes, favorite=favorite, wash_interval=wash_interval
+            name=name,
+            brand=brand,
+            notes=notes,
+            favorite=favorite,
+            wash_interval=wash_interval,
+            quantity=quantity,
         )
         if not payload:
             raise ToolError("Provide at least one field to update")

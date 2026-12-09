@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Features
 
+* items have a quantity (default 1) for when you own more than one of the same thing, shown as ×2 on the wardrobe grid
 * Suggest Outfit takes an optional vibe, one sentence such as "relaxed but put together for brunch", and shows it with the outfit and in history
 * virtual try-on: see a garment from your wardrobe, or a photo of one, on your own full-body photo, rendered on your own server (off until a ComfyUI server is set up)
 * AI style insights on the AI Learning page: Claude reads your rated and worn outfits and writes up to five insights in your language, with the rule insights as the fallback

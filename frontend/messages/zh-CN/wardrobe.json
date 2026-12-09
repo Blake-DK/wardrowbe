@@ -376,7 +376,8 @@
       "wearsSinceWash": "清洗后穿着次数：{current}/{max}",
       "wornCount": "{count, plural, one {已穿着 # 次} other {已穿着 # 次}}",
       "size": "尺码 {size}",
-      "articleNumber": "货号 {number}"
+      "articleNumber": "货号 {number}",
+      "quantity": "{count, plural, other {你有 # 件}}"
     },
     "washInterval": "清洗间隔",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "上身正面",
         "worn_back": "上身背面"
       }
-    }
+    },
+    "quantity": "数量",
+    "quantityHint": "完全相同的单品有几件，例如两条一样的慢跑裤。"
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"
@@ -674,5 +677,6 @@
     "keepError": "无法归档重复单品。",
     "dismissed": "已标记为不同单品。",
     "dismissError": "无法保存。"
-  }
+  },
+  "quantityBadge": "{count, plural, other {# 件}}"
 }

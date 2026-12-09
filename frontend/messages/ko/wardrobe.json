@@ -376,7 +376,8 @@
       "wearsSinceWash": "세탁 후 착용: {current}/{max}",
       "wornCount": "{count, plural, other {#회 착용}}",
       "size": "사이즈 {size}",
-      "articleNumber": "품번 {number}"
+      "articleNumber": "품번 {number}",
+      "quantity": "{count, plural, other {#개 가지고 있어요}}"
     },
     "washInterval": "세탁 주기",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "착용 앞면",
         "worn_back": "착용 뒷면"
       }
-    }
+    },
+    "quantity": "수량",
+    "quantityHint": "똑같은 아이템을 몇 개 가지고 있는지 (예: 같은 조거 팬츠 2벌)."
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"
@@ -674,5 +677,6 @@
     "keepError": "중복 아이템을 보관하지 못했습니다.",
     "dismissed": "서로 다른 아이템으로 표시했습니다.",
     "dismissError": "저장하지 못했습니다."
-  }
+  },
+  "quantityBadge": "{count, plural, other {#개}}"
 }

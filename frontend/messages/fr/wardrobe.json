@@ -376,7 +376,8 @@
       "wearsSinceWash": "Ports depuis le lavage : {current}/{max}",
       "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}",
       "size": "Taille {size}",
-      "articleNumber": "Réf. {number}"
+      "articleNumber": "Réf. {number}",
+      "quantity": "{count, plural, other {Vous en avez #}}"
     },
     "washInterval": "Intervalle de lavage",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "Porté, devant",
         "worn_back": "Porté, dos"
       }
-    }
+    },
+    "quantity": "Quantité",
+    "quantityHint": "Combien d'exemplaires identiques vous possédez, par ex. deux joggings identiques."
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"
@@ -674,5 +677,6 @@
     "keepError": "Impossible d'archiver les doublons.",
     "dismissed": "Marqués comme articles différents.",
     "dismissError": "Impossible d'enregistrer."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# exemplaires}}"
 }

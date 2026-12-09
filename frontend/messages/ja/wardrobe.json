@@ -376,7 +376,8 @@
       "wearsSinceWash": "洗濯後の着用：{current}/{max}",
       "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
       "size": "サイズ {size}",
-      "articleNumber": "品番 {number}"
+      "articleNumber": "品番 {number}",
+      "quantity": "{count, plural, other {#点持っています}}"
     },
     "washInterval": "洗濯間隔",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "着用（正面）",
         "worn_back": "着用（背面）"
       }
-    }
+    },
+    "quantity": "数量",
+    "quantityHint": "まったく同じアイテムを何点持っているか（例：同じジョガーパンツを2本）。"
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"
@@ -674,5 +677,6 @@
     "keepError": "重複をアーカイブできませんでした。",
     "dismissed": "別のアイテムとして記録しました。",
     "dismissError": "保存できませんでした。"
-  }
+  },
+  "quantityBadge": "{count, plural, other {#点}}"
 }

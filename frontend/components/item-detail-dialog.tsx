@@ -35,6 +35,7 @@ import {
   Star,
   ImageIcon,
   EyeOff,
+  Copy,
 } from 'lucide-react';
 import {
   Dialog,
@@ -123,6 +124,9 @@ interface ItemDetailDialogProps {
 
 // Images now use signed URLs from backend (item.image_url, item.thumbnail_url)
 
+// The server refuses more (backend app/schemas/item.py).
+const MAX_QUANTITY = 99;
+
 interface EditForm {
   name: string;
   type: string;
@@ -133,6 +137,7 @@ interface EditForm {
   primary_color: string;
   notes: string;
   favorite: boolean;
+  quantity: number;
   wash_interval: number | undefined;
 }
 
@@ -154,6 +159,7 @@ function editFormFromItem(item: Item): EditForm {
     primary_color: primaryColorOfItem(item) || '',
     notes: item.notes || '',
     favorite: item.favorite,
+    quantity: item.quantity ?? 1,
     wash_interval: item.wash_interval ?? undefined,
   };
 }
@@ -208,6 +214,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     primary_color: '',
     notes: '',
     favorite: false,
+    quantity: 1,
     wash_interval: undefined,
   });
   const [tagDraft, setTagDraft] = useState<TagDraft>(() =>
@@ -307,6 +314,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
     if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
+    if (editForm.quantity !== before.quantity) data.quantity = editForm.quantity;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
     const tagChanges = diffTags(
       base.tags,
@@ -945,6 +953,24 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     </div>
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="item-quantity">{t('quantity')}</Label>
+                    <Input
+                      id="item-quantity"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_QUANTITY}
+                      className="w-24"
+                      value={editForm.quantity}
+                      onChange={(e) => {
+                        const n = parseInt(e.target.value, 10);
+                        const quantity = Number.isNaN(n) ? 1 : Math.min(MAX_QUANTITY, Math.max(1, n));
+                        setEditForm({ ...editForm, quantity });
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground">{t('quantityHint')}</p>
+                  </div>
+                  <div className="space-y-2">
                     <Label>{t('primaryColor')}</Label>
                     <div className="flex gap-2">
                       <Select
@@ -1043,6 +1069,12 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <div className="flex items-center gap-2 text-sm">
                         <Tag className="h-4 w-4 text-muted-foreground" />
                         <span>{item.brand}</span>
+                      </div>
+                    )}
+                    {(item.quantity ?? 1) > 1 && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Copy className="h-4 w-4 text-muted-foreground" />
+                        <span>{t('view.quantity', { count: item.quantity ?? 1 })}</span>
                       </div>
                     )}
                     {(item.tags?.size || item.tags?.article_number) && (

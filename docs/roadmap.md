@@ -2,6 +2,13 @@
 
 Ideas planned for this fork, not yet built. Newest first.
 
+## Built: item quantity (December 2026)
+
+An item can stand for several identical pieces, such as two pairs of the same joggers:
+`clothing_items.quantity` (1 to 99, default 1, reversible migration), editable in the item window,
+shown there as "You have 2 of these" and as a ×2 badge on the wardrobe grid, and settable through
+the MCP `update_item` tool. Wear, wash and suggestions still treat the item as one piece.
+
 ## Built: vibe on Suggest Outfit (December 2026)
 
 An optional one-line box under the occasion chips ("relaxed but put together for brunch", up to

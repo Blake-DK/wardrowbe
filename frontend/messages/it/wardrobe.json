@@ -376,7 +376,8 @@
       "wearsSinceWash": "Utilizzi dal lavaggio: {current}/{max}",
       "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}",
       "size": "Taglia {size}",
-      "articleNumber": "Cod. {number}"
+      "articleNumber": "Cod. {number}",
+      "quantity": "{count, plural, other {Ne hai #}}"
     },
     "washInterval": "Intervallo lavaggio",
     "photoSuggestion": {
@@ -400,7 +401,9 @@
         "worn_front": "Indossato, davanti",
         "worn_back": "Indossato, retro"
       }
-    }
+    },
+    "quantity": "Quantità",
+    "quantityHint": "Quanti capi identici possiedi, ad es. due pantaloni da jogging uguali."
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"
@@ -674,5 +677,6 @@
     "keepError": "Impossibile archiviare i duplicati.",
     "dismissed": "Segnati come articoli diversi.",
     "dismissError": "Impossibile salvare."
-  }
+  },
+  "quantityBadge": "{count, plural, other {# pezzi}}"
 }

@@ -41,6 +41,9 @@ USER_TAG_KEYS = frozenset(
 )
 
 
+MAX_QUANTITY = 99
+
+
 class ItemBase(BaseModel):
     type: str = Field(default="unknown", max_length=50)  # Default to unknown, AI will detect
     subtype: str | None = Field(None, max_length=50)
@@ -50,6 +53,7 @@ class ItemBase(BaseModel):
     purchase_date: date | None = None
     purchase_price: Decimal | None = Field(None, ge=0)
     favorite: bool = False
+    quantity: int = Field(default=1, ge=1, le=MAX_QUANTITY)
 
 
 class ItemCreate(ItemBase):
@@ -67,6 +71,7 @@ class ItemUpdate(BaseModel):
     purchase_date: date | None = None
     purchase_price: Decimal | None = Field(None, ge=0)
     favorite: bool | None = None
+    quantity: int | None = Field(None, ge=1, le=MAX_QUANTITY)
     tags: ItemTags | None = None
     colors: ColorList | None = None
     primary_color: ColorName | None = None

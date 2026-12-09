@@ -31,11 +31,19 @@ async def test_update_item_does_not_stamp(call_tool, make_item, test_user):
 
 
 @pytest.mark.asyncio
+async def test_update_item_sets_quantity(call_tool, make_item, test_user):
+    item = await make_item(test_user)
+    result = await call_tool("update_item", {"item_id": str(item.id), "quantity": 3})
+    assert result["quantity"] == 3
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
         ("set_item_tags", {}),
         ("update_item", {}),
+        ("update_item", {"quantity": 0}),
         ("set_item_tags", {"type": "cape"}),
         ("set_item_tags", {"material": "unobtainium"}),
         ("set_item_tags", {"style": ["casual", "swashbuckling"]}),

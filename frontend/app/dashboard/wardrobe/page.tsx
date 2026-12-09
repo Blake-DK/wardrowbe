@@ -141,9 +141,17 @@ function ItemCard({
             className="bg-background/80 backdrop-blur-sm"
           />
         </div>
-        {item.favorite && (
-          <div className="absolute top-2 right-2 z-10">
-            <Heart className="h-4 w-4 fill-red-500 text-red-500" />
+        {(item.favorite || (item.quantity ?? 1) > 1) && (
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+            {(item.quantity ?? 1) > 1 && (
+              <span
+                className="bg-background/80 backdrop-blur-sm rounded-full px-1.5 text-xs font-medium tabular-nums"
+                title={t('quantityBadge', { count: item.quantity ?? 1 })}
+              >
+                ×{item.quantity}
+              </span>
+            )}
+            {item.favorite && <Heart className="h-4 w-4 fill-red-500 text-red-500" />}
           </div>
         )}
         {neverSuggested && (

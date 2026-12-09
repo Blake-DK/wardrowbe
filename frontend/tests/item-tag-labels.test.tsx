@@ -145,3 +145,19 @@ describe('edit toggle', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 })
+
+describe('quantity', () => {
+  it('says how many you have only when there is more than one', () => {
+    const { unmount } = render(
+      <ItemDetailDialog item={{ ...item, quantity: 2 }} open onOpenChange={() => {}} />,
+      { wrapper: wrapperFor('en') },
+    )
+    expect(screen.getByText('You have 2 of these')).toBeInTheDocument()
+    unmount()
+
+    render(<ItemDetailDialog item={{ ...item, quantity: 1 }} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(screen.queryByText(/of these/)).not.toBeInTheDocument()
+  })
+})
