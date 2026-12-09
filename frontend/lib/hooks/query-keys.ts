@@ -26,6 +26,7 @@ export const queryKeys = {
   features: ['features'] as const,
   weather: ['weather'] as const,
   preferences: ['preferences'] as const,
+  washSettings: ['wash-settings'] as const,
   family: ['family'] as const,
   apiKeys: ['api-keys'] as const,
   duplicates: ['duplicates'] as const,

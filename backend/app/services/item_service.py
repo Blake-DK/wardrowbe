@@ -18,13 +18,14 @@ from app.models.item import (
     TaggingStatus,
     WashHistory,
 )
+from app.models.preference import UserPreference
 from app.schemas.item import (
     USER_TAG_KEYS,
     ItemCreate,
     ItemFilter,
     ItemFilterFields,
     ItemUpdate,
-    default_wash_interval,
+    wash_interval_for,
 )
 from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
@@ -691,12 +692,15 @@ class ItemService:
                 ClothingItem.id.in_(item_ids), ClothingItem.user_id == user_id
             )
         )
+        own_numbers = (
+            await self.db.scalar(
+                select(UserPreference.wash_intervals).where(UserPreference.user_id == user_id)
+            )
+        ) or {}
         histories = []
         for item in result.scalars().all():
-            effective_interval = (
-                item.wash_interval
-                if item.wash_interval is not None
-                else default_wash_interval(item.type)
+            effective_interval = wash_interval_for(
+                item.type, item.wash_interval, own_numbers.get(item.type)
             )
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.

@@ -94,3 +94,41 @@ export function useTestAIEndpoint() {
     },
   });
 }
+
+export interface WashType {
+  type: string;
+  default: number;
+  own: number | null;
+  items: number;
+}
+
+export function useWashSettings() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.washSettings,
+    queryFn: () => api.get<{ types: WashType[] }>('/users/me/preferences/wash'),
+    enabled: status !== 'loading',
+  });
+}
+
+export function useSaveWashSettings() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: (washIntervals: Record<string, number>) => {
+      applySessionToken(session);
+      return api.patch<{ types: WashType[] }>('/users/me/preferences/wash', {
+        wash_intervals: washIntervals,
+      });
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.washSettings, data);
+      // Items show their wash count and "needs a wash" from these numbers.
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.everyItem });
+    },
+  });
+}

@@ -4,16 +4,26 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import func, select, update
 
 from app.config import get_settings
 from app.database import DbSession
+from app.models.item import ClothingItem
 from app.models.user import User
 from app.schemas.outfit import stored_occasion_or_default
-from app.schemas.preference import PreferenceResponse, PreferenceUpdate, StyleProfile
+from app.schemas.preference import (
+    PreferenceResponse,
+    PreferenceUpdate,
+    StyleProfile,
+    WashIntervalsUpdate,
+    WashSettings,
+    WashType,
+)
 from app.services.preference_service import PreferenceService
 from app.utils.ai_endpoints import endpoint_api_key, find_stored_endpoint, public_endpoint
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+from app.utils.garment_vocabulary import default_wash_interval, wash_interval_for
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -103,6 +113,61 @@ async def reset_preferences(
     service = PreferenceService(db)
     preferences = await service.reset_preferences(current_user.id)
     return _build_preference_response(preferences)
+
+
+async def _wash_settings(db, user_id: UUID, own: dict) -> WashSettings:
+    counts = await db.execute(
+        select(ClothingItem.type, func.count())
+        .where(ClothingItem.user_id == user_id, ClothingItem.is_archived.is_(False))
+        .group_by(ClothingItem.type)
+        .order_by(ClothingItem.type)
+    )
+    return WashSettings(
+        types=[
+            WashType(type=t, default=default_wash_interval(t), own=own.get(t), items=n)
+            for t, n in counts.all()
+        ]
+    )
+
+
+@router.get("/wash", response_model=WashSettings)
+async def get_wash_settings(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WashSettings:
+    preferences = await PreferenceService(db).get_or_create_preferences(current_user.id)
+    return await _wash_settings(db, current_user.id, preferences.wash_intervals or {})
+
+
+@router.patch("/wash", response_model=WashSettings)
+async def set_wash_settings(
+    data: WashIntervalsUpdate,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WashSettings:
+    """Store the person's own wears before a wash and re-check which items need a wash."""
+    user_id = current_user.id
+    preferences = await PreferenceService(db).get_or_create_preferences(user_id)
+    own = dict(data.wash_intervals)
+    preferences.wash_intervals = own
+    items = await db.execute(
+        select(ClothingItem.id, ClothingItem.type, ClothingItem.wears_since_wash).where(
+            ClothingItem.user_id == user_id, ClothingItem.wash_interval.is_(None)
+        )
+    )
+    due: dict[bool, list[UUID]] = {True: [], False: []}
+    for item_id, item_type, wears in items.all():
+        limit = wash_interval_for(item_type, None, own.get(item_type))
+        due[(wears or 0) >= limit].append(item_id)
+    for needs_wash, ids in due.items():
+        if ids:
+            await db.execute(
+                update(ClothingItem).where(ClothingItem.id.in_(ids)).values(needs_wash=needs_wash)
+            )
+    await db.commit()
+    # Items already loaded in this session carry the old numbers.
+    db.expire_all()
+    return await _wash_settings(db, user_id, own)
 
 
 @router.post("/excluded-items/{item_id}", response_model=dict)

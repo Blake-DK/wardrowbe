@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Features
 
+* Settings has a Washing section: your own number of wears before a wash for each kind of clothing in your wardrobe, instead of the built-in one (an item's own number still wins)
 * photo search downloads a shop's photo through the browser when the shop's image server turns the plain download away (ASOS)
 * items have a quantity (default 1) for when you own more than one of the same thing, shown as ×2 on the wardrobe grid
 * Suggest Outfit takes an optional vibe, one sentence such as "relaxed but put together for brunch", and shows it with the outfit and in history

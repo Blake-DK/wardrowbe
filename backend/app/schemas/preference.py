@@ -1,10 +1,11 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
+from app.utils.garment_vocabulary import MAX_WASH_INTERVAL
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
@@ -201,3 +202,26 @@ class PreferenceResponse(PreferenceBase):
 
     class Config:
         from_attributes = True
+
+
+WashTypeName = Annotated[str, StringConstraints(min_length=1, max_length=50)]
+WashWears = Annotated[int, Field(ge=1, le=MAX_WASH_INTERVAL)]
+
+
+class WashIntervalsUpdate(BaseModel):
+    """The person's own wears before a wash, by clothing type; it replaces the stored set."""
+
+    wash_intervals: dict[WashTypeName, WashWears] = Field(max_length=200)
+
+
+class WashType(BaseModel):
+    type: str
+    default: int
+    own: int | None = None
+    items: int
+
+
+class WashSettings(BaseModel):
+    """The clothing types in the person's wardrobe, with the default and their own number."""
+
+    types: list[WashType]

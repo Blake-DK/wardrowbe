@@ -15,9 +15,11 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    inspect,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm.base import NO_VALUE
 
 from app.database import Base
 
@@ -174,6 +176,13 @@ class ClothingItem(Base):
         cascade="all, delete-orphan",
         order_by="ItemImage.position",
     )
+
+    @property
+    def loaded_owner_wash_interval(self) -> int | None:
+        """The owner's own wears before a wash for this type (Settings), when it came with the
+        item's query; None otherwise. Never loads it: a lazy load cannot run in async code."""
+        value = inspect(self).attrs.owner_wash_interval.loaded_value
+        return None if value is NO_VALUE else value
 
 
 class ItemHistory(Base):
