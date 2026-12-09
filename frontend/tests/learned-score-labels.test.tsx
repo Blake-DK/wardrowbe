@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import LearningPage from '@/app/dashboard/learning/page'
+import LearningPage from '@/app/dashboard/outfits/(tabs)/insights/page'
 
 vi.unmock('next-intl')
 

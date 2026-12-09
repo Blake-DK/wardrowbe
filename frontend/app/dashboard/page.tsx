@@ -43,6 +43,7 @@ import { formatShortDate } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 function WeatherCard() {
   const { data: weather, isLoading, isError } = useWeather();
@@ -116,7 +117,7 @@ function WeatherCard() {
         )}
         {aiUiEnabled && (
           <Button size="sm" className="w-full mt-3" asChild>
-            <Link href="/dashboard/suggest">
+            <Link href={OUTFIT_TABS.plan}>
               <Sparkles className="h-4 w-4 mr-1" />
               {t('weather.getOutfitSuggestion')}
             </Link>
@@ -202,7 +203,7 @@ function PendingOutfitsCard() {
             <Badge variant="secondary" className="ml-1">{data?.total || pendingOutfits.length}</Badge>
           </CardTitle>
           {(data?.total ?? 0) > 2 && (
-            <Link href="/dashboard/history" className="text-xs text-muted-foreground hover:text-foreground">
+            <Link href={`${OUTFIT_TABS.saved}?filter=unanswered`} className="text-xs text-muted-foreground hover:text-foreground">
               {tc('viewAll')}
             </Link>
           )}
@@ -523,7 +524,7 @@ function InsightsCard() {
             {t('insights.title')}
           </CardTitle>
           {insights.length > 3 && (
-            <Link href="/dashboard/analytics" className="text-sm text-muted-foreground hover:text-foreground flex items-center">
+            <Link href={OUTFIT_TABS.statistics} className="text-sm text-muted-foreground hover:text-foreground flex items-center">
               {tc('viewAll')} <ChevronRight className="h-4 w-4" />
             </Link>
           )}
@@ -606,7 +607,7 @@ function QuickActionsCard() {
         </Button>
         {aiUiEnabled && (
           <Button asChild variant="outline" className="w-full justify-start">
-            <Link href="/dashboard/suggest">
+            <Link href={OUTFIT_TABS.plan}>
               <Sparkles className="mr-2 h-4 w-4" />
               {t('quickActions.getOutfitSuggestion')}
             </Link>

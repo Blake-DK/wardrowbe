@@ -39,6 +39,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { RATING_MAX } from '@/lib/generated/scales';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 function StatCard({
   title,
@@ -315,7 +316,7 @@ function NoLearningData({ onRecompute, isRefreshing }: { onRecompute: () => void
           {t('noData.description')}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <Link href="/dashboard/suggest" className="w-full sm:w-auto">
+          <Link href={OUTFIT_TABS.plan} className="w-full sm:w-auto">
             <Button className="w-full sm:w-auto">
               <Sparkles className="h-4 w-4 mr-2" />
               {t('noData.getOutfitSuggestions')}
@@ -376,7 +377,7 @@ export default function LearningPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+            <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
             <p className="text-muted-foreground">{t('subtitle')}</p>
           </div>
         </div>
@@ -399,7 +400,7 @@ export default function LearningPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+          <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
           <p className="text-muted-foreground">
             {profile.has_learning_data
               ? t('subtitle')

@@ -115,6 +115,7 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
 import { PHOTO_BACKGROUND } from '@/lib/colors';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 interface ItemDetailDialogProps {
   item: Item | null;
@@ -555,7 +556,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         size="icon"
                         onClick={() => {
                           onOpenChange(false);
-                          router.push(`/dashboard/suggest?item=${item.id}`);
+                          router.push(`${OUTFIT_TABS.plan}?item=${item.id}`);
                         }}
                         disabled={item.status !== 'ready'}
                         title={t('titles.suggestOutfit')}

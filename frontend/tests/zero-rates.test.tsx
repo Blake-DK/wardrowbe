@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import AnalyticsPage from '@/app/dashboard/analytics/page'
+import AnalyticsPage from '@/app/dashboard/outfits/(tabs)/insights/statistics/page'
 import DashboardPage from '@/app/dashboard/page'
-import LearningPage from '@/app/dashboard/learning/page'
+import LearningPage from '@/app/dashboard/outfits/(tabs)/insights/page'
 import { useAnalytics } from '@/lib/hooks/use-analytics'
 import { useLearning } from '@/lib/hooks/use-learning'
 

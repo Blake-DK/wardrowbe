@@ -1,8 +1,5 @@
 {
-  "aiLearning": "AI 학습",
-  "achievements": "업적",
   "tryOn": "가상 피팅",
-  "analytics": "분석",
   "brandAlt": "wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "언어 변경",
@@ -10,17 +7,13 @@
   "dashboard": "대시보드",
   "family": "가족",
   "familyFeed": "가족 피드",
-  "history": "기록",
   "notifications": "알림",
   "openSidebar": "사이드바 열기",
   "outfits": "코디",
-  "pairings": "조합",
   "photoMatching": "사진 매칭",
   "settings": "설정",
   "settingsSection": "설정",
   "signOut": "로그아웃",
-  "suggest": "추천",
-  "suggestOutfit": "코디 추천",
   "toggleTheme": "테마 전환",
   "userFallback": "사용자",
   "wardrobe": "옷장",
@@ -29,5 +22,16 @@
   "actingAs": "{name}님의 계정을 사용 중",
   "switchBack": "돌아가기",
   "shoppingList": "쇼핑 목록",
-  "duplicates": "중복"
+  "duplicates": "중복",
+  "outfitTabs": {
+    "plan": "계획",
+    "calendar": "캘린더",
+    "saved": "저장됨",
+    "insights": "인사이트"
+  },
+  "insightSections": {
+    "style": "내 스타일",
+    "statistics": "통계",
+    "achievements": "업적"
+  }
 }

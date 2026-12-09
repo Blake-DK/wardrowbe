@@ -1,8 +1,5 @@
 {
-  "aiLearning": "KI-Lernprofil",
-  "achievements": "Erfolge",
   "tryOn": "Anprobe",
-  "analytics": "Statistiken",
   "brandAlt": "wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "Sprache ändern",
@@ -10,17 +7,13 @@
   "dashboard": "Dashboard",
   "family": "Familie",
   "familyFeed": "Familien-Feed",
-  "history": "Verlauf",
   "notifications": "Benachrichtigungen",
   "openSidebar": "Seitenleiste öffnen",
   "outfits": "Outfits",
-  "pairings": "Kombinationen",
   "photoMatching": "Foto-Abgleich",
   "settings": "Einstellungen",
   "settingsSection": "Einstellungen",
   "signOut": "Abmelden",
-  "suggest": "Vorschlagen",
-  "suggestOutfit": "Outfit vorschlagen",
   "toggleTheme": "Design wechseln",
   "userFallback": "Benutzer",
   "wardrobe": "Kleiderschrank",
@@ -29,5 +22,16 @@
   "actingAs": "Du nutzt das Konto von {name}",
   "switchBack": "Zurückwechseln",
   "shoppingList": "Einkaufsliste",
-  "duplicates": "Duplikate"
+  "duplicates": "Duplikate",
+  "outfitTabs": {
+    "plan": "Planen",
+    "calendar": "Kalender",
+    "saved": "Gespeichert",
+    "insights": "Einblicke"
+  },
+  "insightSections": {
+    "style": "Dein Stil",
+    "statistics": "Statistik",
+    "achievements": "Erfolge"
+  }
 }

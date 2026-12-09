@@ -1,4 +1,5 @@
 const createNextIntlPlugin = require('next-intl/plugin');
+const outfitRedirects = require('./outfit-redirects');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -15,6 +16,9 @@ const nextConfig = {
   // runtime BACKEND_URL in the prebuilt image.
   // OAuth discovery for MCP clients lives at the site root, which the reverse proxy sends here;
   // the rewrite is to a route handler of this app, so it needs nothing from the environment.
+  async redirects() {
+    return outfitRedirects;
+  },
   async rewrites() {
     return [
       { source: '/.well-known/oauth-authorization-server', destination: '/oauth-metadata/authorization-server' },

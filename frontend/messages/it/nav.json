@@ -1,8 +1,5 @@
 {
-  "aiLearning": "Apprendimento IA",
-  "achievements": "Traguardi",
   "tryOn": "Prova virtuale",
-  "analytics": "Analisi",
   "brandAlt": "Wardrowbe",
   "brandName": "Wardrowbe",
   "changeLanguage": "Cambia lingua",
@@ -10,17 +7,13 @@
   "dashboard": "Cruscotto",
   "family": "Famiglia",
   "familyFeed": "Feed Famiglia",
-  "history": "Cronologia",
   "notifications": "Notifiche",
   "openSidebar": "Apri barra laterale",
   "outfits": "Outfit",
-  "pairings": "Abbinamenti",
   "photoMatching": "Abbinamento foto",
   "settings": "Impostazioni",
   "settingsSection": "Impostazioni",
   "signOut": "Esci",
-  "suggest": "Suggerisci",
-  "suggestOutfit": "Suggerisci Outfit",
   "toggleTheme": "Cambia tema",
   "userFallback": "Utente",
   "wardrobe": "Guardaroba",
@@ -29,5 +22,16 @@
   "actingAs": "Stai usando l'account di {name}",
   "switchBack": "Torna indietro",
   "shoppingList": "Lista della spesa",
-  "duplicates": "Duplicati"
+  "duplicates": "Duplicati",
+  "outfitTabs": {
+    "plan": "Pianifica",
+    "calendar": "Calendario",
+    "saved": "Salvati",
+    "insights": "Approfondimenti"
+  },
+  "insightSections": {
+    "style": "Il tuo stile",
+    "statistics": "Statistiche",
+    "achievements": "Traguardi"
+  }
 }

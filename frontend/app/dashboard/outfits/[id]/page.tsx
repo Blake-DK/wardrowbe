@@ -34,6 +34,7 @@ import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useDescribeError } from '@/lib/errors';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 export default function OutfitDetailPage() {
   const typeLabel = useTypeLabel();
@@ -106,7 +107,7 @@ export default function OutfitDetailPage() {
     try {
       await deleteMutation.mutateAsync(outfit.id);
       toast.success(t('detail.deleted'));
-      router.push('/dashboard/outfits');
+      router.push(OUTFIT_TABS.saved);
     } catch (error) {
       toast.error(describeError(error, t('detail.deleteError')));
     }
@@ -118,7 +119,7 @@ export default function OutfitDetailPage() {
     <div className="space-y-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between gap-4">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/dashboard/outfits">
+          <Link href={OUTFIT_TABS.saved}>
             <ChevronLeft className="h-4 w-4 mr-1" />
             {t('detail.backToOutfits')}
           </Link>
@@ -325,7 +326,7 @@ export default function OutfitDetailPage() {
             </div>
             {wearInstancesData.has_more && (
               <Button variant="link" size="sm" asChild className="mt-2 px-0">
-                <Link href={`/dashboard/outfits?filter=worn&cloned_from=${outfit.id}`}>
+                <Link href={`${OUTFIT_TABS.saved}?filter=worn`}>
                   {t('detail.seeAll')}
                 </Link>
               </Button>

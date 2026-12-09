@@ -1,8 +1,5 @@
 {
-  "aiLearning": "Apprentissage IA",
-  "achievements": "Succès",
   "tryOn": "Essayage",
-  "analytics": "Statistiques",
   "brandAlt": "wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "Changer la langue",
@@ -10,17 +7,13 @@
   "dashboard": "Tableau de bord",
   "family": "Famille",
   "familyFeed": "Fil famille",
-  "history": "Historique",
   "notifications": "Notifications",
   "openSidebar": "Ouvrir le menu",
   "outfits": "Tenues",
-  "pairings": "Combinaisons",
   "photoMatching": "Correspondance des photos",
   "settings": "Paramètres",
   "settingsSection": "Paramètres",
   "signOut": "Se déconnecter",
-  "suggest": "Suggérer",
-  "suggestOutfit": "Suggérer une tenue",
   "toggleTheme": "Changer de thème",
   "userFallback": "Utilisateur",
   "wardrobe": "Garde-robe",
@@ -29,5 +22,16 @@
   "actingAs": "Vous utilisez le compte de {name}",
   "switchBack": "Revenir",
   "shoppingList": "Liste d'achats",
-  "duplicates": "Doublons"
+  "duplicates": "Doublons",
+  "outfitTabs": {
+    "plan": "Planifier",
+    "calendar": "Calendrier",
+    "saved": "Enregistrés",
+    "insights": "Analyses"
+  },
+  "insightSections": {
+    "style": "Votre style",
+    "statistics": "Statistiques",
+    "achievements": "Succès"
+  }
 }

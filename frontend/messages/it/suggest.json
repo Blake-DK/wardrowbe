@@ -109,5 +109,11 @@
     "label": "Atmosfera (facoltativa)",
     "placeholder": "Facoltativo: l'atmosfera, ad es. rilassato ma curato per un brunch",
     "shown": "«{vibe}»"
+  },
+  "otherWays": {
+    "byHand": "Crealo tu",
+    "byHandHint": "Scegli i capi nello Studio",
+    "aroundItem": "Attorno a un capo",
+    "aroundItemHint": "Scegli un capo e ricevi più outfit con quello"
   }
 }

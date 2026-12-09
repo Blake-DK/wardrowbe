@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "Auf Anfrage",
     "legendScheduled": "Geplant",
-    "monthlyCount": "{count, plural, one {# Outfit} other {# Outfits}} diesen Monat",
     "nextMonth": "Nächster Monat",
-    "noOutfitsOnDay": "Keine Outfits an diesem Tag",
-    "outfitCount": "{count, plural, one {# Outfit} other {# Outfits}}",
     "previousMonth": "Vorheriger Monat",
     "weekDays": {
       "fri": "Fr",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "Noch keine KI-Vorschläge.",
     "all": "Noch keine Outfits. Erstelle deinen ersten Look!",
     "myLooks": "Noch keine Lookbook-Vorlagen.",
     "pairings": "Noch keine Kombinationen.",
     "replacements": "Noch keine Ersatz-Outfits.",
-    "worn": "Noch keine getragenen Outfits."
+    "worn": "Noch keine getragenen Outfits.",
+    "saved": "Noch nichts gespeichert. Outfits, die du erstellst oder annimmst, erscheinen hier.",
+    "unanswered": "Keine Vorschläge warten auf eine Antwort.",
+    "dismissed": "Keine abgelehnten Vorschläge."
   },
   "filters": {
-    "ai": "KI",
     "all": "Alle",
     "lookbook": "Lookbook",
     "pairings": "Kombinationen",
     "replacements": "Ersatz",
-    "worn": "Getragen"
+    "worn": "Getragen",
+    "saved": "Gespeichert",
+    "unanswered": "Offene Vorschläge",
+    "dismissed": "Abgelehnt"
   },
   "itemPicker": {
     "loadingMore": "Mehr wird geladen...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "Neues Outfit",
   "search": "Lookbook durchsuchen...",
-  "subtitle": "Deine Looks, getragenen Outfits und KI-Vorschläge",
   "title": "Outfits",
-  "totalCount": "{count} insgesamt",
-  "viewCalendar": "Kalender",
-  "viewList": "Liste",
-  "viewToggle": "Ansicht wechseln"
+  "totalCount": "{count} insgesamt"
 }

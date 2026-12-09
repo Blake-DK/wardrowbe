@@ -539,18 +539,6 @@ export interface Pairing
   feedback: Pick<FeedbackSummary, 'rating' | 'comment' | 'worn_at'> | null;
 }
 
-export interface PairingListResponse {
-  pairings: Pairing[];
-  total: number;
-  page: number;
-  page_size: number;
-  has_more: boolean;
-}
-
-export interface GeneratePairingsRequest {
-  num_pairings: number;
-}
-
 export interface GeneratePairingsResponse {
   generated: number;
   pairings: Pairing[];

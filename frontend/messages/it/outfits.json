@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "Su richiesta",
     "legendScheduled": "Programmato",
-    "monthlyCount": "{count, plural, one {# outfit} other {# outfit}} questo mese",
     "nextMonth": "Mese successivo",
-    "noOutfitsOnDay": "Nessun outfit in questo giorno",
-    "outfitCount": "{count, plural, one {# outfit} other {# outfit}}",
     "previousMonth": "Mese precedente",
     "weekDays": {
       "fri": "Ve",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "Nessun suggerimento IA ancora.",
     "all": "Nessun outfit ancora. Crea il tuo primo look!",
     "myLooks": "Nessun modello lookbook ancora.",
     "pairings": "Nessun abbinamento ancora.",
     "replacements": "Nessun outfit di sostituzione ancora.",
-    "worn": "Nessun outfit indossato ancora."
+    "worn": "Nessun outfit indossato ancora.",
+    "saved": "Ancora niente di salvato. Gli outfit che crei o accetti compaiono qui.",
+    "unanswered": "Nessun suggerimento in attesa di risposta.",
+    "dismissed": "Nessun suggerimento scartato."
   },
   "filters": {
-    "ai": "IA",
     "all": "Tutti",
     "lookbook": "Lookbook",
     "pairings": "Abbinamenti",
     "replacements": "Sostituzioni",
-    "worn": "Indossati"
+    "worn": "Indossati",
+    "saved": "Salvati",
+    "unanswered": "Suggerimenti senza risposta",
+    "dismissed": "Scartati"
   },
   "itemPicker": {
     "loadingMore": "Caricamento altro...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "Nuovo outfit",
   "search": "Cerca nel lookbook...",
-  "subtitle": "I tuoi look, outfit indossati e suggerimenti IA",
   "title": "Outfit",
-  "totalCount": "{count} totali",
-  "viewCalendar": "Calendario",
-  "viewList": "Elenco",
-  "viewToggle": "Cambia vista"
+  "totalCount": "{count} totali"
 }

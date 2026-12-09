@@ -1,8 +1,5 @@
 {
-  "aiLearning": "AI Learning",
-  "achievements": "Achievements",
   "tryOn": "Try on",
-  "analytics": "Analytics",
   "brandAlt": "Wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "Change language",
@@ -10,17 +7,13 @@
   "dashboard": "Dashboard",
   "family": "Family",
   "familyFeed": "Family Feed",
-  "history": "History",
   "notifications": "Notifications",
   "openSidebar": "Open sidebar",
   "outfits": "Outfits",
-  "pairings": "Pairings",
   "photoMatching": "Photo matching",
   "settings": "Settings",
   "settingsSection": "Settings",
   "signOut": "Sign out",
-  "suggest": "Suggest",
-  "suggestOutfit": "Suggest Outfit",
   "toggleTheme": "Toggle theme",
   "userFallback": "User",
   "wardrobe": "Wardrobe",
@@ -29,5 +22,16 @@
   "actingAs": "You're using {name}'s account",
   "switchBack": "Switch back",
   "shoppingList": "Shopping list",
-  "duplicates": "Duplicates"
+  "duplicates": "Duplicates",
+  "outfitTabs": {
+    "plan": "Plan",
+    "calendar": "Calendar",
+    "saved": "Saved",
+    "insights": "Insights"
+  },
+  "insightSections": {
+    "style": "Your style",
+    "statistics": "Statistics",
+    "achievements": "Achievements"
+  }
 }

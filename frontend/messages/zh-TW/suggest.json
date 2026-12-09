@@ -109,5 +109,11 @@
     "label": "氛圍（選填）",
     "placeholder": "選填：想要的氛圍，例如：去吃早午餐，輕鬆但得體",
     "shown": "「{vibe}」"
+  },
+  "otherWays": {
+    "byHand": "自己搭配",
+    "byHandHint": "在工作室裡挑選單品",
+    "aroundItem": "圍繞一件單品",
+    "aroundItemHint": "選一件單品，獲得幾套用它搭配的穿搭"
   }
 }

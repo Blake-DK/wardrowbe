@@ -42,6 +42,7 @@ import {
 import type { Item } from '@/lib/types';
 import { isWornImmutableError } from '@/lib/studio/errors';
 import { computeEditLoadPhase } from '@/lib/studio/edit-load';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 function StudioEditorPageContent() {
   const t = useTranslations('outfits');
@@ -231,8 +232,8 @@ function StudioEditorPageContent() {
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
       router.push(
         markWorn
-          ? '/dashboard/outfits?filter=worn'
-          : '/dashboard/outfits?filter=my-looks'
+          ? `${OUTFIT_TABS.saved}?filter=worn`
+          : `${OUTFIT_TABS.saved}?filter=my-looks`
       );
     } catch (error) {
       toast.error(describeError(error, t('new.saveError')));
@@ -271,7 +272,7 @@ function StudioEditorPageContent() {
           {t('new.errors.notFoundDesc')}
         </p>
         <Button asChild>
-          <Link href="/dashboard/outfits">{t('new.errors.backToOutfits')}</Link>
+          <Link href={OUTFIT_TABS.saved}>{t('new.errors.backToOutfits')}</Link>
         </Button>
       </div>
     );
@@ -297,7 +298,7 @@ function StudioEditorPageContent() {
             </Button>
           )}
           <Button asChild>
-            <Link href="/dashboard/outfits">{t('new.errors.backToOutfits')}</Link>
+            <Link href={OUTFIT_TABS.saved}>{t('new.errors.backToOutfits')}</Link>
           </Button>
         </div>
       </div>
@@ -331,7 +332,7 @@ function StudioEditorPageContent() {
     );
   }
 
-  const cancelHref = isEditMode && editId ? `/dashboard/outfits/${editId}` : '/dashboard/outfits';
+  const cancelHref = isEditMode && editId ? `/dashboard/outfits/${editId}` : OUTFIT_TABS.saved;
 
   return (
     <div className="flex flex-col h-full">

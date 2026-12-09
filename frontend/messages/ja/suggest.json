@@ -109,5 +109,11 @@
     "label": "雰囲気（任意）",
     "placeholder": "任意：雰囲気。例：ブランチ向けに、くつろいだ感じできちんと",
     "shown": "「{vibe}」"
+  },
+  "otherWays": {
+    "byHand": "自分で組む",
+    "byHandHint": "スタジオでアイテムを選ぶ",
+    "aroundItem": "1点を軸にする",
+    "aroundItemHint": "1点を選ぶと、それを使ったコーデをいくつか提案します"
   }
 }

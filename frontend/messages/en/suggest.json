@@ -109,5 +109,11 @@
     "label": "Vibe (optional)",
     "placeholder": "Optional: the vibe, e.g. relaxed but put together for brunch",
     "shown": "“{vibe}”"
+  },
+  "otherWays": {
+    "byHand": "Build one yourself",
+    "byHandHint": "Pick the pieces in Studio",
+    "aroundItem": "Build around a piece",
+    "aroundItemHint": "Pick one piece and get several outfits with it"
   }
 }

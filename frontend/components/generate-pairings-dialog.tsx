@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useDescribeError } from '@/lib/errors';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 interface GeneratePairingsDialogProps {
   item: Item | null;
@@ -63,7 +64,7 @@ export function GeneratePairingsDialog({
   const handleViewPairings = () => {
     onOpenChange(false);
     setGeneratedPairings(null);
-    router.push('/dashboard/pairings');
+    router.push(`${OUTFIT_TABS.saved}?filter=pairings`);
   };
 
   const handleClose = () => {

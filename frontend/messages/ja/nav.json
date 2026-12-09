@@ -1,8 +1,5 @@
 {
-  "aiLearning": "AI学習",
-  "achievements": "実績",
   "tryOn": "試着",
-  "analytics": "分析",
   "brandAlt": "wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "言語を変更",
@@ -10,17 +7,13 @@
   "dashboard": "ダッシュボード",
   "family": "ファミリー",
   "familyFeed": "ファミリーフィード",
-  "history": "履歴",
   "notifications": "通知",
   "openSidebar": "サイドバーを開く",
   "outfits": "コーデ",
-  "pairings": "組み合わせ",
   "photoMatching": "写真マッチング",
   "settings": "設定",
   "settingsSection": "設定",
   "signOut": "サインアウト",
-  "suggest": "提案",
-  "suggestOutfit": "コーディネート提案",
   "toggleTheme": "テーマ切替",
   "userFallback": "ユーザー",
   "wardrobe": "ワードローブ",
@@ -29,5 +22,16 @@
   "actingAs": "{name}さんのアカウントを使用中",
   "switchBack": "元に戻す",
   "shoppingList": "買い物リスト",
-  "duplicates": "重複"
+  "duplicates": "重複",
+  "outfitTabs": {
+    "plan": "計画",
+    "calendar": "カレンダー",
+    "saved": "保存済み",
+    "insights": "インサイト"
+  },
+  "insightSections": {
+    "style": "あなたのスタイル",
+    "statistics": "統計",
+    "achievements": "実績"
+  }
 }

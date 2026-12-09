@@ -30,6 +30,7 @@ import {
   Plus,
   X,
   Layers,
+  Pencil,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,8 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ItemPicker } from '@/components/shared/item-picker';
+import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
+import { STUDIO_ROUTE } from '@/lib/outfit-routes';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
@@ -609,6 +612,9 @@ function SuggestContent() {
   const [weatherOverride, setWeatherOverride] = useState<WeatherOverride | null>(null);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [isItemPickerOpen, setIsItemPickerOpen] = useState(false);
+  // The picker either sets the base piece of this suggestion or starts outfits around a piece.
+  const [pickerForAround, setPickerForAround] = useState(false);
+  const [aroundItem, setAroundItem] = useState<Item | null>(null);
   const [filterType, setFilterType] = useState<string | undefined>(undefined);
   const [isGenerating, setIsGenerating] = useState(false);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
@@ -731,7 +737,7 @@ function SuggestContent() {
     >
       {/* Page header with greeting */}
       <div className="text-center space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{t(getGreetingKey())}</h1>
+        <h2 className="text-xl font-semibold tracking-tight">{t(getGreetingKey())}</h2>
         <p className="text-muted-foreground">
           {t('subtitle')}
         </p>
@@ -894,6 +900,37 @@ function SuggestContent() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Other ways to make an outfit */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button variant="outline" className="h-auto justify-start gap-3 p-4 text-left" asChild>
+              <Link href={STUDIO_ROUTE}>
+                <Pencil className="h-5 w-5 shrink-0 text-primary" />
+                <span>
+                  <span className="block font-medium">{t('otherWays.byHand')}</span>
+                  <span className="block text-xs font-normal text-muted-foreground whitespace-normal">
+                    {t('otherWays.byHandHint')}
+                  </span>
+                </span>
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto justify-start gap-3 p-4 text-left"
+              onClick={() => {
+                setPickerForAround(true);
+                setIsItemPickerOpen(true);
+              }}
+            >
+              <Layers className="h-5 w-5 shrink-0 text-primary" />
+              <span>
+                <span className="block font-medium">{t('otherWays.aroundItem')}</span>
+                <span className="block text-xs font-normal text-muted-foreground whitespace-normal">
+                  {t('otherWays.aroundItemHint')}
+                </span>
+              </span>
+            </Button>
+          </div>
         </div>
       ) : (
         <OutfitResultsView
@@ -914,15 +951,21 @@ function SuggestContent() {
       )}
 
       {/* Item Picker Dialog */}
-      <Dialog open={isItemPickerOpen} onOpenChange={setIsItemPickerOpen}>
+      <Dialog
+        open={isItemPickerOpen}
+        onOpenChange={(open) => {
+          setIsItemPickerOpen(open);
+          if (!open) setPickerForAround(false);
+        }}
+      >
         <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              {t('baseItem.dialogTitle')}
+              {pickerForAround ? t('otherWays.aroundItem') : t('baseItem.dialogTitle')}
             </DialogTitle>
             <DialogDescription>
-              {t('baseItem.dialogDescription')}
+              {pickerForAround ? t('otherWays.aroundItemHint') : t('baseItem.dialogDescription')}
             </DialogDescription>
           </DialogHeader>
 
@@ -948,9 +991,13 @@ function SuggestContent() {
           <div className="flex-1 overflow-hidden min-h-0 pt-1">
             <ItemPicker
               key={filterType ?? 'all'}
-              selectedIds={selectedItem ? new Set([selectedItem.id]) : new Set()}
+              selectedIds={selectedItem && !pickerForAround ? new Set([selectedItem.id]) : new Set()}
               onToggle={(item) => {
-                if (selectedItem?.id === item.id) {
+                if (pickerForAround) {
+                  setIsItemPickerOpen(false);
+                  setPickerForAround(false);
+                  setAroundItem(item);
+                } else if (selectedItem?.id === item.id) {
                   setSelectedItem(null);
                 } else {
                   setSelectedItem(item);
@@ -964,7 +1011,7 @@ function SuggestContent() {
           </div>
 
           <div className="flex justify-between items-center pt-3 border-t mt-2">
-            {selectedItem ? (
+            {selectedItem && !pickerForAround ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -986,6 +1033,12 @@ function SuggestContent() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <GeneratePairingsDialog
+        item={aroundItem}
+        open={!!aroundItem}
+        onOpenChange={(open) => !open && setAroundItem(null)}
+      />
     </div>
   );
 }

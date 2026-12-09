@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import OutfitsPage from '@/app/dashboard/outfits/page'
+import OutfitsPage from '@/app/dashboard/outfits/(tabs)/saved/page'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
 import { useBulkDeleteOutfits } from '@/lib/hooks/use-outfits'
@@ -11,7 +11,7 @@ const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() 
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: nav.replace, prefetch: vi.fn(), back: vi.fn() }),
-  usePathname: () => '/dashboard/outfits',
+  usePathname: () => '/dashboard/outfits/saved',
   useSearchParams: () => nav.params,
 }))
 vi.mock('@/lib/api', () => ({
@@ -40,6 +40,7 @@ afterEach(() => {
 
 describe('outfits load more', () => {
   it('keeps the first page and appends the second', async () => {
+    nav.params = new URLSearchParams('filter=all')
     vi.mocked(api.get).mockImplementation(async (_path, options) => {
       const params = (options as { params: Record<string, string> }).params
       const page = Number(params.page)
@@ -66,24 +67,52 @@ describe('outfits load more', () => {
   })
 })
 
-describe('outfits default tab', () => {
-  it('opens on All even when the lookbook is empty', async () => {
-    vi.mocked(api.get).mockResolvedValue({
-      outfits: [{ id: 'any-outfit' }],
-      total: 1,
-      page: 1,
-      page_size: 1,
-      has_more: false,
+describe('saved tab', () => {
+  function requestedParams() {
+    return vi.mocked(api.get).mock.calls.map(
+      ([, options]) => (options as { params: Record<string, string> }).params,
+    )
+  }
+
+  it('opens on what was built by hand or accepted, newest first', async () => {
+    vi.mocked(api.get).mockImplementation(async (_path, options) => {
+      const params = (options as { params: Record<string, string> }).params
+      const outfit =
+        params.source === 'manual'
+          ? { id: 'built-by-hand', created_at: '2026-12-01T10:00:00Z' }
+          : { id: 'accepted-suggestion', created_at: '2026-12-02T10:00:00Z' }
+      return { outfits: [outfit], total: 1, page: 1, page_size: 1, has_more: false }
     })
 
     render(<OutfitsPage />, { wrapper })
 
-    expect(await screen.findByText('any-outfit')).toBeInTheDocument()
-    const params = vi.mocked(api.get).mock.calls.map(
-      ([, options]) => (options as { params: Record<string, string> }).params,
+    expect(await screen.findByText('built-by-hand')).toBeInTheDocument()
+    expect(await screen.findByText('accepted-suggestion')).toBeInTheDocument()
+    const ids = screen.getAllByText(/built-by-hand|accepted-suggestion/).map((el) => el.textContent)
+    expect(ids).toEqual(['accepted-suggestion', 'built-by-hand'])
+    const params = requestedParams()
+    expect(params).toContainEqual(expect.objectContaining({ source: 'manual' }))
+    expect(params).toContainEqual(
+      expect.objectContaining({ source: 'scheduled,on_demand,pairing,external', status: 'accepted' }),
     )
-    expect(params.some((p) => p.is_lookbook)).toBe(false)
+    expect(params.some((p) => p.status && p.status !== 'accepted')).toBe(false)
     expect(nav.replace).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['unanswered', 'pending,sent,viewed'],
+    ['dismissed', 'rejected,skipped,expired'],
+  ])('lists %s suggestions behind their own filter', async (filter, status) => {
+    nav.params = new URLSearchParams(`filter=${filter}`)
+    vi.mocked(api.get).mockResolvedValue({ outfits: [], total: 0, page: 1, page_size: 1, has_more: false })
+
+    render(<OutfitsPage />, { wrapper })
+
+    await waitFor(() =>
+      expect(requestedParams()).toContainEqual(
+        expect.objectContaining({ source: 'scheduled,on_demand,pairing,external', status }),
+      ),
+    )
   })
 })
 

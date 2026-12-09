@@ -29,6 +29,7 @@ import { isSameDay, parseISO } from 'date-fns';
 import { formatDate, parseDateString } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
 function EmptyHistory({ t }: { t: (key: string) => string }) {
   const aiUiEnabled = useAiUiEnabled();
@@ -43,7 +44,7 @@ function EmptyHistory({ t }: { t: (key: string) => string }) {
       </p>
       {aiUiEnabled && (
         <Button variant="outline" asChild>
-          <a href="/dashboard/suggest">{t('empty.getFirstSuggestion')}</a>
+          <a href={OUTFIT_TABS.plan}>{t('empty.getFirstSuggestion')}</a>
         </Button>
       )}
     </div>
@@ -161,7 +162,7 @@ export default function HistoryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
+          <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
           <p className="text-muted-foreground">
             {t('subtitle')}
           </p>
@@ -183,7 +184,7 @@ export default function HistoryPage() {
             ))}
           </SelectContent>
         </Select>
-        <OutfitStatusFilter value={filters.status} onChange={handleStatusChange} />
+        <OutfitStatusFilter value={filters.status as OutfitStatus | undefined} onChange={handleStatusChange} />
       </div>
 
       {/* Main content - two column layout */}

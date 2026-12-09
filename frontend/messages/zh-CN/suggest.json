@@ -109,5 +109,11 @@
     "label": "氛围（可选）",
     "placeholder": "可选：想要的氛围，例如：去吃早午餐，轻松但得体",
     "shown": "“{vibe}”"
+  },
+  "otherWays": {
+    "byHand": "自己搭配",
+    "byHandHint": "在工作室里挑选单品",
+    "aroundItem": "围绕一件单品",
+    "aroundItemHint": "选一件单品，获得几套用它搭配的穿搭"
   }
 }

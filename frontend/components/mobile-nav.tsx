@@ -2,24 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Shirt, Sparkles, LayoutGrid, ShoppingBag } from 'lucide-react';
+import { Home, Shirt, LayoutGrid, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isAiRoute } from '@/lib/ai-routes';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { OUTFITS_ROUTE } from '@/lib/nav';
 import { useTranslations } from 'next-intl';
 
 export function MobileNav() {
   const pathname = usePathname();
   const t = useTranslations('nav');
-  const aiUiEnabled = useAiUiEnabled();
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
-    { name: t('suggest'), href: '/dashboard/suggest', icon: Sparkles },
-    { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
+    { name: t('outfits'), href: OUTFITS_ROUTE, icon: LayoutGrid },
     { name: t('shoppingList'), href: '/dashboard/gaps', icon: ShoppingBag },
-  ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
+  ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden">
