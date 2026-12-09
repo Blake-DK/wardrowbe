@@ -29,6 +29,7 @@ import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
+import { NoPhotoYet } from '@/components/shared/no-photo-yet';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserProfile, useUserTimezone } from '@/lib/hooks/use-user';
@@ -115,7 +116,9 @@ function ItemCard({
         className="relative aspect-square bg-tile"
         style={item.thumbnail_url ? { backgroundColor: PHOTO_BACKGROUND } : undefined}
       >
-        {item.thumbnail_url ? (
+        {item.photo_missing ? (
+          <NoPhotoYet label={typeLabel(item.type)} />
+        ) : item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}
             alt={item.name || typeLabel(item.type)}

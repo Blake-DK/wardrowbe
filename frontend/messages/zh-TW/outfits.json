@@ -72,7 +72,8 @@
     "notes": "備註",
     "notesPlaceholder": "穿法，例如：半溫莎結、袖子捲一折",
     "notesSaved": "備註已儲存",
-    "notesSaveError": "儲存備註失敗"
+    "notesSaveError": "儲存備註失敗",
+    "notFound": "找不到這套穿搭。它可能已被刪除，或屬於其他人。"
   },
   "details": {
     "addedItems": "已從 AI 新增 {count, plural, one {# 件單品} other {# 件單品}}",

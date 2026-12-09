@@ -72,7 +72,8 @@
     "notes": "Notizen",
     "notesPlaceholder": "Wie man es trägt, z. B. halber Windsorknoten, Ärmel einmal hochgekrempelt",
     "notesSaved": "Notizen gespeichert",
-    "notesSaveError": "Notizen konnten nicht gespeichert werden"
+    "notesSaveError": "Notizen konnten nicht gespeichert werden",
+    "notFound": "Dieses Outfit wurde nicht gefunden. Vielleicht wurde es gelöscht oder es gehört jemand anderem."
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",

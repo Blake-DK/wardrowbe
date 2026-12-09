@@ -15,6 +15,7 @@ import {
 import { colorSwatch } from '@/lib/colors';
 import { useColorDistribution, useItems, useItemTypes } from '@/lib/hooks/use-items';
 import { cn } from '@/lib/utils';
+import { NoPhotoYet } from '@/components/shared/no-photo-yet';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
 import type { Item } from '@/lib/types';
 import { useTranslations } from 'next-intl';
@@ -191,7 +192,9 @@ export function ItemPicker({
                     : 'border-border hover:border-muted-foreground/50'
                 )}
               >
-                {item.thumbnail_url || item.image_url ? (
+                {item.photo_missing ? (
+                  <NoPhotoYet label={typeLabel(item.type)} />
+                ) : item.thumbnail_url || item.image_url ? (
                   <Image
                     src={(item.thumbnail_url || item.image_url)!}
                     alt={item.name || typeLabel(item.type)}

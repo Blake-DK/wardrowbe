@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import OutfitDetailPage from '@/app/dashboard/outfits/[id]/page'
 
 vi.unmock('next-intl')
@@ -26,8 +26,12 @@ const outfit = vi.hoisted(() => ({
   vibe: 'relaxed brunch' as string | null,
 }))
 
+const outfitQuery = vi.hoisted(() => ({
+  current: { data: undefined as unknown, isLoading: false, isError: false },
+}))
+
 vi.mock('@/lib/hooks/use-outfits', () => ({
-  useOutfit: () => ({ data: outfit, isLoading: false }),
+  useOutfit: () => outfitQuery.current,
   useOutfits: () => ({ data: undefined }),
   useDeleteOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAcceptOutfit: () => ({ mutateAsync: acceptOutfit, isPending: false }),
@@ -53,6 +57,10 @@ function messages(locale: string, namespace: string) {
     readFileSync(resolve(__dirname, '..', 'messages', locale, `${namespace}.json`), 'utf8'),
   )
 }
+
+beforeEach(() => {
+  outfitQuery.current = { data: outfit, isLoading: false, isError: false }
+})
 
 describe('outfit detail source label', () => {
   it('shows the translated source on the German locale', () => {
@@ -199,5 +207,19 @@ describe('outfit detail source label', () => {
     fireEvent.click(buttons[1])
     expect(push).toHaveBeenCalledWith('/dashboard/try-on?item=i2')
     outfit.items = []
+  })
+
+  it('says the outfit cannot be found instead of loading forever', () => {
+    outfitQuery.current = { data: undefined, isLoading: false, isError: true }
+    render(
+      <NextIntlClientProvider locale="en" messages={{ outfits: messages('en', 'outfits') }} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByText(messages('en', 'outfits').detail.notFound)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: messages('en', 'outfits').detail.backToOutfits })).toHaveAttribute(
+      'href',
+      '/dashboard/outfits/saved',
+    )
   })
 })

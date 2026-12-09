@@ -200,6 +200,15 @@ class ItemResponse(ItemBase):
     archive_reason: str | None = None
     created_at: datetime
     updated_at: datetime
+    # Read only to work out photo_missing; not sent.
+    image_hash: str | None = Field(default=None, exclude=True)
+
+    @computed_field
+    @property
+    def photo_missing(self) -> bool:
+        # A stand-in (order email or receipt line) is stored without a fingerprint: the
+        # garment's own photo is still to come.
+        return self.image_hash is None
 
     @computed_field
     @property

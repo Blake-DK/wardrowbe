@@ -72,7 +72,8 @@
     "notes": "Note",
     "notesPlaceholder": "Come indossarlo, ad es. nodo mezzo Windsor, maniche risvoltate una volta",
     "notesSaved": "Note salvate",
-    "notesSaveError": "Impossibile salvare le note"
+    "notesSaveError": "Impossibile salvare le note",
+    "notFound": "Questo outfit non è stato trovato. Forse è stato eliminato, oppure appartiene a qualcun altro."
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

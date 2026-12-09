@@ -41,6 +41,8 @@ export interface Item {
   image_url?: string;
   thumbnail_url?: string;
   medium_url?: string;
+  // The photo is a stand-in until the garment's own is found.
+  photo_missing?: boolean;
   tags: ItemTags;
   colors: string[];
   primary_color?: string;
