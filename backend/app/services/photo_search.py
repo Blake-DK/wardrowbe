@@ -1223,16 +1223,28 @@ def _amazon_images(html: str) -> list[str]:
     return _AMAZON_HIRES.findall(match.group(1)) if match else []
 
 
+# ASOS declares only the first photo as og:image; the product's whole gallery is the first
+# "images" list in its page data. The bare photo address serves a small copy.
+_ASOS_GALLERY = re.compile(r'"images":\[(\{"isPrimary".*?)\]')
+_ASOS_PHOTO = re.compile(r'"url":"(https://images\.asos-media\.com/products/[^"?]+)"')
+ASOS_LARGE = "?$n_1920w$&wid=1926&fit=constrain"
+
+
+def _asos_images(html: str) -> list[str]:
+    match = _ASOS_GALLERY.search(html)
+    return [url + ASOS_LARGE for url in _ASOS_PHOTO.findall(match.group(1))] if match else []
+
+
 def extract_image_urls(html: str, base_url: str) -> list[str]:
     """Product image URLs a page declares (og:image, twitter:image, JSON-LD Product image,
-    Amazon's gallery)."""
+    Amazon's and ASOS's galleries)."""
     parser = _ProductImageParser()
     try:
         parser.feed(html)
         parser.close()
     except Exception:
         pass
-    raw = list(parser.meta_images) + _amazon_images(html)
+    raw = _asos_images(html) + list(parser.meta_images) + _amazon_images(html)
     for text in parser.json_ld:
         try:
             raw += _json_ld_images(json.loads(text))

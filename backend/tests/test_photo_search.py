@@ -1087,6 +1087,23 @@ class TestProductPageImages:
             "https://m.media-amazon.com/images/I/back.jpg",
         ]
 
+    def test_asos_gallery_in_large_before_the_og_image(self):
+        photo = "https://images.asos-media.com/products/jacket/209482247"
+        page = (
+            f'<meta property="og:image" content="{photo}-1-black?$XXL$">'
+            '<script>window.asos = {"product": {"images":[{"isPrimary":true,"imageType":"Standard1",'
+            f'"url":"{photo}-1-black","productId":209482247}},'
+            f'{{"isPrimary":false,"url":"{photo}-2","productId":209482247}}]}},'
+            ' "related": {"images":[{"isPrimary":true,'
+            '"url":"https://images.asos-media.com/products/other/1-1-red"}]}};</script>'
+        )
+
+        assert extract_image_urls(page, "https://www.asos.com/prd/209482247") == [
+            f"{photo}-1-black?$n_1920w$&wid=1926&fit=constrain",
+            f"{photo}-2?$n_1920w$&wid=1926&fit=constrain",
+            f"{photo}-1-black?$XXL$",
+        ]
+
     def test_keeps_up_to_eight_gallery_images(self):
         gallery = json.dumps({"@type": "Product", "image": [f"/g/{n}.jpg" for n in range(12)]})
         page = f'<script type="application/ld+json">{gallery}</script>'
