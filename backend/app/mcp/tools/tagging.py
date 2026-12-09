@@ -90,10 +90,13 @@ def register(mcp: MCPServer) -> None:
         favorite: bool | None = None,
         wash_interval: int | None = None,
         quantity: int | None = None,
+        product_url: str | None = None,
     ) -> dict:
         """Update non-tag item fields (name, brand, notes, favorite, wash_interval, quantity:
-        how many identical pieces the item stands for, 1-99).
-        Omitted fields are left unchanged; a field cannot be cleared here."""
+        how many identical pieces the item stands for, 1-99; product_url: the product's web
+        page, http or https, shown as View product).
+        Omitted fields are left unchanged; a field cannot be cleared here, except product_url,
+        which an empty string clears."""
         payload = present(
             name=name,
             brand=brand,
@@ -102,6 +105,8 @@ def register(mcp: MCPServer) -> None:
             wash_interval=wash_interval,
             quantity=quantity,
         )
+        if product_url is not None:
+            payload["tags"] = {"source_url": product_url}
         if not payload:
             raise ToolError("Provide at least one field to update")
         return await _apply_update(item_id, payload)

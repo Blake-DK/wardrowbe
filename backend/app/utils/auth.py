@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -168,6 +168,7 @@ async def _proxy_user_switched(request: Request, user: User, user_service: UserS
 
 async def get_current_user(
     request: Request,
+    response: Response,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     db: DbSession,
 ) -> User:
@@ -203,7 +204,14 @@ async def get_current_user(
         )
 
     if getattr(request.state, "api_key_scopes", None) is None:
-        user = await _acting_as(request, user, db)
+        user = await _acting_as(request, response, user, db)
+    return user
+
+
+def _drop_act_as(response: Response, user: User) -> User:
+    # A switch that no longer holds (member left, account gone, bad value) falls back to the
+    # signed-in user and clears the cookie, so the app keeps working instead of refusing everything.
+    response.delete_cookie(ACT_AS_COOKIE, path="/", samesite="strict")
     return user
 
 
@@ -215,14 +223,14 @@ def _blocked_while_acting(request: Request) -> bool:
     return request.method != "GET" and path.startswith(("/api/v1/auth", "/api/v1/families"))
 
 
-async def _acting_as(request: Request, user: User, db: DbSession) -> User:
+async def _acting_as(request: Request, response: Response, user: User, db: DbSession) -> User:
     raw = request.cookies.get(ACT_AS_COOKIE)
     if not raw:
         return user
     try:
         member_id = UUID(raw)
     except ValueError:
-        return user
+        return _drop_act_as(response, user)
     if member_id == user.id:
         return user
     # Loaded like the signed-in user, so code that reads preferences works when acting as someone.
@@ -238,9 +246,7 @@ async def _acting_as(request: Request, user: User, db: DbSession) -> User:
         or user.family_id is None
         or member.family_id != user.family_id
     ):
-        raise CodedHTTPException(
-            status.HTTP_403_FORBIDDEN, "ACT_AS_NOT_ALLOWED", "You can only switch to your family"
-        )
+        return _drop_act_as(response, user)
     if _blocked_while_acting(request):
         raise CodedHTTPException(
             status.HTTP_403_FORBIDDEN,

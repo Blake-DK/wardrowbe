@@ -100,6 +100,10 @@ class SuggestRequest(BaseModel):
     exclude_items: list[UUID] = Field(default_factory=list, description="Items to exclude")
     include_items: list[UUID] = Field(default_factory=list, description="Items to include")
     vibe: Vibe | None = Field(default=None, description="One sentence on the mood wanted")
+    save: bool = Field(
+        default=True,
+        description="False returns the suggestion without keeping it as an outfit (Studio)",
+    )
 
 
 class OutfitItemResponse(BaseModel):
@@ -472,7 +476,11 @@ async def suggest_outfit(
     is_starter = total_items <= 5
 
     wore_instead_map = await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
-    return outfit_to_response(outfit, wore_instead_map, is_starter_suggestion=is_starter)
+    response = outfit_to_response(outfit, wore_instead_map, is_starter_suggestion=is_starter)
+    if not request.save:
+        await db.delete(outfit)
+        await db.commit()
+    return response
 
 
 @router.post("/suggest-options", response_model=list[OutfitResponse])

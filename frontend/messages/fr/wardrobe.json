@@ -406,7 +406,8 @@
     "quantityHint": "Combien d'exemplaires identiques vous possédez, par ex. deux joggings identiques.",
     "mainPhotoHint": "Touchez une autre photo ci-dessous pour en faire la principale ou la supprimer.",
     "productLink": "Lien du produit",
-    "productLinkInvalid": "Saisissez une adresse web commençant par https://"
+    "productLinkInvalid": "Saisissez une adresse web commençant par https://",
+    "viewProduct": "Voir le produit"
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"

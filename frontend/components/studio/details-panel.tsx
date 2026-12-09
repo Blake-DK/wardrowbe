@@ -65,6 +65,7 @@ export function DetailsPanel({
       const result = await api.post<Outfit>('/outfits/suggest', {
         occasion,
         include_items: items.map((i) => i.id),
+        save: false,
       });
 
       const aiStudioItems = result.items.map(toStudioItem);

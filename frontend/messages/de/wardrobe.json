@@ -406,7 +406,8 @@
     "quantityHint": "Wie viele genau gleiche Stücke du davon hast, z. B. zwei gleiche Jogginghosen.",
     "mainPhotoHint": "Tippe unten auf ein anderes Foto, um es zum Hauptfoto zu machen oder zu löschen.",
     "productLink": "Produktlink",
-    "productLinkInvalid": "Gib eine Webadresse ein, die mit https:// beginnt"
+    "productLinkInvalid": "Gib eine Webadresse ein, die mit https:// beginnt",
+    "viewProduct": "Produkt ansehen"
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"

@@ -2,7 +2,6 @@
   "ACCESS_DENIED": "Non hai accesso a questo contenuto.",
   "ACCOUNT_INACTIVE": "Questo account è inattivo.",
   "ACT_AS_BLOCKED": "Torna al tuo account per modificarlo.",
-  "ACT_AS_NOT_ALLOWED": "Puoi passare solo a qualcuno della tua famiglia.",
   "AI_ANALYSIS_FAILED": "Si è verificato un problema durante l'analisi di questa foto. Riprova l'analisi.",
   "AI_ENDPOINT_FAILED": "Non è stato possibile testare questo endpoint.",
   "AI_ENDPOINT_HTTP_ERROR": "Il server ha risposto con HTTP {status}.",

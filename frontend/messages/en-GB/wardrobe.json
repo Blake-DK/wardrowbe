@@ -406,7 +406,8 @@
     "quantityHint": "How many of this exact item you own, e.g. two pairs of the same joggers.",
     "mainPhotoHint": "Tap another photo below to make it the main one or delete it.",
     "productLink": "Product link",
-    "productLinkInvalid": "Enter a web address starting with https://"
+    "productLinkInvalid": "Enter a web address starting with https://",
+    "viewProduct": "View product"
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"

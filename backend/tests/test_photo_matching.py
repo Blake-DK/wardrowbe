@@ -1128,6 +1128,7 @@ class TestRematchFromLink:
             select(PhotoSearchHint).where(PhotoSearchHint.item_id == item_id)
         )
         assert (hint.product_url, hint.notes) == (self.URL, "Navy, not black")
+        assert item.tags["source_url"] == self.URL
         args, _ = queue.enqueue_job.call_args
         assert args[:3] == ("search_item_photo", str(item_id), f"{uid}/mine.jpg")
 

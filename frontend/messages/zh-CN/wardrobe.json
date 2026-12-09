@@ -406,7 +406,8 @@
     "quantityHint": "完全相同的单品有几件，例如两条一样的慢跑裤。",
     "mainPhotoHint": "点按下方的其他照片，可将其设为主图或删除。",
     "productLink": "商品链接",
-    "productLinkInvalid": "请输入以 https:// 开头的网址"
+    "productLinkInvalid": "请输入以 https:// 开头的网址",
+    "viewProduct": "查看商品"
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"

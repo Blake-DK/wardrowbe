@@ -406,7 +406,8 @@
     "quantityHint": "まったく同じアイテムを何点持っているか（例：同じジョガーパンツを2本）。",
     "mainPhotoHint": "下の別の写真をタップすると、メインにしたり削除したりできます。",
     "productLink": "商品リンク",
-    "productLinkInvalid": "https:// で始まるウェブアドレスを入力してください"
+    "productLinkInvalid": "https:// で始まるウェブアドレスを入力してください",
+    "viewProduct": "商品を見る"
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"
