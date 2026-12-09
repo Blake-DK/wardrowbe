@@ -191,7 +191,12 @@ def parse_products(data: Any, country: str | None = None) -> list[ShopProduct]:
     return products[:MAX_PRODUCTS]
 
 
-def want_context(want: WardrobeWant, staples_set: str, items: list[ClothingItem]) -> str:
+def want_context(
+    want: WardrobeWant,
+    staples_set: str,
+    items: list[ClothingItem],
+    department: str | None = None,
+) -> str:
     """What the owner wants, and a little about what they already wear, for the prompt."""
     brands = Counter(i.brand.strip() for i in items if i.brand and i.brand.strip())
     brand_list = ", ".join(brand for brand, _ in brands.most_common(MAX_BRANDS))
@@ -201,6 +206,7 @@ def want_context(want: WardrobeWant, staples_set: str, items: list[ClothingItem]
         "colour": want.color,
         "owner's notes": (want.notes or "")[:500] or None,
         "clothing they wear": staples_set if staples_set != "mixed" else None,
+        "shop in the": department,
         "brands already in their wardrobe": brand_list or None,
     }
     lines = [f"- {key}: {value}" for key, value in details.items() if value]

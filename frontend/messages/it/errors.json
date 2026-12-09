@@ -184,5 +184,7 @@
   "TRY_ON_NO_PHOTO": "Aggiungi prima la tua foto a figura intera nelle Impostazioni.",
   "TRY_ON_IN_PROGRESS": "Una prova è già in corso. Attendi che finisca.",
   "TRY_ON_NOT_WEARABLE": "Questo articolo non si può provare.",
-  "TRY_ON_CATEGORY": "Scegli dove va il capo."
+  "TRY_ON_CATEGORY": "Scegli dove va il capo.",
+  "TRY_ON_NOT_FOR_CHILDREN": "La prova virtuale è solo per adulti.",
+  "INVALID_BIRTH_YEAR": "Inserisci un anno di nascita che non sia nel futuro."
 }

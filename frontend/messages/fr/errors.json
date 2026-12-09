@@ -184,5 +184,7 @@
   "TRY_ON_NO_PHOTO": "Ajoutez d'abord votre photo en pied dans les Paramètres.",
   "TRY_ON_IN_PROGRESS": "Un essayage est déjà en cours. Attendez qu'il se termine.",
   "TRY_ON_NOT_WEARABLE": "Cet article ne peut pas être essayé.",
-  "TRY_ON_CATEGORY": "Choisissez l'emplacement du vêtement."
+  "TRY_ON_CATEGORY": "Choisissez l'emplacement du vêtement.",
+  "TRY_ON_NOT_FOR_CHILDREN": "L'essayage est réservé aux adultes.",
+  "INVALID_BIRTH_YEAR": "Saisissez une année de naissance qui n'est pas dans le futur."
 }

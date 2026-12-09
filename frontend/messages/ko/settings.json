@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "약 {age}세",
+    "birthYear": "출생 연도",
+    "birthYearInvalid": "{min}년부터 {max}년 사이로 입력하세요.",
+    "birthYearPlaceholder": "예: 1990",
+    "description": "이 옷을 입는 사람에 대한 정보로, 추천과 앱의 모든 글이 그 사람에게 맞도록 합니다. 모두 선택 사항입니다.",
+    "gender": "성별",
+    "genders": {
+      "woman": "여성",
+      "man": "남성"
+    },
+    "hint": "어린이의 경우 추천에서 하이힐, 사무용 옷, 성인용 아이템을 빼고 가상 착용은 꺼집니다. 선택한 버튼을 다시 누르면 해제됩니다.",
+    "lifeStage": "성인 또는 어린이",
+    "lifeStages": {
+      "adult": "성인",
+      "child": "어린이"
+    },
+    "save": "저장",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "saved": "저장했습니다",
+    "title": "내 정보"
+  },
   "account": {
     "description": "프로필 정보",
     "email": "이메일",

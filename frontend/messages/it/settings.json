@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "Circa {age} anni",
+    "birthYear": "Anno di nascita",
+    "birthYearInvalid": "Inserisci un anno tra {min} e {max}.",
+    "birthYearPlaceholder": "es. 1990",
+    "description": "Per chi sono questi vestiti, così che i suggerimenti e tutti i testi dell'app siano adatti. Tutto facoltativo.",
+    "gender": "Genere",
+    "genders": {
+      "woman": "Donna",
+      "man": "Uomo"
+    },
+    "hint": "Per un bambino, i suggerimenti escludono tacchi, abiti da ufficio e tutto ciò che è da adulti, e la prova virtuale è disattivata. Premi di nuovo un pulsante scelto per toglierlo.",
+    "lifeStage": "Adulto o bambino",
+    "lifeStages": {
+      "adult": "Adulto",
+      "child": "Bambino"
+    },
+    "save": "Salva",
+    "saveFailed": "Salvataggio non riuscito. Riprova.",
+    "saved": "Salvato",
+    "title": "Su di te"
+  },
   "account": {
     "description": "Le informazioni del tuo profilo",
     "email": "Email",

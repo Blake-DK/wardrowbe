@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User, UserIdentity
@@ -54,7 +54,21 @@ async def test_backfills_every_user_as_a_legacy_identity(db_session: AsyncSessio
     run = uuid4().hex
     users = [_user(f"backfill-{run}-{n}") for n in range(3)]
     async with migration_downgrade(db_session, PREVIOUS):
-        db_session.add_all(users)
+        # A Core insert naming only the columns that exist at PREVIOUS: an ORM insert would
+        # also name every column added since.
+        await db_session.execute(
+            insert(User.__table__),
+            [
+                {
+                    "id": u.id,
+                    "external_id": u.external_id,
+                    "email": u.email,
+                    "display_name": u.display_name,
+                    "email_verified": u.email_verified,
+                }
+                for u in users
+            ],
+        )
         await db_session.commit()
 
     ids = [user.id for user in users]

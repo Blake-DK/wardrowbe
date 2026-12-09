@@ -51,6 +51,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import NOT_IN_OUTFITS, render_outfit_prompt
+from app.utils.person import child_band, person_key, person_lines, suits_child
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -103,6 +104,7 @@ def suggestion_context(
     time_of_day: TimeOfDay,
     preferences: UserPreference | None,
     body_measurements: dict | None,
+    person: str | None = None,
 ) -> dict:
     return {
         "temps": [weather.temperature, weather.feels_like, *(scoring_temp_range(weather) or ())],
@@ -114,6 +116,8 @@ def suggestion_context(
         "body_measurements": hashlib.sha256(
             json.dumps(body_measurements, sort_keys=True).encode()
         ).hexdigest(),
+        # Gender, Adult / Child and age band (app.utils.person.person_key).
+        "person": person,
     }
 
 
@@ -244,6 +248,8 @@ class RecommendationService:
 
         items = [i for i in items if not i.needs_wash]
         items = [i for i in items if i.type and i.type != "unknown"]
+        band = child_band(user)
+        items = [i for i in items if suits_child(i.type, i.formality, band)]
 
         if exclude_items:
             exclude_set = set(exclude_items)
@@ -460,8 +466,9 @@ class RecommendationService:
         number_map: dict[int, UUID] | None = None,
         occasion: str | None = None,
         body_measurements: dict | None = None,
+        person: list[str] | None = None,
     ) -> str:
-        lines = []
+        lines = list(person or [])
 
         if body_measurements:
             m = body_measurements
@@ -852,7 +859,11 @@ class RecommendationService:
         preferences = user.preferences
         drop_legwear = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
-            weather, time_of_day, preferences, getattr(user, "body_measurements", None)
+            weather,
+            time_of_day,
+            preferences,
+            getattr(user, "body_measurements", None),
+            person_key(user),
         )
 
         ai_endpoints = None
@@ -886,7 +897,10 @@ class RecommendationService:
                         )
                     )
                 )
-                forced_items = list(result.scalars().all())
+                band = child_band(user)
+                forced_items = [
+                    i for i in result.scalars().all() if suits_child(i.type, i.formality, band)
+                ]
                 candidates.extend(forced_items)
                 logger.info(f"Force-included {len(forced_items)} items in recommendation")
 
@@ -995,6 +1009,7 @@ class RecommendationService:
             number_map,
             occasion=occasion,
             body_measurements=getattr(user, "body_measurements", None),
+            person=person_lines(user),
         )
 
         prompt = RECOMMENDATION_PROMPT.format(

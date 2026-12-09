@@ -34,6 +34,7 @@ from app.services.wardrobe_gaps import (
 from app.services.wardrobe_review import review_wardrobe, summarise
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+from app.utils.person import person_lines
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
 from app.workers.queues import TAGGING_QUEUE
@@ -216,9 +217,9 @@ def _drop_results(want: WardrobeWant) -> None:
     want.search_started_at = None
 
 
-def _staples_set(items: list[ClothingItem], preferences: UserPreference | None) -> str:
+def _staples_set(items: list[ClothingItem], preferences: UserPreference | None, user: User) -> str:
     chosen = preferences.staples_set if preferences else None
-    return chosen or guess_staples_set(items)
+    return chosen or guess_staples_set(items, user.gender)
 
 
 async def _wants(db: DbSession, user_id: UUID) -> list[WardrobeWant]:
@@ -251,7 +252,7 @@ async def get_gaps(
 ) -> GapsResponse:
     items = await active_items(db, current_user.id)
     preferences = await PreferenceService(db).get_preferences(current_user.id)
-    staples_set = _staples_set(items, preferences)
+    staples_set = _staples_set(items, preferences, current_user)
 
     wants = await _wants(db, current_user.id)
     if tick_off_bought(wants, items):
@@ -406,7 +407,13 @@ async def get_ideas(
     )
     wants = await _wants(db, current_user.id)
     gaps = find_gaps(items, occasions)
-    summary = summarise(items, _staples_set(items, preferences), gaps, wants)
+    summary = summarise(
+        items,
+        _staples_set(items, preferences, current_user),
+        gaps,
+        wants,
+        person_lines(current_user),
+    )
     try:
         ideas = await review_wardrobe(get_ai_service(), summary, wants)
     except Exception as e:

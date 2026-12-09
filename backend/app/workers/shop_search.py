@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from app.config import get_settings
+from app.models.user import User
 from app.models.wardrobe_want import ShopSearchStatus, WardrobeWant
 from app.services.image_service import ImageService
 from app.services.photo_search import PhotoSearchError, make_client, track_spend
@@ -27,6 +28,7 @@ from app.services.shop_search import (
     want_context,
 )
 from app.services.wardrobe_gaps import active_items, guess_staples_set
+from app.utils.person import shop_department
 from app.utils.shop_countries import code_for
 from app.workers.db import get_db_session
 from app.workers.photo_search import describe_failure
@@ -54,7 +56,10 @@ async def _search(ctx: dict, want_id: UUID) -> list[ShopProduct] | None:
         items = await active_items(db, want.user_id)
         preferences = await PreferenceService(db).get_preferences(want.user_id)
         chosen = preferences.staples_set if preferences else None
-        context = want_context(want, chosen or guess_staples_set(items), items)
+        owner = await db.get(User, want.user_id)
+        gender = owner.gender if owner else None
+        department = shop_department(owner) if owner else None
+        context = want_context(want, chosen or guess_staples_set(items, gender), items, department)
         product_url = tag_page(want.notes)
         country_code = preferences.shop_country if preferences else None
         # A tag without a QR code: the brand's page is built from its article number.

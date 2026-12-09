@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "约 {age} 岁",
+    "birthYear": "出生年份",
+    "birthYearInvalid": "请输入 {min} 到 {max} 之间的年份。",
+    "birthYearPlaceholder": "例如 1990",
+    "description": "这些衣服是给谁穿的，让推荐和应用写的所有内容都适合此人。均为可选。",
+    "gender": "性别",
+    "genders": {
+      "woman": "女",
+      "man": "男"
+    },
+    "hint": "如果是儿童，推荐会排除高跟鞋、职场服装和任何成人化的单品，并关闭虚拟试穿。再次点击已选按钮可清除。",
+    "lifeStage": "成人或儿童",
+    "lifeStages": {
+      "adult": "成人",
+      "child": "儿童"
+    },
+    "save": "保存",
+    "saveFailed": "保存失败，请重试。",
+    "saved": "已保存",
+    "title": "关于你"
+  },
   "account": {
     "description": "您的个人资料信息",
     "email": "邮箱",

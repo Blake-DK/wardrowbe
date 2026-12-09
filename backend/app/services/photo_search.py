@@ -527,7 +527,9 @@ def model_jpeg_b64(path: Path, image_service: ImageService) -> str:
     return base64.standard_b64encode(data).decode("ascii")
 
 
-def item_context(item: ClothingItem, hint: PhotoSearchHint | None = None) -> str:
+def item_context(
+    item: ClothingItem, hint: PhotoSearchHint | None = None, department: str | None = None
+) -> str:
     """What the owner has told us about the item, for the search prompt."""
     details = {
         "name": item.name,
@@ -539,6 +541,7 @@ def item_context(item: ClothingItem, hint: PhotoSearchHint | None = None) -> str
         "pattern": item.pattern,
         "material": item.material,
         "notes": (item.notes or "")[:MAX_NOTES_LENGTH] or None,
+        "owner shops in the": department,
     }
     if hint is not None:
         details.update(

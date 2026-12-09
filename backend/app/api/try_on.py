@@ -105,6 +105,14 @@ def _response(row: GarmentTryOn, item: ClothingItem | None) -> TryOnResponse:
     )
 
 
+def _refuse_child(user: User) -> None:
+    # A body photo of a child is not something to send for rendering.
+    if user.life_stage == "child":
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN, "TRY_ON_NOT_FOR_CHILDREN", "Try-on is for adults only"
+        )
+
+
 async def _read_image(upload: UploadFile) -> tuple[bytes, str]:
     try:
         data = await read_upload_within_limit(upload, get_settings().max_upload_size_mb)
@@ -144,6 +152,7 @@ async def get_photo(db: DbSession, current_user: CurrentUser) -> TryOnPhotoRespo
 async def put_photo(
     db: DbSession, current_user: CurrentUser, image: Annotated[UploadFile, File()]
 ) -> TryOnPhotoResponse:
+    _refuse_child(current_user)
     paths = await _store(current_user.id, image)
     photo = await db.get(TryOnPhoto, current_user.id)
     old = photo.file_paths if photo else []
@@ -223,6 +232,7 @@ async def create_try_on(
     arms: Annotated[Arms | None, Form()] = None,
 ) -> TryOnResponse:
     """Start a render of a wardrobe item or an uploaded garment photo on the owner's photo."""
+    _refuse_child(current_user)
     if (item_id is None) == (garment is None):
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,

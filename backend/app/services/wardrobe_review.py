@@ -73,12 +73,13 @@ def summarise(
     staples_set: str,
     gaps: list[Gap],
     wants: list[WardrobeWant],
+    person: list[str] | None = None,
 ) -> str:
     """The wardrobe as short text lines: what there is, what the rules found, the list."""
     colors: dict[str, Counter[str]] = defaultdict(Counter)
     for item in items:
         colors[item.type][item.primary_color or "unknown colour"] += 1
-    lines = [f"Clothing style: {staples_set}", f"Items: {len(items)}"]
+    lines = [*(person or []), f"Clothing style: {staples_set}", f"Items: {len(items)}"]
     for item_type, counter in sorted(colors.items(), key=lambda kv: -sum(kv[1].values())):
         shown = ", ".join(f"{c} x{n}" for c, n in counter.most_common(MAX_COLORS_PER_TYPE))
         lines.append(f"- {item_type}: {sum(counter.values())} ({shown})")

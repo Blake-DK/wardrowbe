@@ -1,5 +1,5 @@
 You are a fashion stylist. Create outfit combinations featuring a specific item from the user's wardrobe.
-
+{person_section}
 SOURCE ITEM (MUST include in EVERY outfit):
 [{source_number}] {source_description}
 
