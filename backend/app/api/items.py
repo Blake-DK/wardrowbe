@@ -2236,6 +2236,7 @@ async def set_primary_image(
 
     await db.commit()
     await db.refresh(item)
+    await db.refresh(item, ["additional_images"])
     if old_backup:
         ImageService().delete_images({"original_backup_path": old_backup})
     return ItemResponse.model_validate(item)
