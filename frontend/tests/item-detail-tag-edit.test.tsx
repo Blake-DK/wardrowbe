@@ -377,3 +377,27 @@ describe('item detail icon-only buttons', () => {
     }
   })
 })
+
+describe('zooming in on the photo', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValue([])
+  })
+
+  it('zooms in where it is tapped, inside the item window, and out on a second tap', () => {
+    renderDialog()
+    const zoomIn = screen.getByRole('button', { name: labels.photoZoom.in })
+    zoomIn.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 }) as DOMRect
+
+    fireEvent.click(zoomIn, { clientX: 50, clientY: 75 })
+
+    const photo = screen.getAllByRole('img').find((img) => img.style.transform)
+    expect(photo?.style.transform).toBe('scale(2.5)')
+    expect(photo?.style.transformOrigin).toBe('25% 75%')
+    expect(screen.queryByRole('dialog', { name: /full/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: labels.photoZoom.out }))
+    expect(screen.getAllByRole('img').some((img) => img.style.transform)).toBe(false)
+  })
+})
