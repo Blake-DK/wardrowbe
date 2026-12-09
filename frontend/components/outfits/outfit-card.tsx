@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -14,6 +15,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FeedbackDialog } from '@/components/feedback-dialog';
+import { OutfitVoting } from '@/components/outfit-voting';
+import { StarRatingDisplay } from '@/components/shared/star-rating';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
@@ -106,6 +110,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
   const badge = getSourceBadge(outfit, t);
   const visibleItems = outfit.items.slice(0, 4);
   const overflow = outfit.items.length - visibleItems.length;
+  const [rating, setRating] = useState(false);
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -192,15 +197,42 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
             </Badge>
             <span>{getMetaLabel(outfit, t, locale, getUserToday())}</span>
           </div>
+          {!selectMode && (
+            <>
+              {outfit.feedback?.rating && (
+                <div className="pt-1">
+                  <StarRatingDisplay value={outfit.feedback.rating} />
+                </div>
+              )}
+              {/* Keep button clicks from opening the outfit through the surrounding link. */}
+              <div
+                className="pt-2 empty:hidden"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                <OutfitVoting outfit={outfit} onFeedback={() => setRating(true)} />
+              </div>
+            </>
+          )}
         </div>
       </CardContent>
     </Card>
   );
 
-  if (selectMode || onClick) return content;
   return (
-    <Link href={`/dashboard/outfits/${outfit.id}`} className="block">
-      {content}
-    </Link>
+    <>
+      {selectMode || onClick ? (
+        content
+      ) : (
+        <Link href={`/dashboard/outfits/${outfit.id}`} className="block">
+          {content}
+        </Link>
+      )}
+      {rating && (
+        <FeedbackDialog outfit={outfit} open={rating} onClose={() => setRating(false)} />
+      )}
+    </>
   );
 }
