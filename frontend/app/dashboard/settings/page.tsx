@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { AboutYou } from '@/components/about-you';
 import { WashSettings } from '@/components/wash-settings';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
@@ -814,6 +815,8 @@ export default function SettingsPage() {
             )}
           </CardContent>
         </Card>
+
+        <AboutYou />
 
         {/* Color Preferences */}
         <Card>

@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "About {age} years old",
+    "birthYear": "Year of birth",
+    "birthYearInvalid": "Enter a year from {min} to {max}.",
+    "birthYearPlaceholder": "e.g. 1990",
+    "description": "Who these clothes are for, so suggestions and everything the app writes suit them. All optional.",
+    "gender": "Gender",
+    "genders": {
+      "woman": "Woman",
+      "man": "Man"
+    },
+    "hint": "For a child, suggestions leave out heels, office wear and anything grown-up, and try-on is turned off. Press a chosen button again to clear it.",
+    "lifeStage": "Adult or child",
+    "lifeStages": {
+      "adult": "Adult",
+      "child": "Child"
+    },
+    "save": "Save",
+    "saveFailed": "Could not save. Please try again.",
+    "saved": "Saved",
+    "title": "About you"
+  },
   "account": {
     "description": "Your profile information",
     "email": "Email",

@@ -26,6 +26,7 @@ _WOMENSWEAR_TYPES = frozenset(
     {"dress", "skirt", "blouse", "heels", "camisole", "tights", "bodysuit"}
 )
 _MENSWEAR_TYPES = frozenset({"tie", "suit"})
+_GENDER_SETS = {"woman": "womenswear", "man": "menswear"}
 
 # An occasion the owner dresses for needs at least this many pieces of the right formality.
 OCCASION_MIN_PIECES = 3
@@ -69,7 +70,10 @@ def staples_for(staples_set: str) -> list[dict]:
     return [staple for staple in STAPLES.values() if staples_set in staple["sets"]]
 
 
-def guess_staples_set(items: list[ClothingItem]) -> str:
+def guess_staples_set(items: list[ClothingItem], gender: str | None = None) -> str:
+    # The person's own gender (Settings -> About you) beats a guess from the clothes.
+    if gender in _GENDER_SETS:
+        return _GENDER_SETS[gender]
     types = Counter(item.type for item in items)
     womenswear = sum(types[t] for t in _WOMENSWEAR_TYPES)
     menswear = sum(types[t] for t in _MENSWEAR_TYPES)

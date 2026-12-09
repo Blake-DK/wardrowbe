@@ -14,6 +14,7 @@ from app.services.ai_service import AIResponseTruncatedError, AIService, require
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import NOT_IN_OUTFITS, render_outfit_prompt
+from app.utils.person import child_band, person_section, suits_child
 from app.utils.prompts import load_prompt, picked_item_ids
 from app.utils.timezone import get_user_today
 
@@ -66,7 +67,8 @@ class PairingService:
             )
         )
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        band = child_band(user)
+        return [i for i in result.scalars().all() if suits_child(i.type, i.formality, band)]
 
     def _format_item_description(self, item: ClothingItem) -> str:
         parts = []
@@ -222,6 +224,7 @@ class PairingService:
             source_description=source_desc,
             items_text=items_text,
             num_pairings=num_pairings,
+            person_section=person_section(user),
         )
 
         logger.info(

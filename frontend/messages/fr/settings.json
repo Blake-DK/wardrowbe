@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "Environ {age} ans",
+    "birthYear": "Année de naissance",
+    "birthYearInvalid": "Saisissez une année entre {min} et {max}.",
+    "birthYearPlaceholder": "ex. 1990",
+    "description": "À qui sont ces vêtements, pour que les suggestions et tous les textes de l'app lui conviennent. Tout est facultatif.",
+    "gender": "Genre",
+    "genders": {
+      "woman": "Femme",
+      "man": "Homme"
+    },
+    "hint": "Pour un enfant, les suggestions écartent les talons, les tenues de bureau et tout ce qui est pour adultes, et l'essayage est désactivé. Touchez à nouveau un bouton choisi pour l'effacer.",
+    "lifeStage": "Adulte ou enfant",
+    "lifeStages": {
+      "adult": "Adulte",
+      "child": "Enfant"
+    },
+    "save": "Enregistrer",
+    "saveFailed": "Échec de l'enregistrement. Veuillez réessayer.",
+    "saved": "Enregistré",
+    "title": "À propos de vous"
+  },
   "account": {
     "description": "Vos informations de profil",
     "email": "E-mail",

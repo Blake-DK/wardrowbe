@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "約{age}歳",
+    "birthYear": "生まれた年",
+    "birthYearInvalid": "{min}〜{max}の年を入力してください。",
+    "birthYearPlaceholder": "例: 1990",
+    "description": "この服を着る人について。提案やアプリの文章がその人に合うようにします。すべて任意です。",
+    "gender": "性別",
+    "genders": {
+      "woman": "女性",
+      "man": "男性"
+    },
+    "hint": "子どもの場合、提案からヒール、オフィス向けの服、大人向けのものを外し、試着はオフになります。選んだボタンをもう一度押すと解除できます。",
+    "lifeStage": "大人・子ども",
+    "lifeStages": {
+      "adult": "大人",
+      "child": "子ども"
+    },
+    "save": "保存",
+    "saveFailed": "保存できませんでした。もう一度お試しください。",
+    "saved": "保存しました",
+    "title": "あなたについて"
+  },
   "account": {
     "description": "プロフィール情報",
     "email": "メールアドレス",

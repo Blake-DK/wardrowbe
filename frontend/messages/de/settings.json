@@ -1,4 +1,26 @@
 {
+  "aboutYou": {
+    "age": "Etwa {age} Jahre alt",
+    "birthYear": "Geburtsjahr",
+    "birthYearInvalid": "Gib ein Jahr von {min} bis {max} ein.",
+    "birthYearPlaceholder": "z. B. 1990",
+    "description": "Für wen diese Kleidung ist, damit Vorschläge und alle Texte der App passen. Alles freiwillig.",
+    "gender": "Geschlecht",
+    "genders": {
+      "woman": "Frau",
+      "man": "Mann"
+    },
+    "hint": "Bei einem Kind lassen Vorschläge Absätze, Bürokleidung und alles Erwachsene weg, und die Anprobe ist aus. Tippe einen gewählten Knopf erneut an, um ihn zu leeren.",
+    "lifeStage": "Erwachsen oder Kind",
+    "lifeStages": {
+      "adult": "Erwachsen",
+      "child": "Kind"
+    },
+    "save": "Speichern",
+    "saveFailed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+    "saved": "Gespeichert",
+    "title": "Über dich"
+  },
   "account": {
     "description": "Deine Profilinformationen",
     "email": "E-Mail",

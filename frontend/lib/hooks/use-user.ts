@@ -9,6 +9,9 @@ import { getTodayDateStringInTimezone, resolveTimezone } from '@/lib/utils';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { readLocaleCookie } from '@/lib/i18n/locales';
 
+export type Gender = 'woman' | 'man';
+export type LifeStage = 'adult' | 'child';
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -23,6 +26,10 @@ export interface UserProfile {
   role: string;
   onboarding_completed: boolean;
   body_measurements?: Record<string, number | string> | null;
+  gender?: Gender | null;
+  life_stage?: LifeStage | null;
+  birth_year?: number | null;
+  age?: number | null;
 }
 
 export interface UserProfileUpdate {
@@ -33,6 +40,9 @@ export interface UserProfileUpdate {
   location_lon?: number;
   location_name?: string;
   body_measurements?: Record<string, number | string> | null;
+  gender?: Gender | null;
+  life_stage?: LifeStage | null;
+  birth_year?: number | null;
 }
 
 export function useUserProfile() {

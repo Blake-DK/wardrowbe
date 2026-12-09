@@ -184,5 +184,7 @@
   "TRY_ON_NO_PHOTO": "请先在设置中添加你的全身照。",
   "TRY_ON_IN_PROGRESS": "已有试穿正在进行。请等它完成。",
   "TRY_ON_NOT_WEARABLE": "这件单品无法试穿。",
-  "TRY_ON_CATEGORY": "请选择衣服的穿着部位。"
+  "TRY_ON_CATEGORY": "请选择衣服的穿着部位。",
+  "TRY_ON_NOT_FOR_CHILDREN": "虚拟试穿仅限成人使用。",
+  "INVALID_BIRTH_YEAR": "请输入不晚于今年的出生年份。"
 }

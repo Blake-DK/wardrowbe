@@ -184,5 +184,7 @@
   "TRY_ON_NO_PHOTO": "Add your full-body photo in Settings first.",
   "TRY_ON_IN_PROGRESS": "A try-on is already running. Wait for it to finish.",
   "TRY_ON_NOT_WEARABLE": "This item cannot be tried on.",
-  "TRY_ON_CATEGORY": "Choose where the garment goes."
+  "TRY_ON_CATEGORY": "Choose where the garment goes.",
+  "TRY_ON_NOT_FOR_CHILDREN": "Try-on is for adults only.",
+  "INVALID_BIRTH_YEAR": "Enter a year of birth that is not in the future."
 }

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -11,6 +11,7 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.locale import SUPPORTED_LOCALES, is_supported_locale
 from app.utils.numbers import is_finite_number
+from app.utils.person import MIN_BIRTH_YEAR, age_of, current_year
 from app.utils.timezone import is_valid_timezone
 
 router = APIRouter(prefix="/users/me", tags=["Users"])
@@ -34,6 +35,11 @@ class UserProfileResponse(BaseModel):
     role: str
     onboarding_completed: bool
     body_measurements: dict | None = None
+    gender: str | None = None
+    life_stage: str | None = None
+    birth_year: int | None = None
+    # Worked out from birth_year, so it stays current.
+    age: int | None = None
 
 
 class UserProfileUpdate(BaseModel):
@@ -50,6 +56,9 @@ class UserProfileUpdate(BaseModel):
     location_lon: Longitude | None = None
     location_name: PlaceName | None = None
     body_measurements: dict | None = None
+    gender: Literal["woman", "man"] | None = None
+    life_stage: Literal["adult", "child"] | None = None
+    birth_year: int | None = Field(default=None, ge=MIN_BIRTH_YEAR)
     # The iOS app (1.1.x) sends the phone's region with every location save. Nothing stores
     # it yet, but refusing it as an unknown key made "Detect My Location" fail with a 422.
     device_country_code: str | None = Field(default=None, max_length=10)
@@ -113,6 +122,13 @@ async def update_profile(
                     f"{key} must be a positive number",
                 )
 
+    if (update_data.get("birth_year") or 0) > current_year():
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "INVALID_BIRTH_YEAR",
+            "birth_year cannot be in the future",
+        )
+
     for field, value in update_data.items():
         setattr(current_user, field, value)
 
@@ -138,6 +154,10 @@ def _user_response(user: User) -> UserProfileResponse:
         role=user.role,
         onboarding_completed=user.onboarding_completed,
         body_measurements=user.body_measurements,
+        gender=user.gender,
+        life_stage=user.life_stage,
+        birth_year=user.birth_year,
+        age=age_of(user.birth_year),
     )
 
 

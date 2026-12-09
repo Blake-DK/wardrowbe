@@ -25,6 +25,7 @@ from app.models.photo_suggestion import (
     PhotoSuggestionImage,
     PhotoSuggestionStatus,
 )
+from app.models.user import User
 from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.services.photo_search import (
@@ -49,6 +50,7 @@ from app.services.photo_suggestion_service import (
 from app.services.preference_service import PreferenceService
 from app.services.shop_search import article_page, qr_article_page
 from app.services.tag_codes import tag_page_on_files
+from app.utils.person import shop_department
 from app.utils.shop_countries import code_for
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
@@ -315,7 +317,8 @@ async def _search(
             if await _searched_before(db, item_uuid, for_image_path):
                 return {"status": "done", "item_id": item_id}
             hint = await latest_hint(db, item_uuid)
-            context = item_context(item, hint)
+            owner = await db.get(User, item.user_id)
+            context = item_context(item, hint, shop_department(owner) if owner else None)
             user_id = item.user_id
             original_path = item.original_image_path
             brand = (hint.brand if hint is not None else None) or item.brand or ""

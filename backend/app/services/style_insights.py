@@ -27,6 +27,7 @@ from app.services.photo_search import (
     track_spend,
 )
 from app.utils.locale import language_name
+from app.utils.person import person_lines
 
 logger = logging.getLogger(__name__)
 
@@ -191,7 +192,9 @@ def parse_insights(data: object, outfits: int) -> list[dict]:
     return kept[:MAX_INSIGHTS]
 
 
-async def ask_model(outfits: list[dict], locale: str | None) -> list[dict]:
+async def ask_model(
+    outfits: list[dict], locale: str | None, person: list[str] | None = None
+) -> list[dict]:
     settings = get_settings()
     model = settings.style_insights_model
     client = make_client(settings)
@@ -203,7 +206,8 @@ async def ask_model(outfits: list[dict], locale: str | None) -> list[dict]:
                 messages=[
                     {
                         "role": "user",
-                        "content": "<outfits>\n"
+                        "content": "".join(f"{line}\n" for line in person or [])
+                        + "<outfits>\n"
                         + json.dumps(outfits, ensure_ascii=False, separators=(",", ":"))
                         + "\n</outfits>",
                     }
@@ -262,7 +266,9 @@ async def ai_insights(
     user = await db.get(User, user_id)
     outfits = await outfit_summary(db, user_id)
     try:
-        found = await ask_model(outfits, user.locale if user else None)
+        found = await ask_model(
+            outfits, user.locale if user else None, person_lines(user) if user else None
+        )
     except Exception as e:
         logger.warning("Style insights call failed for user %s: %s", user_id, e)
         found = []
