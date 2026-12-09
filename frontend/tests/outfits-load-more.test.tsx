@@ -7,10 +7,10 @@ import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
 import { useBulkDeleteOutfits } from '@/lib/hooks/use-outfits'
 
-const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
+const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: nav.replace, prefetch: vi.fn(), back: vi.fn() }),
   usePathname: () => '/dashboard/outfits',
   useSearchParams: () => nav.params,
 }))
@@ -35,6 +35,7 @@ afterEach(() => {
   vi.mocked(api.get).mockReset()
   vi.mocked(api.post).mockReset()
   nav.params = new URLSearchParams()
+  nav.replace.mockReset()
 })
 
 describe('outfits load more', () => {
@@ -62,6 +63,27 @@ describe('outfits load more', () => {
     expect(await screen.findByText('outfit-page-2')).toBeInTheDocument()
     expect(screen.getByText('outfit-page-1')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'loadMore' })).not.toBeInTheDocument()
+  })
+})
+
+describe('outfits default tab', () => {
+  it('opens on All even when the lookbook is empty', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      outfits: [{ id: 'any-outfit' }],
+      total: 1,
+      page: 1,
+      page_size: 1,
+      has_more: false,
+    })
+
+    render(<OutfitsPage />, { wrapper })
+
+    expect(await screen.findByText('any-outfit')).toBeInTheDocument()
+    const params = vi.mocked(api.get).mock.calls.map(
+      ([, options]) => (options as { params: Record<string, string> }).params,
+    )
+    expect(params.some((p) => p.is_lookbook)).toBe(false)
+    expect(nav.replace).not.toHaveBeenCalled()
   })
 })
 

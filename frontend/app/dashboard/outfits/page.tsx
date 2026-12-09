@@ -19,7 +19,6 @@ import {
   useBulkDeleteOutfits,
   useCalendarOutfits,
   useInfiniteOutfits,
-  useOutfits,
   type BulkOutfitOperationParams,
   type Outfit,
   type OutfitFilters,
@@ -155,7 +154,6 @@ function OutfitsPageContent() {
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [defaultChecked, setDefaultChecked] = useState(false);
   const todayKey = useUserToday()();
   // Null until the user or URL picks a month, so that the calendar follows the profile timezone
   // once it loads instead of freezing on the browser's month from the first render.
@@ -206,24 +204,6 @@ function OutfitsPageContent() {
   }, [view]);
 
   const calendarQuery = useCalendarOutfits(monthRef.year, monthRef.month);
-
-  const lookbookProbe = useOutfits({ is_lookbook: true }, 1, 1);
-
-  useEffect(() => {
-    if (defaultChecked) return;
-    if (urlFilter !== 'all' || urlView === 'calendar') {
-      setDefaultChecked(true);
-      return;
-    }
-    if (lookbookProbe.data) {
-      if (lookbookProbe.data.total === 0) {
-        const params = new URLSearchParams(searchParams.toString());
-        params.set('filter', 'my-looks');
-        router.replace(`/dashboard/outfits?${params.toString()}`);
-      }
-      setDefaultChecked(true);
-    }
-  }, [defaultChecked, lookbookProbe.data, urlFilter, urlView, searchParams, router]);
 
   const updateQuery = useCallback(
     (next: {
