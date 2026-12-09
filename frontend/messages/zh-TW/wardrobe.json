@@ -680,7 +680,8 @@
     "kept": "已保留一件，其餘已封存。",
     "keepError": "無法封存重複單品。",
     "dismissed": "已標記為不同單品。",
-    "dismissError": "無法儲存。"
+    "dismissError": "無法儲存。",
+    "open": "打開"
   },
   "quantityBadge": "{count, plural, other {# 件}}"
 }

@@ -680,7 +680,8 @@
     "kept": "Einer behalten, der Rest archiviert.",
     "keepError": "Die Duplikate konnten nicht archiviert werden.",
     "dismissed": "Als verschiedene Artikel markiert.",
-    "dismissError": "Das konnte nicht gespeichert werden."
+    "dismissError": "Das konnte nicht gespeichert werden.",
+    "open": "Öffnen"
   },
   "quantityBadge": "{count, plural, other {# Stück}}"
 }

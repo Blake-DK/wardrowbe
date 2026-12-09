@@ -680,7 +680,8 @@
     "kept": "已保留一件，其余已归档。",
     "keepError": "无法归档重复单品。",
     "dismissed": "已标记为不同单品。",
-    "dismissError": "无法保存。"
+    "dismissError": "无法保存。",
+    "open": "打开"
   },
   "quantityBadge": "{count, plural, other {# 件}}"
 }

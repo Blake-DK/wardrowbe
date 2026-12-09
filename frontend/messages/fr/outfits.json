@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "Chargement...",
     "noItems": "Aucun article trouvé",
-    "noMatch": "Aucun article ne correspond à votre recherche",
+    "noMatch": "Aucun article ne correspond à la recherche ou aux filtres",
     "search": "Rechercher dans la garde-robe...",
-    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}"
+    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}",
+    "type": "Type",
+    "colour": "Couleur",
+    "allTypes": "Tous les types",
+    "allColours": "Toutes les couleurs"
   },
   "lineage": {
     "fromLookbook": "De votre entrée de lookbook {name}",

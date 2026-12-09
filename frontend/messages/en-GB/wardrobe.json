@@ -680,7 +680,8 @@
     "kept": "Kept one, archived the rest.",
     "keepError": "Couldn't archive the duplicates.",
     "dismissed": "Marked as different items.",
-    "dismissError": "Couldn't save that."
+    "dismissError": "Couldn't save that.",
+    "open": "Open"
   },
   "quantityBadge": "{count, plural, other {# of these}}"
 }

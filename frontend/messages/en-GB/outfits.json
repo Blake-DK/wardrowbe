@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "Loading more...",
     "noItems": "No items found",
-    "noMatch": "No items match your search",
+    "noMatch": "No items match your search or filters",
     "search": "Search wardrobe...",
-    "showingAll": "Showing all {count, plural, one {# item} other {# items}}"
+    "showingAll": "Showing all {count, plural, one {# item} other {# items}}",
+    "type": "Type",
+    "colour": "Colour",
+    "allTypes": "All types",
+    "allColours": "All colours"
   },
   "lineage": {
     "fromLookbook": "From your {name} lookbook entry",

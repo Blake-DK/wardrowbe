@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "Caricamento altro...",
     "noItems": "Nessun capo trovato",
-    "noMatch": "Nessun capo corrisponde alla tua ricerca",
+    "noMatch": "Nessun capo corrisponde alla ricerca o ai filtri",
     "search": "Cerca nel guardaroba...",
-    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}"
+    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}",
+    "type": "Tipo",
+    "colour": "Colore",
+    "allTypes": "Tutti i tipi",
+    "allColours": "Tutti i colori"
   },
   "lineage": {
     "fromLookbook": "Dalla tua voce del lookbook {name}",

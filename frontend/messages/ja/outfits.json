@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "読み込み中...",
     "noItems": "アイテムが見つかりません",
-    "noMatch": "検索に一致するアイテムがありません",
+    "noMatch": "検索または絞り込みに一致するアイテムはありません",
     "search": "ワードローブを検索...",
-    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中"
+    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中",
+    "type": "種類",
+    "colour": "色",
+    "allTypes": "すべての種類",
+    "allColours": "すべての色"
   },
   "lineage": {
     "fromLookbook": "ルックブックの「{name}」から作成",

@@ -48,6 +48,42 @@ class TestGrouping:
         ]
         assert group_duplicates(items, set()) == []
 
+    def test_tagged_items_that_differ_are_kept_apart_whatever_the_photo(self):
+        photo = "ffff0000ffff0000"
+        differ = [
+            ({"type": "shirt"}, {"type": "t-shirt"}),
+            ({"primary_color": "white"}, {"primary_color": "cream"}),
+            ({"pattern": "striped"}, {"pattern": "solid"}),
+            ({"brand": "Acme"}, {"brand": "Other"}),
+            ({"tags": {"size": "M"}}, {"tags": {"size": "L"}}),
+            ({"tags": {"article_number": "1"}}, {"tags": {"article_number": "2"}}),
+        ]
+        for left, right in differ:
+            base = {"primary_color": "white", "image_hash": photo}
+            a = _item(**{**base, **left, "tags": {"source_url": "u", **left.get("tags", {})}})
+            b = _item(**{**base, **right, "tags": {"source_url": "u", **right.get("tags", {})}})
+            assert group_duplicates([a, b], set()) == [], (left, right)
+
+    def test_tagged_items_that_agree_are_grouped_by_details_link_or_photo(self):
+        article = {"article_number": "5902/322"}
+        a = _item(primary_color="black", tags=dict(article))
+        b = _item(primary_color="black", tags=dict(article), image_hash="ff00ff00ff00ff00")
+        c = _item(primary_color="navy", image_hash="ffff0000ffff0000")
+        d = _item(primary_color="navy", image_hash="ffff0000ffff0001")
+        e = _item(primary_color="navy", brand="Acme", name="Tee")
+        f = _item(primary_color="navy", brand=None, name="Tee")  # name without brands: too little
+        groups = group_duplicates([a, b, c, d, e, f], set())
+        assert [({i.id for i in g.items}, g.reasons) for g in groups] == [
+            ({a.id, b.id}, {"details"}),
+            ({c.id, d.id}, {"photo"}),
+        ]
+
+    def test_an_untagged_item_is_matched_on_its_photo(self):
+        a = _item(image_hash="ffff0000ffff0000")  # not analysed yet
+        b = _item(primary_color="red", type="dress", image_hash="ffff0000ffff0000")
+        (group,) = group_duplicates([a, b], set())
+        assert group.reasons == {"photo"}
+
     def test_a_ruled_out_pair_is_not_grouped_and_chains_join(self):
         a = _item(image_hash="ffff0000ffff0000")
         b = _item(image_hash="ffff0000ffff0000", tags={"source_url": "u"})
