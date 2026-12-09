@@ -170,6 +170,13 @@ class Settings(BaseSettings):
     # Writes the style insights on the AI Learning page from rated and worn outfits (photo
     # search key; without a key the rule insights show).
     style_insights_model: str = Field(default="claude-haiku-5-5")
+    # Virtual try-on: a ComfyUI server running the CatVTON workflow on our own GPU. Empty
+    # hides try-on everywhere. Photos and results go only to this server, never to Claude.
+    tryon_comfyui_url: str = Field(default="")
+    # The ComfyUI API workflow; empty uses the one in app/data/catvton_workflow.json.
+    tryon_workflow_path: str = Field(default="")
+    # One render: about 30 s warm, about 55 s when ComfyUI first loads the models.
+    tryon_timeout: int = Field(default=300, ge=30, le=1800)
     # The browser-fetch service (headless Chromium), used for a product page the shop refuses
     # to plain requests; empty leaves it off.
     browser_fetch_url: str = Field(default="")
@@ -181,6 +188,10 @@ class Settings(BaseSettings):
     # Where the owner lives, e.g. "United Arab Emirates": the search prefers that country's
     # store (its own site or country path), its currency and delivery there. Empty: no country.
     shop_search_country: str = Field(default="", max_length=100)
+
+    @property
+    def try_on_enabled(self) -> bool:
+        return bool(self.tryon_comfyui_url.strip())
 
     @property
     def photo_search_active(self) -> bool:

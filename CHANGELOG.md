@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Features
 
+* virtual try-on: see a garment from your wardrobe, or a photo of one, on your own full-body photo, rendered on your own server (off until a ComfyUI server is set up)
 * AI style insights on the AI Learning page: Claude reads your rated and worn outfits and writes up to five insights in your language, with the rule insights as the fallback
 * achievements: points, levels, a daily streak with monthly freezes, and badges, worked out from your activity, with a message when you earn a badge
 

@@ -285,7 +285,8 @@
       "moveDescription": "{item}会离开你的衣橱，连同照片和信息出现在{name}的衣橱里。",
       "move": "移动",
       "moved": "已移到{name}的衣橱",
-      "moveError": "操作没有成功，请重试。"
+      "moveError": "操作没有成功，请重试。",
+      "tryOn": "试穿"
     },
     "brand": "品牌",
     "size": "尺码",

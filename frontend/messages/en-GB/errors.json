@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "MCP sign-in is turned off on this server.",
   "OAUTH_INVALID_CLIENT": "Unknown app or return address. Start again from the app.",
-  "OAUTH_INVALID_REQUEST": "This sign-in request is invalid. Start again from the app."
+  "OAUTH_INVALID_REQUEST": "This sign-in request is invalid. Start again from the app.",
+  "TRY_ON_DISABLED": "Try-on is not set up on this server.",
+  "TRY_ON_NOT_FOUND": "Try-on not found.",
+  "TRY_ON_ONE_GARMENT": "Choose one item from your wardrobe or upload one garment photo.",
+  "TRY_ON_NO_PHOTO": "Add your full-body photo in Settings first.",
+  "TRY_ON_IN_PROGRESS": "A try-on is already running. Wait for it to finish.",
+  "TRY_ON_NOT_WEARABLE": "This item cannot be tried on.",
+  "TRY_ON_CATEGORY": "Choose where the garment goes."
 }

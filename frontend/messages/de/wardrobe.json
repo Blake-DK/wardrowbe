@@ -285,7 +285,8 @@
       "moveDescription": "{item} verlässt deinen Kleiderschrank und erscheint mit Fotos und Angaben bei {name}.",
       "move": "Verschieben",
       "moved": "In {name}s Kleiderschrank verschoben",
-      "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+      "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "tryOn": "Anprobieren"
     },
     "brand": "Marke",
     "size": "Größe",

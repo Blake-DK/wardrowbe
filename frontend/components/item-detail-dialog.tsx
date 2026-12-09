@@ -8,6 +8,7 @@ import {
   Pencil,
   Trash2,
   Users,
+  Wand2,
   X,
   Loader2,
   Calendar,
@@ -97,6 +98,7 @@ import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
 import { FindPhotosOnline, RematchFromLink } from '@/components/rematch-from-link';
+import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
 import { useOptionalLightbox } from '@/lib/lightbox-context';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
@@ -229,6 +231,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const { data: profile } = useUserProfile();
   // The people this item can be moved to: everyone else in the family.
   const otherMembers = (family?.members ?? []).filter((m) => m.id !== profile?.id);
+  const tryOnAvailable = useTryOnAvailable();
   const [moveTo, setMoveTo] = useState<{ id: string; display_name: string } | null>(null);
   const reanalyzeItem = useReanalyzeItem();
   const rotateImage = useRotateImage();
@@ -1360,6 +1363,16 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
             {/* Delete button - separated from other actions for safety */}
             {!isEditing && (
               <div className="pt-4 border-t mt-4 flex flex-wrap gap-2">
+                {tryOnAvailable && item.user_id === profile?.id && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => router.push(`/dashboard/try-on?item=${item.id}`)}
+                  >
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    {t('actions.tryOn')}
+                  </Button>
+                )}
                 {otherMembers.map((member) => (
                   <Button
                     key={member.id}

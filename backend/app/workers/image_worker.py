@@ -1,5 +1,7 @@
 import logging
 
+from arq import func
+
 from app.config import get_settings
 from app.logging_config import configure_logging
 from app.workers.background_removal import remove_item_background_job
@@ -7,6 +9,7 @@ from app.workers.db import close_db, init_db
 from app.workers.queues import IMAGE_QUEUE
 from app.workers.rotation import rotate_item_image_job
 from app.workers.settings import get_redis_settings
+from app.workers.try_on import generate_try_on, try_on_job_timeout_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +37,8 @@ class ImageWorkerSettings:
     functions = [
         rotate_item_image_job,
         remove_item_background_job,
+        # Waits for the GPU and a render that can take minutes on a cold start.
+        func(generate_try_on, timeout=try_on_job_timeout_seconds()),
     ]
 
     on_startup = startup

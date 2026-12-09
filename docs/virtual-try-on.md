@@ -1,0 +1,59 @@
+# Virtual try-on
+
+Try-on draws a garment onto a full-body photo of the owner with
+[CatVTON](https://huggingface.co/zhengchong/CatVTON) running in ComfyUI on your own GPU. It is
+off until `TRYON_COMFYUI_URL` is set; while it is empty the Try on page, its menu entry, the
+Settings card and the item window's Try on button are hidden, and the API answers
+`503 TRY_ON_DISABLED` (except the two DELETEs, so photos and results can always be removed).
+
+## What people see
+
+- **Settings → Try-on photo**: one full-body photo per person, with tips (whole body in frame,
+  even light, plain background, standing upright). Changing it replaces the old files; removing
+  it deletes them.
+- **Try on** page: the saved photo, a garment from the wardrobe (its photo) or an uploaded
+  garment photo, and Generate. The item's type sets where it goes and the arms setting; both
+  can be changed before generating:
+
+  | Item type | Where it goes | Arms |
+  |---|---|---|
+  | Tops, sweaters, jackets, coats, blazers, cardigans | upper | repaint (sleeves) |
+  | Tank tops, camisoles, vests, sweater vests | upper | keep |
+  | Trousers, jeans, shorts, skirts, leggings | lower | repaint |
+  | Dresses, jumpsuits, overalls | overall | keep |
+  | Suits | overall | repaint |
+  | Shoes, socks, bags, accessories, underwear | not offered | |
+
+- **History** tab: each try-on with its status, where it goes, date and render time; filter by
+  where it goes; delete.
+- **Item window**: a Try on button that opens the page with that item chosen.
+
+## Privacy
+
+Photos and results live under `{user_id}/try-on/` in the image store. Only their owner can open
+them: family members are refused by the image route, and the try-on routes are refused while a
+family member is acting as someone else. They are sent only to the ComfyUI server in
+`TRYON_COMFYUI_URL`, never to Claude or another outside service.
+
+## How it runs
+
+`POST /try-on` stores a `garment_try_ons` row (pending) and queues `generate_try_on` on the image
+worker (`arq:images`). The job takes a Redis lock so only one render runs at a time, uploads the
+two photos (1024 px JPEG) to ComfyUI, posts the workflow, polls `/history`, fetches the result
+from `/view` and stores it with the render time. A person can have one try-on running at a time.
+After `TRYON_TIMEOUT` seconds (default 300; a warm render takes about 30 s, a cold start about
+55 s) the job cancels the render and records `TRY_ON_TIMED_OUT`.
+
+The workflow is vendored in `backend/app/data/catvton_workflow.json` (API format). Node `1` is
+the person photo, `2` the garment photo, `3` the mask (`cloth_type` upper/lower/overall and
+`arms` keep/repaint, from the `CatVTONAutoMaskXPU` custom node), `4` CatVTON (50 steps, cfg 2.5,
+seed 42, `mask_grow` 5) and `5` the saved result. `TRYON_WORKFLOW_PATH` can point at another
+workflow with the same node ids.
+
+## Turning it on
+
+1. Run ComfyUI with the CatVTON wrapper and the `CatVTONAutoMaskXPU` node on a Docker network
+   that the `backend` and `image-worker` containers also join. It needs about 6 GiB of GPU
+   memory and 4 to 5 GiB of RAM while loaded.
+2. Set `TRYON_COMFYUI_URL` (for example `http://comfyui:8188`) for `backend` and
+   `image-worker`, and restart them.

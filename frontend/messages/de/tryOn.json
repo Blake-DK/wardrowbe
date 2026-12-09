@@ -1,0 +1,84 @@
+{
+  "title": "Anprobe",
+  "subtitle": "Sieh ein Kleidungsstück auf deinem eigenen Foto, bevor du es trägst.",
+  "unavailable": "Die Anprobe ist nicht verfügbar. Sie ist auf diesem Server aus, oder du siehst gerade die Garderobe einer anderen Person.",
+  "tabs": {
+    "create": "Anprobieren",
+    "history": "Verlauf"
+  },
+  "generate": "Erstellen",
+  "generating": "Wird erstellt …",
+  "timeHint": "Das dauert meist etwa 30 Sekunden, beim ersten Mal bis zu einer Minute.",
+  "startError": "Die Anprobe konnte nicht gestartet werden.",
+  "noPhoto": {
+    "title": "Füge zuerst dein Foto hinzu",
+    "description": "Die Anprobe zeigt Kleidung auf einem Ganzkörperfoto von dir. Füge eines in den Einstellungen hinzu.",
+    "action": "Zu den Einstellungen"
+  },
+  "garment": {
+    "title": "Kleidungsstück",
+    "fromWardrobe": "Aus meiner Garderobe",
+    "upload": "Foto hochladen",
+    "chooseFile": "Foto des Kleidungsstücks wählen",
+    "changeFile": "Anderes Foto wählen",
+    "uploadHint": "Ein klares Foto nur vom Kleidungsstück funktioniert am besten.",
+    "notWearable": "Dieses Teil kann nicht anprobiert werden. Wähle ein Oberteil, Unterteil, Kleid oder einen Overall."
+  },
+  "category": {
+    "label": "Wo es sitzt",
+    "upper": "Obere Hälfte",
+    "lower": "Untere Hälfte",
+    "overall": "Ganzer Körper"
+  },
+  "arms": {
+    "label": "Arme",
+    "keep": "Arme behalten (ärmellos)",
+    "repaint": "Mit Ärmeln bedecken"
+  },
+  "result": {
+    "title": "Ergebnis",
+    "alt": "Du mit dem Kleidungsstück"
+  },
+  "photo": {
+    "title": "Anprobe-Foto",
+    "description": "Ein Ganzkörperfoto von dir, auf das die Kleidung gezeichnet wird.",
+    "alt": "Dein Anprobe-Foto",
+    "tipsTitle": "Für die besten Ergebnisse",
+    "tips": {
+      "fullBody": "Dein ganzer Körper im Bild, von Kopf bis Fuß",
+      "light": "Gleichmäßiges Licht ohne starke Schatten",
+      "background": "Ein schlichter Hintergrund",
+      "upright": "Aufrecht stehen, zur Kamera gewandt, Arme seitlich"
+    },
+    "privacy": "Nur du siehst dieses Foto und deine Anproben. Sie werden auf diesem Server erstellt und nie an einen externen Dienst gesendet.",
+    "choose": "Foto wählen",
+    "change": "Foto ändern",
+    "remove": "Foto entfernen",
+    "saved": "Foto gespeichert",
+    "saveError": "Das Foto konnte nicht gespeichert werden.",
+    "removed": "Foto entfernt",
+    "removeError": "Das Foto konnte nicht entfernt werden."
+  },
+  "status": {
+    "pending": "Wartet",
+    "processing": "Wird erstellt",
+    "completed": "Fertig",
+    "failed": "Fehlgeschlagen"
+  },
+  "errors": {
+    "timedOut": "Es hat zu lange gedauert. Versuche es in einer Minute noch einmal.",
+    "missingPhoto": "Dein Foto oder das Foto des Kleidungsstücks fehlt.",
+    "busy": "Der Anprobe-Server war beschäftigt. Versuche es gleich noch einmal.",
+    "disabled": "Die Anprobe wurde ausgeschaltet, bevor diese lief.",
+    "failed": "Die Anprobe hat nicht geklappt. Versuche es noch einmal oder mit einem anderen Foto."
+  },
+  "history": {
+    "filter": "Nach Sitz filtern",
+    "all": "Alle",
+    "empty": "Noch keine Anproben.",
+    "uploaded": "Hochgeladenes Foto",
+    "seconds": "{seconds, plural, one {# Sekunde} other {# Sekunden}}",
+    "delete": "Löschen",
+    "deleteError": "Die Anprobe konnte nicht gelöscht werden."
+  }
+}

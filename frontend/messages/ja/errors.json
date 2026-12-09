@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "このサーバーでは MCP サインインがオフになっています。",
   "OAUTH_INVALID_CLIENT": "不明なアプリまたは戻り先です。アプリからやり直してください。",
-  "OAUTH_INVALID_REQUEST": "このサインインリクエストは無効です。アプリからやり直してください。"
+  "OAUTH_INVALID_REQUEST": "このサインインリクエストは無効です。アプリからやり直してください。",
+  "TRY_ON_DISABLED": "このサーバーでは試着が設定されていません。",
+  "TRY_ON_NOT_FOUND": "試着が見つかりません。",
+  "TRY_ON_ONE_GARMENT": "ワードローブからアイテムを1つ選ぶか、服の写真を1枚アップロードしてください。",
+  "TRY_ON_NO_PHOTO": "まず設定で全身写真を追加してください。",
+  "TRY_ON_IN_PROGRESS": "すでに試着を実行中です。終わるまでお待ちください。",
+  "TRY_ON_NOT_WEARABLE": "このアイテムは試着できません。",
+  "TRY_ON_CATEGORY": "服を着る位置を選んでください。"
 }

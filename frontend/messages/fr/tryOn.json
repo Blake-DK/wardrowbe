@@ -1,0 +1,84 @@
+{
+  "title": "Essayage",
+  "subtitle": "Voyez un vêtement sur votre propre photo avant de le porter.",
+  "unavailable": "L'essayage n'est pas disponible. Il est désactivé sur ce serveur, ou vous consultez la garde-robe de quelqu'un d'autre.",
+  "tabs": {
+    "create": "Essayer",
+    "history": "Historique"
+  },
+  "generate": "Générer",
+  "generating": "Rendu en cours…",
+  "timeHint": "Cela prend en général environ 30 secondes, jusqu'à une minute pour le premier.",
+  "startError": "L'essayage n'a pas pu démarrer.",
+  "noPhoto": {
+    "title": "Ajoutez d'abord votre photo",
+    "description": "L'essayage place les vêtements sur une photo de vous en pied. Ajoutez-en une dans les Paramètres.",
+    "action": "Aller aux Paramètres"
+  },
+  "garment": {
+    "title": "Vêtement",
+    "fromWardrobe": "Dans ma garde-robe",
+    "upload": "Importer une photo",
+    "chooseFile": "Choisir une photo du vêtement",
+    "changeFile": "Choisir une autre photo",
+    "uploadHint": "Une photo nette du vêtement seul donne les meilleurs résultats.",
+    "notWearable": "Cet article ne peut pas être essayé. Choisissez un haut, un bas, une robe ou une combinaison."
+  },
+  "category": {
+    "label": "Emplacement",
+    "upper": "Haut du corps",
+    "lower": "Bas du corps",
+    "overall": "Corps entier"
+  },
+  "arms": {
+    "label": "Bras",
+    "keep": "Garder mes bras (sans manches)",
+    "repaint": "Couvrir de manches"
+  },
+  "result": {
+    "title": "Résultat",
+    "alt": "Vous portant le vêtement"
+  },
+  "photo": {
+    "title": "Photo d'essayage",
+    "description": "Une photo de vous en pied, sur laquelle les vêtements sont dessinés.",
+    "alt": "Votre photo d'essayage",
+    "tipsTitle": "Pour de meilleurs résultats",
+    "tips": {
+      "fullBody": "Tout votre corps dans le cadre, de la tête aux pieds",
+      "light": "Une lumière uniforme, sans ombres marquées",
+      "background": "Un fond uni",
+      "upright": "Debout, face à l'appareil, les bras le long du corps"
+    },
+    "privacy": "Vous seul voyez cette photo et vos essayages. Ils sont générés sur ce serveur et ne sont jamais envoyés à un service extérieur.",
+    "choose": "Choisir une photo",
+    "change": "Changer de photo",
+    "remove": "Supprimer la photo",
+    "saved": "Photo enregistrée",
+    "saveError": "La photo n'a pas pu être enregistrée.",
+    "removed": "Photo supprimée",
+    "removeError": "La photo n'a pas pu être supprimée."
+  },
+  "status": {
+    "pending": "En attente",
+    "processing": "Rendu en cours",
+    "completed": "Terminé",
+    "failed": "Échec"
+  },
+  "errors": {
+    "timedOut": "Cela a pris trop de temps. Réessayez dans une minute.",
+    "missingPhoto": "Votre photo ou celle du vêtement est manquante.",
+    "busy": "Le serveur d'essayage était occupé. Réessayez dans un instant.",
+    "disabled": "L'essayage a été désactivé avant que celui-ci ne démarre.",
+    "failed": "L'essayage n'a pas fonctionné. Réessayez, ou essayez une autre photo."
+  },
+  "history": {
+    "filter": "Filtrer par emplacement",
+    "all": "Tous",
+    "empty": "Aucun essayage pour l'instant.",
+    "uploaded": "Photo importée",
+    "seconds": "{seconds, plural, one {# seconde} other {# secondes}}",
+    "delete": "Supprimer",
+    "deleteError": "L'essayage n'a pas pu être supprimé."
+  }
+}
