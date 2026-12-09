@@ -1104,6 +1104,49 @@ class TestProductPageImages:
             f"{photo}-1-black?$XXL$",
         ]
 
+    CIDER_IMG = "https://img1.shopcider.com/product"
+    CIDER_PAGE = (
+        '<meta property="og:image" content="https://img.shopcider.com/banner.png">'
+        "<script>window.__DATA__={"
+        f'"productMedia":[{{"type":"IMAGE","imgUrl":"{CIDER_IMG}/brown-1.jpg"}},'
+        f'{{"type":"VIDEO","imgUrl":"{CIDER_IMG}/brown-video.jpg"}},'
+        f'{{"type":"IMAGE","imgUrl":"{CIDER_IMG}/brown-2.jpg"}}],'
+        '"discount":73,"productColorId":12,"productColorName":"Brown",'
+        f'"x":{{"productMedia":[{{"type":"IMAGE","imgUrl":"{CIDER_IMG}/black-1.jpg"}},'
+        f'{{"type":"IMAGE","imgUrl":"{CIDER_IMG}/black-2.jpg"}}],'
+        '"productColorId":24,"productColorName":"Black"},'
+        f'"y":{{"productMedia":[{{"type":"IMAGE","imgUrl":"{CIDER_IMG}/green-1.jpg"}}],'
+        '"productColorName":"Pale Green"}};</script>'
+    )
+    CIDER_URL = "https://www.shopcider.com/goods/solid-polo-long-sleeve-crop-tee?style_id=124448"
+
+    def test_cider_gallery_of_the_named_colour(self):
+        urls = extract_image_urls(self.CIDER_PAGE, self.CIDER_URL, "Cider\nSHEIN 1 · Black, M")
+
+        assert urls == [
+            "https://img1.shopcider.com/product/black-1.jpg",
+            "https://img1.shopcider.com/product/black-2.jpg",
+        ]
+
+    def test_cider_two_word_colour_beats_its_last_word(self):
+        urls = extract_image_urls(self.CIDER_PAGE, self.CIDER_URL, "colour: pale green")
+
+        assert urls == ["https://img1.shopcider.com/product/green-1.jpg"]
+
+    def test_cider_without_a_colour_gives_each_colours_first_photo(self):
+        urls = extract_image_urls(self.CIDER_PAGE, self.CIDER_URL)
+
+        assert urls == [
+            "https://img1.shopcider.com/product/brown-1.jpg",
+            "https://img1.shopcider.com/product/black-1.jpg",
+            "https://img1.shopcider.com/product/green-1.jpg",
+        ]
+
+    def test_cider_layout_on_another_shop_is_ignored(self):
+        urls = extract_image_urls(self.CIDER_PAGE, "https://shop.example.com/p", "black")
+
+        assert urls == ["https://img.shopcider.com/banner.png"]
+
     def test_keeps_up_to_eight_gallery_images(self):
         gallery = json.dumps({"@type": "Product", "image": [f"/g/{n}.jpg" for n in range(12)]})
         page = f'<script type="application/ld+json">{gallery}</script>'

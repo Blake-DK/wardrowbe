@@ -1238,9 +1238,56 @@ def _asos_images(html: str) -> list[str]:
     return [url + ASOS_LARGE for url in _ASOS_PHOTO.findall(match.group(1))] if match else []
 
 
-def extract_image_urls(html: str, base_url: str) -> list[str]:
+# Cider's og:image is a brand banner; its page data has one "productMedia" list per colour,
+# followed by that colour's "productColorName".
+_CIDER_MEDIA = re.compile(r'"productMedia":\[')
+_CIDER_COLOUR = re.compile(r'"productColorName":"([^"]+)"')
+
+
+def _cider_galleries(html: str) -> list[tuple[str, list[str]]]:
+    """(colour, photo URLs) per colour on a Cider product page, in page order."""
+    galleries: list[tuple[str, list[str]]] = []
+    decoder = json.JSONDecoder()
+    for match in _CIDER_MEDIA.finditer(html):
+        try:
+            media, end = decoder.raw_decode(html, match.end() - 1)
+        except ValueError:
+            continue
+        colour = _CIDER_COLOUR.search(html, end, end + 2000)
+        urls = [
+            m["imgUrl"]
+            for m in media
+            if isinstance(m, dict) and m.get("type") == "IMAGE" and isinstance(m.get("imgUrl"), str)
+        ]
+        if colour and urls and colour.group(1) not in [c for c, _ in galleries]:
+            galleries.append((colour.group(1), urls))
+    return galleries
+
+
+def _cider_images(html: str, base_url: str, colour_hint: str | None) -> list[str]:
+    """The gallery of the colour the hint names, else each colour's first photo (the photo
+    check then tells the colours apart)."""
+    if not (urlsplit(base_url).hostname or "").endswith("shopcider.com"):
+        return []
+    galleries = _cider_galleries(html)
+    hint = (colour_hint or "").lower()
+    named = [
+        urls
+        for colour, urls in sorted(galleries, key=lambda g: -len(g[0]))
+        if re.search(rf"\b{re.escape(colour.lower())}\b", hint)
+    ]
+    if named:
+        return named[0]
+    return [urls[0] for _, urls in galleries]
+
+
+def extract_image_urls(html: str, base_url: str, colour_hint: str | None = None) -> list[str]:
     """Product image URLs a page declares (og:image, twitter:image, JSON-LD Product image,
-    Amazon's and ASOS's galleries)."""
+    Amazon's, ASOS's and Cider's galleries). colour_hint: text naming the item's colour, for
+    pages that hold every colour's photos."""
+    cider = _cider_images(html, base_url, colour_hint)
+    if cider:
+        return [url for url in cider if valid_web_url(url)][:MAX_PAGE_IMAGES]
     parser = _ProductImageParser()
     try:
         parser.feed(html)
@@ -1261,7 +1308,9 @@ def extract_image_urls(html: str, base_url: str) -> list[str]:
     return urls[:MAX_PAGE_IMAGES]
 
 
-async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
+async def candidate_image_urls(
+    candidate: Candidate, colour_hint: str | None = None
+) -> AsyncIterator[str]:
     """The model's image URLs first, then those the product page itself declares."""
     seen = set()
     for url in candidate.image_urls:
@@ -1277,7 +1326,7 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
         # by fetch_page is seen here.
         async with asyncio.timeout(PAGE_BUDGET_SECONDS):
             html, final_url = await fetch_page(page)
-        found = extract_image_urls(html, final_url)
+        found = extract_image_urls(html, final_url, colour_hint)
         if not found and browser and not _read_in_browser.get():
             # A bot check served as an ordinary page (e.g. Akamai's "bm-verify" refresh page)
             # has no product photos: read the page through the browser too.
@@ -1286,7 +1335,7 @@ async def candidate_image_urls(candidate: Candidate) -> AsyncIterator[str]:
                 fetch_page_in_browser(browser, page), timeout=PAGE_BUDGET_SECONDS
             )
             final_url = page
-            found = extract_image_urls(html, final_url)
+            found = extract_image_urls(html, final_url, colour_hint)
     except Exception as e:
         logger.info("Could not read the product page %s: %s", page, e)
         return
@@ -1617,7 +1666,7 @@ async def find_clearer_photo(
             try:
                 # The model's first image URL and a page's og:image usually show the front, so
                 # the product's first photos get the strict check against the owner's photo.
-                async for url in candidate_image_urls(candidate):
+                async for url in candidate_image_urls(candidate, receipt_line or context):
                     if verifications >= MAX_VERIFICATIONS:
                         break
                     if confirmed_b64 is None and strict_checks >= MAX_STRICT_CHECKS_PER_CANDIDATE:
