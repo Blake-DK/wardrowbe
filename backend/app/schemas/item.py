@@ -190,7 +190,9 @@ class ItemResponse(ItemBase):
     last_washed_at: date | None = None
     wash_interval: int | None = None
     # The owner's own number for the item's type (Settings, Washing); feeds the field below.
-    owner_wash_interval: int | None = Field(default=None, exclude=True)
+    owner_wash_interval: int | None = Field(
+        default=None, exclude=True, validation_alias="loaded_owner_wash_interval"
+    )
     needs_wash: bool = False
     additional_images: list["ItemImageResponse"] = Field(default_factory=list)
     is_archived: bool = False

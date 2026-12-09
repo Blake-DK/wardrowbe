@@ -65,15 +65,16 @@ export function WashSettings() {
           <>
             <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {types.map((w) => {
-                const value = drafts[w.type] ?? '';
+                const kind = w.type;
+                const value = drafts[kind] ?? '';
                 return (
-                  <div key={w.type} className="flex items-center justify-between gap-3">
-                    <label htmlFor={`wash-${w.type}`} className="min-w-0 truncate text-sm">
-                      {typeLabel(w.type)}
+                  <div key={kind} className="flex items-center justify-between gap-3">
+                    <label htmlFor={`wash-${kind}`} className="min-w-0 truncate text-sm">
+                      {typeLabel(kind)}
                       <span className="ml-1 text-muted-foreground">({w.items})</span>
                     </label>
                     <Input
-                      id={`wash-${w.type}`}
+                      id={`wash-${kind}`}
                       type="number"
                       inputMode="numeric"
                       min={1}
@@ -82,7 +83,7 @@ export function WashSettings() {
                       placeholder={w.default.toString()}
                       value={value}
                       aria-invalid={!valid(value)}
-                      onChange={(e) => setDrafts({ ...drafts, [w.type]: e.target.value })}
+                      onChange={(e) => setDrafts({ ...drafts, [kind]: e.target.value })}
                     />
                   </div>
                 );

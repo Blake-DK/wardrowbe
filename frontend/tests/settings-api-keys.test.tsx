@@ -10,6 +10,8 @@ vi.mock('@/lib/hooks/use-preferences', () => {
     useUpdatePreferences: () => ({ isPending: false, mutateAsync: vi.fn() }),
     useResetPreferences: () => ({ isPending: false, mutateAsync: vi.fn() }),
     useTestAIEndpoint: () => ({ mutateAsync: vi.fn() }),
+    useWashSettings: () => ({ data: { types: [] }, isLoading: false }),
+    useSaveWashSettings: () => ({ isPending: false, mutateAsync: vi.fn() }),
   }
 })
 

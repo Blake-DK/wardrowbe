@@ -146,12 +146,13 @@ async def set_wash_settings(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> WashSettings:
     """Store the person's own wears before a wash and re-check which items need a wash."""
-    preferences = await PreferenceService(db).get_or_create_preferences(current_user.id)
+    user_id = current_user.id
+    preferences = await PreferenceService(db).get_or_create_preferences(user_id)
     own = dict(data.wash_intervals)
     preferences.wash_intervals = own
     items = await db.execute(
         select(ClothingItem.id, ClothingItem.type, ClothingItem.wears_since_wash).where(
-            ClothingItem.user_id == current_user.id, ClothingItem.wash_interval.is_(None)
+            ClothingItem.user_id == user_id, ClothingItem.wash_interval.is_(None)
         )
     )
     due: dict[bool, list[UUID]] = {True: [], False: []}
@@ -166,7 +167,7 @@ async def set_wash_settings(
     await db.commit()
     # Items already loaded in this session carry the old numbers.
     db.expire_all()
-    return await _wash_settings(db, current_user.id, own)
+    return await _wash_settings(db, user_id, own)
 
 
 @router.post("/excluded-items/{item_id}", response_model=dict)
