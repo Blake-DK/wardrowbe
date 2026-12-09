@@ -215,5 +215,13 @@
     "unit": "Temperature Unit"
   },
   "title": "Settings",
-  "unsavedChanges": "You have unsaved changes. Leave this page?"
+  "unsavedChanges": "You have unsaved changes. Leave this page?",
+  "wash": {
+    "description": "How many times you wear each kind of clothing before it needs a wash. Leave a box empty to keep the number shown. An item with its own number in its window keeps that.",
+    "empty": "Your wardrobe has no clothes yet.",
+    "hint": "Wears before a wash, from 1 to {max}. The number in brackets is how many of that type you have.",
+    "saveFailed": "Could not save the washing numbers",
+    "saved": "Washing numbers saved",
+    "title": "Washing"
+  }
 }

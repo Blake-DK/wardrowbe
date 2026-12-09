@@ -18,7 +18,7 @@ from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
 from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
-from app.utils.garment_vocabulary import default_wash_interval
+from app.utils.garment_vocabulary import wash_interval_for
 from app.utils.item_revision import item_revision
 from app.utils.signed_urls import sign_image_url, sign_optional
 
@@ -189,6 +189,8 @@ class ItemResponse(ItemBase):
     wears_since_wash: int = 0
     last_washed_at: date | None = None
     wash_interval: int | None = None
+    # The owner's own number for the item's type (Settings, Washing); feeds the field below.
+    owner_wash_interval: int | None = Field(default=None, exclude=True)
     needs_wash: bool = False
     additional_images: list["ItemImageResponse"] = Field(default_factory=list)
     is_archived: bool = False
@@ -232,9 +234,7 @@ class ItemResponse(ItemBase):
     @computed_field
     @property
     def effective_wash_interval(self) -> int:
-        if self.wash_interval is not None:
-            return self.wash_interval
-        return default_wash_interval(self.type)
+        return wash_interval_for(self.type, self.wash_interval, self.owner_wash_interval)
 
 
 class AnalysisInProgress(BaseModel):

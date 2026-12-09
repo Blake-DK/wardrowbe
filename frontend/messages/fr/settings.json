@@ -215,5 +215,13 @@
     "unit": "Unité de température"
   },
   "title": "Paramètres",
-  "unsavedChanges": "Vous avez des modifications non enregistrées. Quitter cette page ?"
+  "unsavedChanges": "Vous avez des modifications non enregistrées. Quitter cette page ?",
+  "wash": {
+    "description": "Combien de fois vous portez chaque type de vêtement avant qu'il doive être lavé. Laissez une case vide pour garder le nombre affiché. Un article avec son propre nombre dans sa fenêtre le garde.",
+    "empty": "Votre garde-robe n'a pas encore de vêtements.",
+    "hint": "Ports avant un lavage, de 1 à {max}. Le nombre entre parenthèses est le nombre d'articles de ce type.",
+    "saveFailed": "Impossible d'enregistrer les nombres de lavage",
+    "saved": "Nombres de lavage enregistrés",
+    "title": "Lavage"
+  }
 }

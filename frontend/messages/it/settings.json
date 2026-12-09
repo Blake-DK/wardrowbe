@@ -215,5 +215,13 @@
     "unit": "Unità di temperatura"
   },
   "title": "Impostazioni",
-  "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?"
+  "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?",
+  "wash": {
+    "description": "Quante volte indossi ogni tipo di capo prima che vada lavato. Lascia una casella vuota per mantenere il numero mostrato. Un capo con un proprio numero nella sua finestra mantiene quello.",
+    "empty": "Il tuo guardaroba non ha ancora capi.",
+    "hint": "Utilizzi prima di un lavaggio, da 1 a {max}. Il numero tra parentesi è quanti capi di quel tipo hai.",
+    "saveFailed": "Impossibile salvare i numeri di lavaggio",
+    "saved": "Numeri di lavaggio salvati",
+    "title": "Lavaggio"
+  }
 }

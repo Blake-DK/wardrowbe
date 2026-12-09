@@ -22,6 +22,18 @@ DEFAULT_WASH_INTERVALS: dict[str, int] = {
 }
 
 
+MAX_WASH_INTERVAL = 99
+
+
+def wash_interval_for(item_type: str, own: int | None, owner_default: int | None) -> int:
+    """The item's own number, else the owner's for its type (Settings), else the default."""
+    if own is not None:
+        return own
+    if owner_default is not None:
+        return owner_default
+    return default_wash_interval(item_type)
+
+
 def default_wash_interval(item_type: str) -> int:
     """Wears between washes when the item sets none. Intimates, custom ones too, are worn once."""
     if item_type in DEFAULT_WASH_INTERVALS:

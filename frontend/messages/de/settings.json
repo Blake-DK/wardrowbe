@@ -215,5 +215,13 @@
     "unit": "Temperatureinheit"
   },
   "title": "Einstellungen",
-  "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?"
+  "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?",
+  "wash": {
+    "description": "Wie oft du jede Kleidungsart trägst, bevor sie gewaschen werden muss. Lass ein Feld leer, um die angezeigte Zahl zu behalten. Ein Teil mit eigener Zahl in seinem Fenster behält diese.",
+    "empty": "Deine Garderobe hat noch keine Kleidung.",
+    "hint": "Tragen vor dem Waschen, von 1 bis {max}. Die Zahl in Klammern ist, wie viele Teile dieser Art du hast.",
+    "saveFailed": "Waschzahlen konnten nicht gespeichert werden",
+    "saved": "Waschzahlen gespeichert",
+    "title": "Waschen"
+  }
 }

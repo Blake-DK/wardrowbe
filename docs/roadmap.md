@@ -2,6 +2,15 @@
 
 Ideas planned for this fork, not yet built. Newest first.
 
+## Built: own wears before a wash (December 2026)
+
+Each person can set how many wears each clothing type takes before it needs a wash, for a hot
+climate or their own habits: `user_preferences.wash_intervals` (type to 1-99, reversible
+migration), edited in Settings → Washing for the types in their wardrobe. An item's own wash
+interval still wins, then the person's number for its type, then the built-in default. Saving
+re-checks "needs a wash" on the person's items. Items load the owner's number with them
+(`ClothingItem.owner_wash_interval`), so the family wardrobe uses each owner's own numbers.
+
 ## Built: item quantity (December 2026)
 
 An item can stand for several identical pieces, such as two pairs of the same joggers:

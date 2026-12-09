@@ -2,11 +2,12 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.database import Base
+from app.models.item import ClothingItem
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
@@ -77,6 +78,11 @@ class UserPreference(Base):
     staples_set: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # The country the Shopping list shops in (shop_countries code); None means SHOP_SEARCH_COUNTRY.
     shop_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    # The person's own wears before a wash, by clothing type; a type left out keeps its default.
+    # A database default only, so inserts naming older columns still fit older schemas.
+    wash_intervals: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -85,3 +91,12 @@ class UserPreference(Base):
 
     # Relationship
     user: Mapped["User"] = relationship("User", back_populates="preferences")
+
+
+# The owner's own wears before a wash for the item's type, loaded with the item itself.
+ClothingItem.owner_wash_interval = column_property(
+    select(UserPreference.wash_intervals.op("->>")(ClothingItem.type).cast(Integer))
+    .where(UserPreference.user_id == ClothingItem.user_id)
+    .correlate_except(UserPreference)
+    .scalar_subquery()
+)
