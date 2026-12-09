@@ -1354,6 +1354,9 @@ class TestSuggestWithoutSaving:
             status=OutfitStatus.pending,
             source=OutfitSource.on_demand,
         )
+        # Loaded as generate_recommendation returns it, so deleting it needs no lazy load.
+        outfit.feedback = None
+        outfit.family_ratings = []
         outfit.items = [OutfitItem(item=item, position=0, layer_type=None)]
         db_session.add_all([item, outfit])
         await db_session.commit()
