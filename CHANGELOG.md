@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Features
 
+* AI style insights on the AI Learning page: Claude reads your rated and worn outfits and writes up to five insights in your language, with the rule insights as the fallback
 * achievements: points, levels, a daily streak with monthly freezes, and badges, worked out from your activity, with a message when you earn a badge
 
 ## [1.14.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.13.0...wardrowbe-v1.14.0) (2026-11-20)
