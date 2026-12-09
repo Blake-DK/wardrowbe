@@ -2,7 +2,7 @@ import unicodedata
 from itertools import groupby
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, StringConstraints
 
 # Names are interpolated into email Subject headers and chat messages, where a line break could
 # inject a header or forge a message line, so control characters and line separators are refused,
@@ -78,3 +78,11 @@ def reject_blank(value: str) -> str:
 
 SingleLineText = Annotated[str, AfterValidator(reject_control_characters)]
 SingleLineName = Annotated[SingleLineText, AfterValidator(reject_blank)]
+
+VIBE_MAX_LENGTH = 200
+# The optional sentence on Suggest Outfit ("relaxed but put together for brunch"): one line.
+Vibe = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=VIBE_MAX_LENGTH),
+    AfterValidator(reject_control_characters),
+]

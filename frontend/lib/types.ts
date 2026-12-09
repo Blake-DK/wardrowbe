@@ -457,6 +457,7 @@ export type OutfitSource = 'scheduled' | 'on_demand' | 'manual' | 'pairing' | 'e
 export interface Outfit {
   id: string;
   occasion: string;
+  vibe?: string | null;
   scheduled_for: string | null;
   status: OutfitStatus;
   name: string | null;
@@ -482,6 +483,7 @@ export interface Outfit {
 
 export interface SuggestRequest {
   occasion: string;
+  vibe?: string;
   weather_override?: {
     temperature: number;
     feels_like?: number;

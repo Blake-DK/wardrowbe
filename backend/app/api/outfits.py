@@ -30,6 +30,7 @@ from app.schemas.outfit import (
     OutfitAttributeFields,
     stored_occasion_or_default,
 )
+from app.schemas.text import Vibe
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
@@ -98,6 +99,7 @@ class SuggestRequest(BaseModel):
     weather_override: WeatherOverrideRequest | None = None
     exclude_items: list[UUID] = Field(default_factory=list, description="Items to exclude")
     include_items: list[UUID] = Field(default_factory=list, description="Items to include")
+    vibe: Vibe | None = Field(default=None, description="One sentence on the mood wanted")
 
 
 class OutfitItemResponse(BaseModel):
@@ -161,6 +163,7 @@ class FamilyRatingResponse(BaseModel):
 class OutfitResponse(BaseModel):
     id: UUID
     occasion: str
+    vibe: str | None = None
     scheduled_for: date | None = None
     status: str
     name: str | None = None
@@ -402,6 +405,7 @@ def outfit_to_response(
     return OutfitResponse(
         id=outfit.id,
         occasion=outfit.occasion,
+        vibe=outfit.vibe,
         scheduled_for=outfit.scheduled_for,
         status=outfit.status.value,
         name=outfit.name,
@@ -447,6 +451,7 @@ async def suggest_outfit(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            vibe=request.vibe,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -491,6 +496,7 @@ async def suggest_outfit_options(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            vibe=request.vibe,
             count=3,
         )
     except InsufficientWardrobeError as e:
@@ -529,6 +535,7 @@ class SuggestionCreateRequest(OutfitAttributeFields):
     )
     reasoning: Annotated[str | None, Field(max_length=MAX_AUTHORING_TEXT_LENGTH)] = None
     style_notes: Annotated[str | None, Field(max_length=MAX_AUTHORING_TEXT_LENGTH)] = None
+    vibe: Vibe | None = None
 
 
 @router.post("/suggestions", response_model=OutfitResponse, status_code=status.HTTP_201_CREATED)
@@ -556,6 +563,7 @@ async def create_external_suggestion(
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
+            vibe=request.vibe,
         )
     except ItemOwnershipError:
         raise CodedHTTPException(

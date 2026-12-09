@@ -13,7 +13,8 @@
     "tip": "Conseil :",
     "update": "Mettre à jour",
     "viewItemDetails": "Voir les détails de l'article",
-    "woreInstead": "Porté à la place :"
+    "woreInstead": "Porté à la place :",
+    "vibe": "Ambiance : « {vibe} »"
   },
   "empty": {
     "description": "Votre historique de recommandations de tenues apparaîtra ici une fois que vous commencerez à recevoir des suggestions.",

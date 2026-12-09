@@ -104,5 +104,10 @@
     "reset": "Zurücksetzen",
     "temperature": "Temperatur"
   },
-  "yourOutfit": "Dein Outfit"
+  "yourOutfit": "Dein Outfit",
+  "vibe": {
+    "label": "Stimmung (optional)",
+    "placeholder": "Optional: die Stimmung, z. B. entspannt, aber gepflegt fürs Brunchen",
+    "shown": "„{vibe}“"
+  }
 }

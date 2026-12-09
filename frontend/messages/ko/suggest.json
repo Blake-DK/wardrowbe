@@ -104,5 +104,10 @@
     "reset": "초기화",
     "temperature": "기온"
   },
-  "yourOutfit": "오늘의 코디"
+  "yourOutfit": "오늘의 코디",
+  "vibe": {
+    "label": "분위기 (선택)",
+    "placeholder": "선택: 원하는 분위기, 예: 브런치용으로 편하지만 단정하게",
+    "shown": "“{vibe}”"
+  }
 }

@@ -104,5 +104,10 @@
     "reset": "Reset",
     "temperature": "Temperature"
   },
-  "yourOutfit": "Your Outfit"
+  "yourOutfit": "Your Outfit",
+  "vibe": {
+    "label": "Vibe (optional)",
+    "placeholder": "Optional: the vibe, e.g. relaxed but put together for brunch",
+    "shown": "“{vibe}”"
+  }
 }

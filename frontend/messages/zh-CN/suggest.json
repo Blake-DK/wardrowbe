@@ -104,5 +104,10 @@
     "reset": "重置",
     "temperature": "温度"
   },
-  "yourOutfit": "你的穿搭"
+  "yourOutfit": "你的穿搭",
+  "vibe": {
+    "label": "氛围（可选）",
+    "placeholder": "可选：想要的氛围，例如：去吃早午餐，轻松但得体",
+    "shown": "“{vibe}”"
+  }
 }

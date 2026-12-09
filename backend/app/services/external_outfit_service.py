@@ -38,6 +38,7 @@ class ExternalOutfitService:
         formality: str | None,
         palette: list[str] | None,
         notes: str | None,
+        vibe: str | None = None,
     ) -> Outfit:
         await validate_item_ownership(self.db, user.id, ordered_item_ids)
 
@@ -55,6 +56,7 @@ class ExternalOutfitService:
             formality=formality,
             palette=palette,
             notes=notes,
+            vibe=vibe or None,
         )
         self.db.add(outfit)
         await self.db.flush()
@@ -79,6 +81,7 @@ class ExternalOutfitService:
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
+        vibe: str | None = None,
     ) -> Outfit:
         """Persist an authored suggestion; item positions follow the request order."""
         return await self._persist_outfit(
@@ -93,6 +96,7 @@ class ExternalOutfitService:
             formality=formality,
             palette=palette,
             notes=notes,
+            vibe=vibe,
         )
 
     async def create_pairing(

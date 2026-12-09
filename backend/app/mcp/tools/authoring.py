@@ -36,11 +36,14 @@ def register(mcp: MCPServer) -> None:
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
+        vibe: str | None = None,
     ) -> dict:
         """Author an outfit suggestion (source=external, status=pending). Item
         order defines display positions. scheduled_for defaults to the user's
         current date. palette lists dominant colors, most prominent first;
-        season and formality use the item tag vocabulary."""
+        season and formality use the item tag vocabulary. vibe is the user's
+        own one-sentence wish for the mood of the outfit (max 200 characters),
+        stored with it and shown with it."""
         request = validated(
             SuggestionCreateRequest,
             present(
@@ -54,6 +57,7 @@ def register(mcp: MCPServer) -> None:
                 formality=formality,
                 palette=palette,
                 notes=notes,
+                vibe=vibe,
             ),
         )
         async with tool_context() as ctx:
@@ -74,6 +78,7 @@ def register(mcp: MCPServer) -> None:
                     formality=request.formality,
                     palette=request.palette,
                     notes=request.notes,
+                    vibe=request.vibe,
                 )
             except ItemOwnershipError:
                 raise ToolError("One or more items do not belong to you") from None
