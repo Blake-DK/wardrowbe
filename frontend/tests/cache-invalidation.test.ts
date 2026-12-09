@@ -21,7 +21,7 @@ import {
   useRejectOutfit,
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
-import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
+import { useCreateStudioOutfit, useWearToday } from '@/lib/hooks/use-studio'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -128,19 +128,6 @@ describe('mutation cache invalidation', () => {
           mark_worn: true,
         }),
       [['outfits'], ['analytics'], ['learning'], ...EVERY_ITEM_WEAR],
-    ],
-    [
-      'useCreateWoreInstead',
-      () => invalidatedKeys(() => useCreateWoreInstead('o1'), { items: ['i1'] }),
-      [
-        ['outfits'],
-        ['outfit', 'o1'],
-        ['pendingOutfits'],
-        ['calendarOutfits'],
-        ['analytics'],
-        ['learning'],
-        ...EVERY_ITEM_WEAR,
-      ],
     ],
     [
       'useWearToday',

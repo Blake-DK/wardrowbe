@@ -13,6 +13,7 @@ import {
   Pencil,
   Star,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -35,11 +36,19 @@ import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-const
 import { useDescribeError } from '@/lib/errors';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 import { OUTFIT_TABS } from '@/lib/outfit-routes';
+import { OutfitVoting } from '@/components/outfit-voting';
+import { OutfitStatusIcon } from '@/components/outfit-status';
+import { FeedbackDialog } from '@/components/feedback-dialog';
+import { StarRatingDisplay } from '@/components/shared/star-rating';
+import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
 
 export default function OutfitDetailPage() {
   const typeLabel = useTypeLabel();
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
+  const th = useTranslations('history');
+  const tItem = useTranslations('wardrobe.itemDetail');
+  const tryOnAvailable = useTryOnAvailable();
   const describeError = useDescribeError();
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
@@ -55,6 +64,7 @@ export default function OutfitDetailPage() {
   const getUserToday = useUserToday();
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [rating, setRating] = useState(false);
   // null means today; a past date logs a wear that was not logged on the day (#289).
   const [wornOn, setWornOn] = useState<string | null>(null);
   // null until the notes are edited, so the saved notes show when they load or change.
@@ -133,11 +143,28 @@ export default function OutfitDetailPage() {
             {occasionLabel(outfit.occasion)}
           </Badge>
           <SourceBadge source={outfit.source} />
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <OutfitStatusIcon status={outfit.status} />
+            {th(`status.${outfit.status}`)}
+          </span>
           <span className="text-sm text-muted-foreground">
             {outfit.scheduled_for
               ? formatRelativeDate(outfit.scheduled_for, locale, getUserToday())
               : t('detail.lookbookTemplate')}
           </span>
+        </div>
+        {outfit.vibe && (
+          <p className="mt-2 text-sm text-muted-foreground italic">
+            {th('card.vibe', { vibe: outfit.vibe })}
+          </p>
+        )}
+        {outfit.feedback?.rating && (
+          <div className="mt-2">
+            <StarRatingDisplay value={outfit.feedback.rating} />
+          </div>
+        )}
+        <div className="mt-3 max-w-xs">
+          <OutfitVoting outfit={outfit} onFeedback={() => setRating(true)} />
         </div>
 
         {/* AI reasoning */}
@@ -206,6 +233,20 @@ export default function OutfitDetailPage() {
                 <p className="text-xs text-muted-foreground mt-1 truncate">
                   {item.name || typeLabel(item.type)}
                 </p>
+                {tryOnAvailable && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-full px-1 text-xs"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      router.push(`/dashboard/try-on?item=${item.id}`);
+                    }}
+                  >
+                    <Wand2 className="h-3 w-3 mr-1" />
+                    {tItem('actions.tryOn')}
+                  </Button>
+                )}
               </Link>
             ))}
           </div>
@@ -342,6 +383,8 @@ export default function OutfitDetailPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      {rating && <FeedbackDialog outfit={outfit} open={rating} onClose={() => setRating(false)} />}
 
       {!isTemplate && (
         <CloneToLookbookDialog

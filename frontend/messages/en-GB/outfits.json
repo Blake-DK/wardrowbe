@@ -34,7 +34,7 @@
     "external": "External",
     "lookbookTemplate": "Lookbook template",
     "outfitFallback": "{occasion} outfit",
-    "pairing": "Pairing",
+    "pairing": "Around a piece",
     "replacement": "Replacement",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (wore instead)",
@@ -42,7 +42,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
-    "description": "Give this look a name so you can find it later and wear it again.",
+    "description": "Give this outfit a name so you can find it later and wear it again.",
     "errorEmpty": "Please enter a name",
     "name": "Name",
     "namePlaceholder": "Friday brunch",
@@ -58,7 +58,7 @@
     "deleted": "Outfit deleted",
     "items": "Items ({count})",
     "lookbookTemplate": "Lookbook template",
-    "notWornYet": "This look has not been worn yet. Click \"Wear today\" to log it.",
+    "notWornYet": "This outfit has not been worn yet. Click \"Wear today\" to log it.",
     "saveToLookbook": "Save to lookbook",
     "seeAll": "See all",
     "stylingTip": "Tip:",
@@ -96,9 +96,9 @@
     }
   },
   "empty": {
-    "all": "No outfits yet. Create your first look!",
+    "all": "No outfits yet. Create your first one!",
     "myLooks": "No lookbook templates yet.",
-    "pairings": "No pairings yet.",
+    "pairings": "No outfits built around a piece yet.",
     "replacements": "No replacement outfits yet.",
     "worn": "No worn outfits yet.",
     "saved": "Nothing saved yet. Outfits you build or accept show up here.",
@@ -108,7 +108,7 @@
   "filters": {
     "all": "All",
     "lookbook": "Lookbook",
-    "pairings": "Pairings",
+    "pairings": "Around a piece",
     "replacements": "Replacements",
     "worn": "Worn",
     "saved": "Saved",

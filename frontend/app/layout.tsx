@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter',
 
 export const metadata: Metadata = {
   title: 'Wardrowbe',
-  description: 'AI-powered wardrobe management and outfit recommendations',
+  description: 'AI-powered wardrobe management and outfit suggestions',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

@@ -94,11 +94,6 @@ export interface LearningInsightsData {
   preference_suggestions: PreferenceSuggestions;
 }
 
-export interface ItemPairSuggestion {
-  item: ItemInfo;
-  compatibility_score: number;
-}
-
 /**
  * Hook to fetch learning insights for the current user.
  * Returns the user's learning profile, best item pairs, and style insights.
@@ -171,19 +166,3 @@ export function useAcknowledgeInsight() {
   });
 }
 
-/**
- * Hook to get items that pair well with a specific item.
- */
-export function useItemPairSuggestions(itemId: string, limit = 5) {
-  const { status } = useSession();
-  useSetTokenIfAvailable();
-
-  return useQuery({
-    queryKey: queryKeys.learning.itemPairs(itemId, limit),
-    queryFn: () => api.get<ItemPairSuggestion[]>(`/learning/item-pairs/${itemId}`, {
-      params: { limit: String(limit) },
-    }),
-    enabled: status !== 'loading' && !!itemId,
-    staleTime: SLOW_STALE_TIME,
-  });
-}

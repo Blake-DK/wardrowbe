@@ -1,21 +1,4 @@
 {
-  "allItemTypes": "すべてのアイテムタイプ",
-  "card": {
-    "badge": "ペアリング",
-    "builtAround": "中心アイテム：",
-    "deleteError": "ペアリングの削除に失敗しました",
-    "deletePairing": "ペアリングを削除",
-    "deleted": "ペアリングを削除しました",
-    "externalBadge": "外部",
-    "rateThisPairing": "このペアリングを評価",
-    "tip": "ヒント：",
-    "updateRating": "評価を更新"
-  },
-  "empty": {
-    "description": "ワードローブからアイテムを選んで「ペアリングを探す」で組み合わせを発見しましょう。",
-    "goToWardrobe": "ワードローブへ",
-    "title": "ペアリングはまだありません"
-  },
   "generate": {
     "colorAndType": "{color}の{type}",
     "description": "AIがこのアイテムを中心に完全なコーデを作成します",
@@ -28,10 +11,5 @@
     "successDesc": "組み合わせで見る",
     "title": "マッチするコーデを探す",
     "viewPairings": "ペアリングを見る"
-  },
-  "itemTypeOption": "{type}（{count}）",
-  "loadError": "ペアリングの読み込みに失敗しました。もう一度お試しください。",
-  "pairingCount": "{count, plural, one {{count} ペアリング} other {{count} ペアリング}}",
-  "subtitle": "アイテムを中心にAIが生成したコーデの組み合わせ",
-  "title": "組み合わせ"
+  }
 }

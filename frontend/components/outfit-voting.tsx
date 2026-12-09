@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAcceptOutfit, useRejectOutfit, type Outfit } from '@/lib/hooks/use-outfits';
 
 // Dismiss / Accept while an outfit waits for an answer, then Rate once it is accepted.
-// Shared by the History and Outfits cards so both vote the same way.
+// Shared by the outfit cards, the outfit page and the dashboard so all vote the same way.
 export function OutfitVoting({ outfit, onFeedback }: { outfit: Outfit; onFeedback: () => void }) {
   const t = useTranslations('history.card');
   const isPending = outfit.status === 'pending' || outfit.status === 'sent' || outfit.status === 'viewed';
@@ -26,7 +26,8 @@ export function OutfitVoting({ outfit, onFeedback }: { outfit: Outfit; onFeedbac
   return null;
 }
 
-function VoteButtons({ outfit }: { outfit: Outfit }) {
+// compact: icon-only buttons for tight rows such as the dashboard's waiting list.
+export function VoteButtons({ outfit, compact = false }: { outfit: Outfit; compact?: boolean }) {
   const t = useTranslations('history.card');
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
@@ -48,6 +49,33 @@ function VoteButtons({ outfit }: { outfit: Outfit }) {
       toast.error(t('dismissFailed'));
     }
   };
+
+  if (compact) {
+    return (
+      <div className="flex gap-1">
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+          onClick={handleReject}
+          disabled={rejectOutfit.isPending}
+          aria-label={t('dismiss')}
+        >
+          <ThumbsDown className="h-4 w-4" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-50"
+          onClick={handleAccept}
+          disabled={acceptOutfit.isPending}
+          aria-label={t('accept')}
+        >
+          <ThumbsUp className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex gap-2">

@@ -56,6 +56,7 @@ import { STUDIO_ROUTE } from '@/lib/outfit-routes';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
+import { useAcceptOutfit, useRejectOutfit } from '@/lib/hooks/use-outfits';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
@@ -579,7 +580,7 @@ function OutfitResultsView({
   );
 }
 
-// suggest-options materialises all three looks up front, so any the user walks away from
+// suggest-options materialises all three options up front, so any the user walks away from
 // would otherwise sit in history as pending forever.
 async function discardAlternatives(outfits: Outfit[], keepId?: string) {
   await Promise.allSettled(
@@ -603,6 +604,9 @@ function SuggestContent() {
   const preselectedItemId = searchParams.get('item');
   const { data: preselectedItem } = useItem(preselectedItemId || '');
   const { data: session } = useSession();
+  // The shared mutations also refresh the outfit lists, the calendar and the dashboard.
+  const acceptOutfit = useAcceptOutfit();
+  const rejectOutfit = useRejectOutfit();
   const { data: weather, isLoading: weatherLoading } = useWeather();
   const { data: prefs } = usePreferences();
   const temperatureUnit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
@@ -678,8 +682,8 @@ function SuggestContent() {
     applySessionToken(session);
 
     try {
-      await api.post(`/outfits/${outfitToAccept.id}/accept`);
-      // Every look was already persisted, so the ones left over are marked skipped rather
+      await acceptOutfit.mutateAsync(outfitToAccept.id);
+      // Every option was already persisted, so the ones left over are marked skipped rather
       // than rejected: rejecting would auto-exclude their items from today's suggestions,
       // and those items mostly overlap with the outfit just accepted.
       await discardAlternatives(outfits, outfitToAccept.id);
@@ -703,7 +707,7 @@ function SuggestContent() {
     applySessionToken(session);
 
     try {
-      await api.post(`/outfits/${outfitToReject.id}/reject`);
+      await rejectOutfit.mutateAsync(outfitToReject.id);
     } catch (err) {
       console.error('Reject error:', err);
     }

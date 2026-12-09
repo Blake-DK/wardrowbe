@@ -31,31 +31,6 @@ export function useCreateStudioOutfit() {
   });
 }
 
-export interface WoreInsteadPayload {
-  items: string[];
-  rating?: number;
-  comment?: string;
-  scheduled_for?: string | null;
-}
-
-export function useCreateWoreInstead(originalOutfitId: string) {
-  const qc = useQueryClient();
-  useSetTokenIfAvailable();
-  return useMutation({
-    mutationFn: (payload: WoreInsteadPayload) =>
-      api.post<Outfit>(`/outfits/${originalOutfitId}/wore-instead`, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.outfit(originalOutfitId) });
-      qc.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
-      qc.invalidateQueries({ queryKey: queryKeys.learning.all });
-      invalidateEveryItemWearCache(qc);
-    },
-  });
-}
-
 export function useCloneToLookbook(sourceOutfitId: string) {
   const qc = useQueryClient();
   useSetTokenIfAvailable();

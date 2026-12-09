@@ -324,21 +324,9 @@ export function useSubmitFamilyRating() {
     onSuccess: (_, { outfitId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.outfit(outfitId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.familyRatings(outfitId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.familyOutfits.all });
     },
-  });
-}
-
-export function useFamilyRatings(outfitId: string | undefined) {
-  const { status } = useSession();
-  useSetTokenIfAvailable();
-
-  return useQuery({
-    queryKey: queryKeys.familyRatings(outfitId ?? ''),
-    queryFn: () => api.get<FamilyRating[]>(`/outfits/${outfitId}/family-ratings`),
-    enabled: !!outfitId && status !== 'loading',
   });
 }
 
@@ -350,7 +338,6 @@ export function useDeleteFamilyRating() {
     onSuccess: (_, outfitId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.outfit(outfitId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.familyRatings(outfitId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.familyOutfits.all });
     },
   });

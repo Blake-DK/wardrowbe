@@ -94,7 +94,6 @@ export const queryKeys = {
     list: (memberId: string | undefined, page: number, pageSize: number) =>
       [...FAMILY_OUTFITS, memberId, page, pageSize] as const,
   },
-  familyRatings: (outfitId: string) => ['familyRatings', outfitId] as const,
 
   analytics: {
     all: ANALYTICS,
@@ -102,12 +101,9 @@ export const queryKeys = {
   },
   learning: {
     all: LEARNING,
-    itemPairs: (itemId: string, limit: number) =>
-      [...LEARNING, 'item-pairs', itemId, limit] as const,
   },
 
   notificationSettings: ['notification-settings'] as const,
   ntfyDefaults: ['ntfy-defaults'] as const,
   schedules: ['schedules'] as const,
-  notificationHistory: (limit: number) => ['notification-history', limit] as const,
 };

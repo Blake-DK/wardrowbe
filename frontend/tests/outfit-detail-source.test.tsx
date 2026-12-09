@@ -8,7 +8,7 @@ import OutfitDetailPage from '@/app/dashboard/outfits/[id]/page'
 vi.unmock('next-intl')
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useParams: () => ({ id: 'o1' }),
 }))
 
@@ -22,13 +22,21 @@ const outfit = vi.hoisted(() => ({
   notes: 'Windsor knot' as string | null,
   items: [] as Array<Record<string, unknown>>,
   feedback: null,
+  status: 'pending',
+  vibe: 'relaxed brunch' as string | null,
 }))
 
 vi.mock('@/lib/hooks/use-outfits', () => ({
   useOutfit: () => ({ data: outfit, isLoading: false }),
   useOutfits: () => ({ data: undefined }),
   useDeleteOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAcceptOutfit: () => ({ mutateAsync: acceptOutfit, isPending: false }),
+  useRejectOutfit: () => ({ mutateAsync: rejectOutfit, isPending: false }),
 }))
+const acceptOutfit = vi.hoisted(() => vi.fn())
+const rejectOutfit = vi.hoisted(() => vi.fn())
+const push = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/hooks/use-try-on', () => ({ useTryOnAvailable: () => true }))
 const patchOutfit = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/hooks/use-studio', () => ({
   useWearToday: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -53,6 +61,7 @@ describe('outfit detail source label', () => {
       common: messages('de', 'common'),
       history: messages('de', 'history'),
       constants: messages('de', 'constants'),
+      wardrobe: messages('de', 'wardrobe'),
     }
     render(
       <NextIntlClientProvider locale="de" messages={de} onError={() => {}}>
@@ -71,6 +80,7 @@ describe('outfit detail source label', () => {
       common: messages('de', 'common'),
       history: messages('de', 'history'),
       constants: messages('de', 'constants'),
+      wardrobe: messages('de', 'wardrobe'),
     }
     render(
       <NextIntlClientProvider locale="de" messages={de} onError={() => {}}>
@@ -88,6 +98,7 @@ describe('outfit detail source label', () => {
       common: messages('en', 'common'),
       history: messages('en', 'history'),
       constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
     }
     outfit.items = [
       {
@@ -123,6 +134,7 @@ describe('outfit detail source label', () => {
       common: messages('en', 'common'),
       history: messages('en', 'history'),
       constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
     }
     patchOutfit.mockResolvedValueOnce({ ...outfit, notes: 'Half-Windsor' })
     render(
@@ -140,5 +152,52 @@ describe('outfit detail source label', () => {
     await waitFor(() =>
       expect(patchOutfit).toHaveBeenCalledWith({ id: 'o1', payload: { notes: 'Half-Windsor' } }),
     )
+  })
+
+  it('shows the status and vibe, and answers a suggestion with the shared buttons', async () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
+    }
+    acceptOutfit.mockResolvedValueOnce({})
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getAllByText(en.history.status.pending).length).toBeGreaterThan(0)
+    expect(screen.getByText('Vibe: “relaxed brunch”')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.history.card.dismiss })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: en.history.card.accept }))
+    await waitFor(() => expect(acceptOutfit).toHaveBeenCalledWith('o1'))
+  })
+
+  it('offers try-on for each garment', () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
+    }
+    const item = (id: string) => ({
+      id, type: 'shirt', subtype: null, name: id, primary_color: null, colors: [],
+      image_path: null, thumbnail_path: null, image_url: null, thumbnail_url: null,
+      layer_type: null, position: 1,
+    })
+    outfit.items = [item('i1'), item('i2')]
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    const buttons = screen.getAllByRole('button', { name: en.wardrobe.itemDetail.actions.tryOn })
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(buttons[1])
+    expect(push).toHaveBeenCalledWith('/dashboard/try-on?item=i2')
+    outfit.items = []
   })
 })
