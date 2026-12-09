@@ -594,7 +594,13 @@ def _distinct_downloads():
 
 
 def _verdict(view, confidence=0.9, same_item=True):
-    return {"same_item": same_item, "confidence": confidence, "reason": "r", "view": view}
+    return {
+        "same_item": same_item,
+        "same_colour": True,
+        "confidence": confidence,
+        "reason": "r",
+        "view": view,
+    }
 
 
 def _gallery(view, confidence=0.9, same_product=True):
@@ -683,6 +689,17 @@ class TestViews:
         assert photo_search._is_repeat(kept, "000000000000000f", None) is None
         assert photo_search._is_repeat(kept, "00000000000000ff", "front") is None
         assert photo_search._is_repeat(kept, None, "front") is None
+
+    @pytest.mark.asyncio
+    async def test_the_same_product_in_another_colour_is_no_match(self):
+        answer = {**_verdict("front", 0.95), "same_colour": False}
+        client, create = _client(_reply(answer))
+
+        verdict = await photo_search.verify_same_item(client, _active_settings(), "QQ", "QQ")
+
+        assert verdict.same_item is False
+        schema = create.await_args.kwargs["output_config"]["format"]["schema"]
+        assert "same_colour" in schema["required"]
 
     @pytest.mark.asyncio
     async def test_verdict_reads_the_view(self):

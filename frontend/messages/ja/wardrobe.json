@@ -407,7 +407,13 @@
     "mainPhotoHint": "下の別の写真をタップすると、メインにしたり削除したりできます。",
     "productLink": "商品リンク",
     "productLinkInvalid": "https:// で始まるウェブアドレスを入力してください",
-    "viewProduct": "商品を見る"
+    "viewProduct": "商品を見る",
+    "photoViewer": {
+      "open": "原寸で見る",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "openOriginal": "元の画像を開く"
+    }
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"

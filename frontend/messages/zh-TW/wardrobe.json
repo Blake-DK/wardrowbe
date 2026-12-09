@@ -407,7 +407,13 @@
     "mainPhotoHint": "點按下方的其他照片，可將其設為主圖或刪除。",
     "productLink": "商品連結",
     "productLinkInvalid": "請輸入以 https:// 開頭的網址",
-    "viewProduct": "查看商品"
+    "viewProduct": "查看商品",
+    "photoViewer": {
+      "open": "查看大圖",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "openOriginal": "開啟原圖"
+    }
   },
   "lightbox": {
     "openInWardrobe": "在衣櫥中開啟"

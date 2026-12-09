@@ -407,7 +407,13 @@
     "mainPhotoHint": "아래에서 다른 사진을 탭하면 대표 사진으로 설정하거나 삭제할 수 있어요.",
     "productLink": "상품 링크",
     "productLinkInvalid": "https:// 로 시작하는 웹 주소를 입력하세요",
-    "viewProduct": "상품 보기"
+    "viewProduct": "상품 보기",
+    "photoViewer": {
+      "open": "원본 크기로 보기",
+      "zoomIn": "확대",
+      "zoomOut": "축소",
+      "openOriginal": "원본 열기"
+    }
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"

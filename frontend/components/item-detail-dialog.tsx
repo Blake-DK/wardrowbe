@@ -43,6 +43,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PhotoViewer } from '@/components/photo-viewer';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -207,6 +208,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
   const [imageKey, setImageKey] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [editForm, setEditForm] = useState<EditForm>({
     name: '',
     type: '',
@@ -743,6 +745,19 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         fill
                         className="object-contain"
                         sizes="(max-width: 640px) 100vw, 50vw"
+                      />
+                      {/* Under the arrows: a tap on the photo opens it full size. */}
+                      <button
+                        type="button"
+                        className="absolute inset-0 cursor-zoom-in"
+                        onClick={() => setViewerOpen(true)}
+                        aria-label={t('photoViewer.open')}
+                      />
+                      <PhotoViewer
+                        src={currentImage.url}
+                        alt={item.name || typeLabel(item.type)}
+                        open={viewerOpen}
+                        onOpenChange={setViewerOpen}
                       />
                       {allImages.length > 1 && (
                         <>

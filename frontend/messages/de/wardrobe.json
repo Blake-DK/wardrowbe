@@ -407,7 +407,13 @@
     "mainPhotoHint": "Tippe unten auf ein anderes Foto, um es zum Hauptfoto zu machen oder zu löschen.",
     "productLink": "Produktlink",
     "productLinkInvalid": "Gib eine Webadresse ein, die mit https:// beginnt",
-    "viewProduct": "Produkt ansehen"
+    "viewProduct": "Produkt ansehen",
+    "photoViewer": {
+      "open": "In voller Größe ansehen",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "openOriginal": "Original öffnen"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"
