@@ -84,7 +84,10 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": 
 MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
 MAX_REDIRECTS = 3
 DOWNLOAD_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
-DOWNLOAD_BUDGET_SECONDS = 30
+PLAIN_IMAGE_SECONDS = 15
+BROWSER_IMAGE_SECONDS = 30
+# The plain download, then the browser as a backup when the photo's host turns it away.
+DOWNLOAD_BUDGET_SECONDS = PLAIN_IMAGE_SECONDS + BROWSER_IMAGE_SECONDS + 10
 # A product page may go through the browser-fetch service, which runs the page's scripts first:
 # the plain read gets PLAIN_PAGE_SECONDS, then the browser its own time and a margin.
 PLAIN_PAGE_SECONDS = 15
@@ -1038,11 +1041,55 @@ async def resolve_link(url: str) -> str | None:
 
 
 async def download_image(url: str) -> tuple[bytes, str]:
-    """Fetch an image from a public host: (bytes, file extension), or DownloadRefused."""
-    body, content_type, _ = await _fetch(
-        url, "image/*", frozenset(ALLOWED_IMAGE_TYPES), MAX_DOWNLOAD_BYTES
-    )
-    return body, ALLOWED_IMAGE_TYPES[content_type]
+    """Fetch an image from a public host: (bytes, file extension), or DownloadRefused.
+
+    The plain download always goes first. Only when it fails (refused, too slow, unreachable)
+    is the photo read through the browser-fetch service, when that is set up: some shops' image
+    hosts turn away anything that is not a browser (e.g. ASOS).
+    """
+    try:
+        body, content_type, _ = await asyncio.wait_for(
+            _fetch(url, "image/*", frozenset(ALLOWED_IMAGE_TYPES), MAX_DOWNLOAD_BYTES),
+            timeout=PLAIN_IMAGE_SECONDS,
+        )
+        return body, ALLOWED_IMAGE_TYPES[content_type]
+    except (DownloadRefused, httpx.HTTPError, TimeoutError) as e:
+        browser = get_settings().browser_fetch_url
+        if not browser:
+            if isinstance(e, DownloadRefused):
+                raise
+            raise DownloadRefused(str(e) or type(e).__name__) from e
+        logger.info("Could not download %s (%s); downloading it through the browser", url, e)
+        return await fetch_image_in_browser(browser, url)
+
+
+async def fetch_image_in_browser(service_url: str, url: str) -> tuple[bytes, str]:
+    """The photo from the browser-fetch service as (bytes, file extension), or DownloadRefused.
+
+    The URL is checked to be on a public host first, like any other fetch.
+    """
+    await _vetted(url)
+    try:
+        async with httpx.AsyncClient(timeout=BROWSER_IMAGE_SECONDS + 10) as client:
+            response = await client.post(
+                f"{service_url.rstrip('/')}/image",
+                json={"url": url, "timeout": BROWSER_IMAGE_SECONDS},
+            )
+    except httpx.HTTPError as e:
+        raise DownloadRefused(f"browser-fetch unreachable: {type(e).__name__}") from None
+    if response.status_code != 200:
+        raise DownloadRefused(f"browser-fetch answered {response.status_code}")
+    try:
+        reply = response.json()
+        content_type = reply["content_type"]
+        data = base64.b64decode(reply["data"], validate=True)
+    except (ValueError, KeyError, TypeError):
+        raise DownloadRefused("browser-fetch gave no photo") from None
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise DownloadRefused(f"browser-fetch gave {content_type}, not a photo")
+    if not data or len(data) > MAX_DOWNLOAD_BYTES:
+        raise DownloadRefused("browser-fetch gave no photo or one too large")
+    return data, ALLOWED_IMAGE_TYPES[content_type]
 
 
 # Set by fetch_page when the page it returned came through the browser, so the caller does not
