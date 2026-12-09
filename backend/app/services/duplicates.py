@@ -35,21 +35,51 @@ def pair_key(a: UUID, b: UUID) -> tuple[UUID, UUID]:
     return (a, b) if a < b else (b, a)
 
 
+def _has_details(item: ClothingItem) -> bool:
+    """Tagged items have a main colour; until then only the photo and link say anything."""
+    return bool(item.primary_color)
+
+
+def _tag(item: ClothingItem, key: str) -> str:
+    value = (item.tags or {}).get(key)
+    return _norm(value) if isinstance(value, str) else ""
+
+
+def _details_differ(a: ClothingItem, b: ClothingItem) -> bool:
+    """A clear difference in what both items have filled in: never the same piece."""
+    if a.type != b.type:
+        return True
+    pairs = [
+        (_norm(a.primary_color), _norm(b.primary_color)),
+        (_norm(a.pattern), _norm(b.pattern)),
+        (_norm(a.brand), _norm(b.brand)),
+        (_tag(a, "size"), _tag(b, "size")),
+        (_tag(a, "article_number"), _tag(b, "article_number")),
+    ]
+    return any(x and y and x != y for x, y in pairs)
+
+
 def duplicate_reasons(a: ClothingItem, b: ClothingItem) -> set[str]:
+    """Why two items look like the same piece. The details decide when both items have them;
+    the photo decides only while one of them has none (Alex, 2026-12-09)."""
+    both_detailed = _has_details(a) and _has_details(b)
+    if both_detailed and _details_differ(a, b):
+        return set()
+
     reasons = set()
     ha, hb = _hash_int(a.image_hash), _hash_int(b.image_hash)
     if ha is not None and hb is not None and (ha ^ hb).bit_count() <= PHOTO_DISTANCE:
         reasons.add("photo")
-    link_a, link_b = (a.tags or {}).get("source_url"), (b.tags or {}).get("source_url")
+    link_a, link_b = _tag(a, "source_url"), _tag(b, "source_url")
     if link_a and link_a == link_b:
         reasons.add("link")
-    if (
-        _norm(a.brand)
-        and _norm(a.name)
-        and (_norm(a.brand), _norm(a.name), a.type, a.primary_color)
-        == (_norm(b.brand), _norm(b.name), b.type, b.primary_color)
-    ):
-        reasons.add("details")
+    if both_detailed:
+        article = _tag(a, "article_number")
+        if article and article == _tag(b, "article_number"):
+            reasons.add("details")
+        same_name = _norm(a.name) and _norm(a.name) == _norm(b.name)
+        if same_name and _norm(a.brand) and _norm(b.brand):
+            reasons.add("details")
     return reasons
 
 

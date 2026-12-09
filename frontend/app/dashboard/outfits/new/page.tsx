@@ -442,7 +442,8 @@ function StudioEditorPageContent() {
               onToggle={handleToggle}
               hideNeedsWash={true}
               emptyMessage={t('new.tabs.emptyWardrobe')}
-              heightClass="h-[280px]"
+              // Most of the screen: the canvas and details sit above it.
+              heightClass="h-[60dvh] min-h-[320px]"
             />
           </div>
         </div>

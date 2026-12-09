@@ -15,7 +15,9 @@ export type FilterChip =
   | 'dismissed'
   | 'all';
 
+// All comes first: the Catalogue tab opens on it (Alex, 2026-12-09).
 export const CHIP_ORDER: FilterChip[] = [
+  'all',
   'saved',
   'my-looks',
   'worn',
@@ -23,7 +25,6 @@ export const CHIP_ORDER: FilterChip[] = [
   'pairings',
   'unanswered',
   'dismissed',
-  'all',
 ];
 
 // Message keys under outfits.filters and outfits.empty.

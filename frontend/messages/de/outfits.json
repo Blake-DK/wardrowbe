@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "Mehr wird geladen...",
     "noItems": "Keine Stücke gefunden",
-    "noMatch": "Keine Stücke passen zu deiner Suche",
+    "noMatch": "Keine Teile passen zu Suche oder Filtern",
     "search": "Kleiderschrank durchsuchen...",
-    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt"
+    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt",
+    "type": "Typ",
+    "colour": "Farbe",
+    "allTypes": "Alle Typen",
+    "allColours": "Alle Farben"
   },
   "lineage": {
     "fromLookbook": "Aus deinem Lookbook-Eintrag „{name}“",

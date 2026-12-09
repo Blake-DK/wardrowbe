@@ -74,7 +74,21 @@ describe('saved tab', () => {
     )
   }
 
-  it('opens on what was built by hand or accepted, newest first', async () => {
+  it('opens on All', async () => {
+    vi.mocked(api.get).mockResolvedValue({ outfits: [], total: 0, page: 1, page_size: 1, has_more: false })
+
+    render(<OutfitsPage />, { wrapper })
+
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    for (const p of requestedParams()) {
+      expect(p).not.toHaveProperty('status')
+      expect(p).not.toHaveProperty('source')
+    }
+    expect(screen.getByRole('button', { name: 'filters.all' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('Saved shows what was built by hand or accepted, newest first', async () => {
+    nav.params = new URLSearchParams('filter=saved')
     vi.mocked(api.get).mockImplementation(async (_path, options) => {
       const params = (options as { params: Record<string, string> }).params
       const outfit =

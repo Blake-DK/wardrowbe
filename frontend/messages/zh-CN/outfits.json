@@ -118,9 +118,13 @@
   "itemPicker": {
     "loadingMore": "加载更多...",
     "noItems": "未找到单品",
-    "noMatch": "没有匹配的单品",
+    "noMatch": "没有符合搜索或筛选条件的单品",
     "search": "搜索衣橱...",
-    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}"
+    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}",
+    "type": "类型",
+    "colour": "颜色",
+    "allTypes": "所有类型",
+    "allColours": "所有颜色"
   },
   "lineage": {
     "fromLookbook": "来自您的造型册条目 {name}",

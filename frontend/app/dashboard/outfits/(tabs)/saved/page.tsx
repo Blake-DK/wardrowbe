@@ -41,7 +41,7 @@ function SavedPageContent() {
   const aiUiEnabled = useAiUiEnabled();
   const chips = CHIP_ORDER.filter((c) => aiUiEnabled !== false || !AI_ONLY_CHIPS.includes(c));
   const rawFilter = searchParams.get('filter');
-  const chip: FilterChip = isChip(rawFilter) && chips.includes(rawFilter) ? rawFilter : 'saved';
+  const chip: FilterChip = isChip(rawFilter) && chips.includes(rawFilter) ? rawFilter : 'all';
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -93,7 +93,7 @@ function SavedPageContent() {
 
   const handleChipClick = (next: FilterChip) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (next === 'saved') params.delete('filter');
+    if (next === 'all') params.delete('filter');
     else params.set('filter', next);
     router.replace(`${OUTFIT_TABS.saved}${params.toString() ? `?${params}` : ''}`);
   };

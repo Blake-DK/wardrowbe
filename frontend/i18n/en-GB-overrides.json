@@ -13,5 +13,6 @@
   "constants.types.sweater": "Jumper",
   "constants.types.tank-top": "Vest Top",
   "constants.types.vest": "Waistcoat",
-  "settings.body.sizeFields.pantsSize": "Trouser Size"
+  "settings.body.sizeFields.pantsSize": "Trouser Size",
+  "nav.outfitTabs.saved": "Catalogue"
 }

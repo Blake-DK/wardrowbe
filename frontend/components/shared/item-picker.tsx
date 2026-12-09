@@ -5,14 +5,22 @@ import Image from 'next/image';
 import { Check, Loader2, Search } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
-import { useItems } from '@/lib/hooks/use-items';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { colorSwatch } from '@/lib/colors';
+import { useColorDistribution, useItems, useItemTypes } from '@/lib/hooks/use-items';
 import { cn } from '@/lib/utils';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
 import type { Item } from '@/lib/types';
 import { useTranslations } from 'next-intl';
-import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 
-
+const ALL = 'all';
 interface ItemPickerProps {
   selectedIds: Set<string>;
   onToggle: (item: Item) => void;
@@ -31,7 +39,12 @@ export function ItemPicker({
   heightClass = 'h-[360px]',
 }: ItemPickerProps) {
   const typeLabel = useTypeLabel();
+  const colorLabel = useColorLabel();
   const t = useTranslations('outfits.itemPicker');
+  const { data: types } = useItemTypes();
+  const { data: colors } = useColorDistribution();
+  const [typeChoice, setTypeChoice] = useState(ALL);
+  const [colorChoice, setColorChoice] = useState(ALL);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -49,11 +62,21 @@ export function ItemPicker({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  // A new filter starts the list again from the first page.
+  const choose = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setPage(1);
+    setAccumulatedItems([]);
+    setAccVersion((v) => v + 1);
+  };
+  const filtered = Boolean(debouncedSearch) || typeChoice !== ALL || colorChoice !== ALL;
+
   const { data: itemsData, isLoading, isFetching } = useItems(
     {
       search: debouncedSearch || undefined,
       is_archived: false,
-      type: filterType,
+      type: filterType ?? (typeChoice === ALL ? undefined : typeChoice),
+      colors: colorChoice === ALL ? undefined : [colorChoice],
       needs_wash: hideNeedsWash ? false : undefined,
     },
     page,
@@ -108,6 +131,44 @@ export function ItemPicker({
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9 h-9"
         />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {!filterType && (
+          <Select value={typeChoice} onValueChange={choose(setTypeChoice)}>
+            <SelectTrigger className="h-8 w-auto min-w-[130px] text-xs" aria-label={t('type')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('allTypes')}</SelectItem>
+              {(types ?? []).map(({ type, count }) => (
+                <SelectItem key={type} value={type}>
+                  {typeLabel(type)} ({count})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        <Select value={colorChoice} onValueChange={choose(setColorChoice)}>
+          <SelectTrigger className="h-8 w-auto min-w-[130px] text-xs" aria-label={t('colour')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{t('allColours')}</SelectItem>
+            {(colors ?? []).map(({ color, count }) => (
+              <SelectItem key={color} value={color}>
+                <span className="flex items-center gap-2">
+                  <span
+                    className="h-3 w-3 rounded-full border"
+                    style={{ backgroundColor: colorSwatch(color) }}
+                    aria-hidden="true"
+                  />
+                  {colorLabel(color)} ({count})
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div
@@ -180,7 +241,7 @@ export function ItemPicker({
 
         {!isLoading && items.length === 0 && (
           <div className="text-center text-muted-foreground py-8">
-            {debouncedSearch
+            {filtered
               ? t('noMatch')
               : emptyMessage ?? t('noItems')}
           </div>
