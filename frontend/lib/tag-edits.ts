@@ -15,6 +15,7 @@ export interface TagChanges {
   // Owner-only keys: the AI never sets them.
   size?: string | null;
   article_number?: string | null;
+  source_url?: string | null;
 }
 
 // An item update where tags is a change set rather than a full tags object.
