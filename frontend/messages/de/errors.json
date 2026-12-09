@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "Die MCP-Anmeldung ist auf diesem Server ausgeschaltet.",
   "OAUTH_INVALID_CLIENT": "Unbekannte App oder Rücksprungadresse. Starte erneut in der App.",
-  "OAUTH_INVALID_REQUEST": "Diese Anmeldeanfrage ist ungültig. Starte erneut in der App."
+  "OAUTH_INVALID_REQUEST": "Diese Anmeldeanfrage ist ungültig. Starte erneut in der App.",
+  "TRY_ON_DISABLED": "Die Anprobe ist auf diesem Server nicht eingerichtet.",
+  "TRY_ON_NOT_FOUND": "Anprobe nicht gefunden.",
+  "TRY_ON_ONE_GARMENT": "Wähle ein Teil aus deiner Garderobe oder lade ein Foto eines Kleidungsstücks hoch.",
+  "TRY_ON_NO_PHOTO": "Füge zuerst in den Einstellungen dein Ganzkörperfoto hinzu.",
+  "TRY_ON_IN_PROGRESS": "Eine Anprobe läuft bereits. Warte, bis sie fertig ist.",
+  "TRY_ON_NOT_WEARABLE": "Dieses Teil kann nicht anprobiert werden.",
+  "TRY_ON_CATEGORY": "Wähle, wo das Kleidungsstück sitzt."
 }

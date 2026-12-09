@@ -71,6 +71,7 @@ async def feature_check() -> dict[str, Any]:
         "ai_ui_enabled": get_settings().effective_ai_ui_enabled,
         "photo_search": get_settings().photo_search_active,
         "ai_text": get_settings().effective_ai_text_enabled,
+        "try_on_enabled": get_settings().try_on_enabled,
     }
     try:
         get_provider()

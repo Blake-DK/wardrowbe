@@ -1,0 +1,340 @@
+"""Virtual try-on: the owner's full-body photo and garments rendered onto it.
+
+Hidden (503 TRY_ON_DISABLED) while TRYON_COMFYUI_URL is empty, except the DELETEs, so people
+can always remove their photo and results. Only the owner reaches these routes: they are
+refused while acting as a family member (see app.utils.auth).
+"""
+
+import asyncio
+import logging
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Annotated, Literal
+from uuid import UUID
+
+from arq import create_pool
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.database import DbSession
+from app.models.item import ClothingItem
+from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, TryOnPhoto
+from app.models.user import User
+from app.services.image_service import ImageService, ImageTooLargeError
+from app.services.try_on import try_on_defaults
+from app.utils.auth import get_current_user
+from app.utils.errors import CodedHTTPException, http_error
+from app.utils.signed_urls import sign_image_url, sign_optional
+from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
+from app.workers.queues import IMAGE_QUEUE
+from app.workers.settings import get_redis_settings
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["Try-on"])
+
+Category = Literal["upper", "lower", "overall"]
+Arms = Literal["keep", "repaint"]
+ACTIVE = (GarmentTryOnStatus.pending, GarmentTryOnStatus.processing)
+
+
+def require_enabled() -> None:
+    if not get_settings().try_on_enabled:
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "TRY_ON_DISABLED", "Try-on is not set up"
+        )
+
+
+ENABLED = [Depends(require_enabled)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+class TryOnPhotoResponse(BaseModel):
+    image_url: str
+    medium_url: str | None
+    updated_at: datetime | None
+
+
+class TryOnDefaults(BaseModel):
+    category: Category
+    arms: Arms
+
+
+class TryOnResponse(BaseModel):
+    id: UUID
+    item_id: UUID | None
+    item_name: str | None
+    garment_url: str | None
+    category: Category
+    arms: Arms
+    status: GarmentTryOnStatus
+    error_code: str | None
+    result_url: str | None
+    result_medium_url: str | None
+    duration_seconds: float | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
+def _photo_response(photo: TryOnPhoto) -> TryOnPhotoResponse:
+    return TryOnPhotoResponse(
+        image_url=sign_image_url(photo.image_path),
+        medium_url=sign_optional(photo.medium_path),
+        updated_at=photo.updated_at,
+    )
+
+
+def _response(row: GarmentTryOn, item: ClothingItem | None) -> TryOnResponse:
+    garment = row.garment_path or (item.medium_path or item.image_path if item else None)
+    return TryOnResponse(
+        id=row.id,
+        item_id=row.item_id,
+        item_name=item.name if item else None,
+        garment_url=sign_optional(garment),
+        category=row.category,
+        arms=row.arms,
+        status=row.status,
+        error_code=row.error_code,
+        result_url=sign_optional(row.result_path),
+        result_medium_url=sign_optional(row.result_medium_path, row.result_path),
+        duration_seconds=row.duration_seconds,
+        created_at=row.created_at,
+        completed_at=row.completed_at,
+    )
+
+
+async def _read_image(upload: UploadFile) -> tuple[bytes, str]:
+    try:
+        data = await read_upload_within_limit(upload, get_settings().max_upload_size_mb)
+    except UploadTooLargeError as e:
+        raise http_error(status.HTTP_413_CONTENT_TOO_LARGE, e, "IMAGE_TOO_LARGE") from None
+    return data, Path(upload.filename or "").suffix.lower() or ".jpg"
+
+
+async def _store(user_id: UUID, upload: UploadFile) -> dict[str, str]:
+    data, extension = await _read_image(upload)
+    try:
+        return await asyncio.to_thread(ImageService().store_try_on_image, user_id, data, extension)
+    except ImageTooLargeError as e:
+        raise http_error(status.HTTP_413_CONTENT_TOO_LARGE, e, "IMAGE_TOO_LARGE") from None
+    except ValueError:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "INVALID_IMAGE", "Not a readable image"
+        ) from None
+
+
+def _delete_files(paths: list[str | None]) -> None:
+    try:
+        ImageService().delete_images({p: p for p in paths if p})
+    except OSError:
+        logger.warning("Could not delete %d try-on file(s)", len(paths))
+
+
+@router.get("/users/me/try-on-photo", response_model=TryOnPhotoResponse | None, dependencies=ENABLED)
+async def get_photo(db: DbSession, current_user: CurrentUser) -> TryOnPhotoResponse | None:
+    photo = await db.get(TryOnPhoto, current_user.id)
+    return _photo_response(photo) if photo else None
+
+
+@router.put("/users/me/try-on-photo", response_model=TryOnPhotoResponse, dependencies=ENABLED)
+async def put_photo(
+    db: DbSession, current_user: CurrentUser, image: Annotated[UploadFile, File()]
+) -> TryOnPhotoResponse:
+    paths = await _store(current_user.id, image)
+    photo = await db.get(TryOnPhoto, current_user.id)
+    old = photo.file_paths if photo else []
+    if photo is None:
+        photo = TryOnPhoto(user_id=current_user.id, **paths)
+        db.add(photo)
+    else:
+        photo.image_path = paths["image_path"]
+        photo.medium_path = paths["medium_path"]
+        photo.content_hash = paths["content_hash"]
+        photo.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(photo)
+    _delete_files(old)
+    return _photo_response(photo)
+
+
+@router.delete("/users/me/try-on-photo", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_photo(db: DbSession, current_user: CurrentUser) -> Response:
+    photo = await db.get(TryOnPhoto, current_user.id)
+    if photo:
+        paths = photo.file_paths
+        await db.delete(photo)
+        await db.commit()
+        _delete_files(paths)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _own_item(db: DbSession, user: User, item_id: UUID) -> ClothingItem:
+    item = await db.scalar(
+        select(ClothingItem).where(ClothingItem.id == item_id, ClothingItem.user_id == user.id)
+    )
+    if item is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    return item
+
+
+@router.get(
+    "/try-on/items/{item_id}/defaults",
+    response_model=TryOnDefaults | None,
+    dependencies=ENABLED,
+)
+async def item_defaults(
+    item_id: UUID, db: DbSession, current_user: CurrentUser
+) -> TryOnDefaults | None:
+    """The category and arms setting for an item, or null when it cannot be tried on."""
+    item = await _own_item(db, current_user, item_id)
+    found = try_on_defaults(item.type, item.subtype)
+    return TryOnDefaults(category=found[0], arms=found[1]) if found else None
+
+
+async def _enqueue(try_on_id: UUID) -> None:
+    redis = await create_pool(get_redis_settings())
+    try:
+        await redis.enqueue_job(
+            "generate_try_on", str(try_on_id), _job_id=f"try-on:{try_on_id}", _queue_name=IMAGE_QUEUE
+        )
+    finally:
+        await redis.aclose()
+
+
+@router.post(
+    "/try-on",
+    response_model=TryOnResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=ENABLED,
+)
+async def create_try_on(
+    db: DbSession,
+    current_user: CurrentUser,
+    item_id: Annotated[UUID | None, Form()] = None,
+    garment: Annotated[UploadFile | None, File()] = None,
+    category: Annotated[Category | None, Form()] = None,
+    arms: Annotated[Arms | None, Form()] = None,
+) -> TryOnResponse:
+    """Start a render of a wardrobe item or an uploaded garment photo on the owner's photo."""
+    if (item_id is None) == (garment is None):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "TRY_ON_ONE_GARMENT",
+            "Choose a wardrobe item or upload one garment photo",
+        )
+    if await db.get(TryOnPhoto, current_user.id) is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_NO_PHOTO", "Add your full-body photo first"
+        )
+    # One at a time; a job older than its own timeout has died with its worker.
+    cutoff = datetime.now(UTC) - timedelta(seconds=get_settings().tryon_timeout * 2 + 120)
+    running = await db.scalar(
+        select(GarmentTryOn.id).where(
+            GarmentTryOn.user_id == current_user.id,
+            GarmentTryOn.status.in_(ACTIVE),
+            GarmentTryOn.created_at > cutoff,
+        )
+    )
+    if running is not None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "A try-on is already running"
+        )
+
+    item = None
+    garment_path = None
+    if item_id is not None:
+        item = await _own_item(db, current_user, item_id)
+        found = try_on_defaults(item.type, item.subtype)
+        if found is None and category is None:
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "TRY_ON_NOT_WEARABLE",
+                "This item cannot be tried on",
+            )
+        if found is not None:
+            category, arms = category or found[0], arms or found[1]
+    else:
+        if category is None:
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST, "TRY_ON_CATEGORY", "Choose where the garment goes"
+            )
+        garment_path = (await _store(current_user.id, garment))["image_path"]
+    arms = arms or ("keep" if category == "overall" else "repaint")
+
+    row = GarmentTryOn(
+        user_id=current_user.id,
+        item_id=item_id,
+        garment_path=garment_path,
+        category=category,
+        arms=arms,
+        status=GarmentTryOnStatus.pending,
+        created_at=datetime.now(UTC),
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    try:
+        await _enqueue(row.id)
+    except Exception as e:
+        logger.warning("Could not queue try-on %s: %s", row.id, type(e).__name__)
+        row.status = GarmentTryOnStatus.failed
+        row.error_code = "TRY_ON_QUEUE_FAILED"
+        await db.commit()
+    return _response(row, item)
+
+
+async def _with_items(
+    db: DbSession, rows: list[GarmentTryOn]
+) -> list[TryOnResponse]:
+    ids = {r.item_id for r in rows if r.item_id}
+    items = (
+        {i.id: i for i in await db.scalars(select(ClothingItem).where(ClothingItem.id.in_(ids)))}
+        if ids
+        else {}
+    )
+    return [_response(r, items.get(r.item_id)) for r in rows]
+
+
+@router.get("/try-on", response_model=list[TryOnResponse], dependencies=ENABLED)
+async def list_try_ons(
+    db: DbSession,
+    current_user: CurrentUser,
+    category: Annotated[Category | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> list[TryOnResponse]:
+    query = select(GarmentTryOn).where(GarmentTryOn.user_id == current_user.id)
+    if category:
+        query = query.where(GarmentTryOn.category == category)
+    rows = list(await db.scalars(query.order_by(GarmentTryOn.created_at.desc()).limit(limit)))
+    return await _with_items(db, rows)
+
+
+async def _own_try_on(db: DbSession, user: User, try_on_id: UUID) -> GarmentTryOn:
+    row = await db.get(GarmentTryOn, try_on_id)
+    if row is None or row.user_id != user.id:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "TRY_ON_NOT_FOUND", "Try-on not found"
+        )
+    return row
+
+
+@router.get("/try-on/{try_on_id}", response_model=TryOnResponse, dependencies=ENABLED)
+async def get_try_on(try_on_id: UUID, db: DbSession, current_user: CurrentUser) -> TryOnResponse:
+    row = await _own_try_on(db, current_user, try_on_id)
+    return (await _with_items(db, [row]))[0]
+
+
+@router.delete("/try-on/{try_on_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_try_on(try_on_id: UUID, db: DbSession, current_user: CurrentUser) -> Response:
+    row = await _own_try_on(db, current_user, try_on_id)
+    if row.status == GarmentTryOnStatus.processing:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "Wait for this try-on to finish"
+        )
+    paths = row.file_paths
+    await db.delete(row)
+    await db.commit()
+    _delete_files(paths)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

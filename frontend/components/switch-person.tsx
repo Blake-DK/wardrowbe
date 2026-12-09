@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { Check, Users } from 'lucide-react';
@@ -13,14 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/hooks/use-auth';
 import { useFamily } from '@/lib/hooks/use-family';
-import { actingAs, switchPerson } from '@/lib/act-as';
-
-function useActingAs(): string | null {
-  // Read after mount: the cookie is not known while rendering on the server.
-  const [id, setId] = useState<string | null>(null);
-  useEffect(() => setId(actingAs()), []);
-  return id;
-}
+import { switchPerson, useActingAs } from '@/lib/act-as';
 
 export function SwitchPerson() {
   const t = useTranslations('nav');

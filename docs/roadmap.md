@@ -13,6 +13,16 @@ outfit history, and reused by Try another while the box keeps it; a request with
 cache of extra looks both ways. The MCP `create_outfit_suggestion` tool takes the same optional
 `vibe` and stores it with the authored outfit. Scheduled daily suggestions are unchanged.
 
+## Built: virtual try-on (December 2026)
+
+Opt-in try-on of one garment at a time on the owner's full-body photo, rendered by CatVTON in a
+self-hosted ComfyUI (`TRYON_COMFYUI_URL`, off while empty, so nothing shows). One photo per
+person in Settings, a Try on page with a History tab, and a Try on button in the item window.
+The item type picks where it goes (upper, lower, overall) and whether bare arms are kept; both
+can be changed. Renders run one at a time on the image worker with a timeout that allows for a
+cold start; photos and results are visible only to their owner and never leave the server for
+ComfyUI's. Details in `docs/virtual-try-on.md`.
+
 ## Built: AI style insights (December 2026)
 
 The style insights on the AI Learning page are written by Claude when it is set up

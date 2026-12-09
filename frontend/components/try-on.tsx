@@ -1,0 +1,397 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { AlertCircle, Loader2, Shirt, Trash2, Upload, Wand2 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { ItemPicker } from '@/components/shared/item-picker';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDescribeError } from '@/lib/errors';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import {
+  TRY_ON_ARMS,
+  TRY_ON_CATEGORIES,
+  type TryOn,
+  type TryOnArms,
+  type TryOnCategory,
+  isRunning,
+  useDeleteTryOn,
+  useStartTryOn,
+  useTryOnAvailable,
+  useTryOnDefaults,
+  useTryOnPhoto,
+  useTryOns,
+} from '@/lib/hooks/use-try-on';
+import type { Item } from '@/lib/types';
+import { formatShortDate } from '@/lib/utils';
+
+export function TryOnView({ initialItemId }: { initialItemId?: string | null }) {
+  const t = useTranslations('tryOn');
+  const available = useTryOnAvailable();
+
+  if (!available) {
+    return (
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('unavailable')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('subtitle')}</p>
+      </div>
+      <Tabs defaultValue="create">
+        <TabsList>
+          <TabsTrigger value="create">{t('tabs.create')}</TabsTrigger>
+          <TabsTrigger value="history">{t('tabs.history')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="create" className="mt-4">
+          <CreateTryOn initialItemId={initialItemId ?? null} />
+        </TabsContent>
+        <TabsContent value="history" className="mt-4">
+          <TryOnHistory />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+type Source = 'wardrobe' | 'upload';
+
+function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
+  const t = useTranslations('tryOn');
+  const describeError = useDescribeError();
+  const { data: photo, isLoading: photoLoading } = useTryOnPhoto();
+  const { data: history } = useTryOns();
+  const start = useStartTryOn();
+  const [source, setSource] = useState<Source>('wardrobe');
+  const [itemId, setItemId] = useState<string | null>(initialItemId);
+  const [garment, setGarment] = useState<File | null>(null);
+  const [category, setCategory] = useState<TryOnCategory>('upper');
+  const [arms, setArms] = useState<TryOnArms>('repaint');
+  const [latestId, setLatestId] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { data: defaults, isFetched: defaultsFetched } = useTryOnDefaults(
+    source === 'wardrobe' ? itemId : null
+  );
+
+  // A wardrobe item brings its own category and arms setting; the person can still change them.
+  useEffect(() => {
+    if (defaults) {
+      setCategory(defaults.category);
+      setArms(defaults.arms);
+    }
+  }, [defaults]);
+
+  const selectedIds = useMemo(() => new Set(itemId ? [itemId] : []), [itemId]);
+  const running = history?.some(isRunning) ?? false;
+  const latest = history?.find((row) => row.id === latestId) ?? null;
+  const notWearable = source === 'wardrobe' && !!itemId && defaultsFetched && defaults === null;
+  const ready =
+    !!photo && !running && (source === 'wardrobe' ? !!itemId && !notWearable : !!garment);
+
+  const generate = async () => {
+    try {
+      const row = await start.mutateAsync(
+        source === 'wardrobe'
+          ? { itemId: itemId!, category, arms }
+          : { garment: garment!, category, arms }
+      );
+      setLatestId(row.id);
+    } catch (error) {
+      toast.error(describeError(error, t('startError')));
+    }
+  };
+
+  if (photoLoading) {
+    return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />;
+  }
+
+  if (!photo) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('noPhoto.title')}</CardTitle>
+          <CardDescription>{t('noPhoto.description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild>
+            <Link href="/dashboard/settings">{t('noPhoto.action')}</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('garment.title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={source === 'wardrobe' ? 'default' : 'outline'}
+              onClick={() => setSource('wardrobe')}
+            >
+              <Shirt className="mr-2 h-4 w-4" />
+              {t('garment.fromWardrobe')}
+            </Button>
+            <Button
+              variant={source === 'upload' ? 'default' : 'outline'}
+              onClick={() => {
+                setSource('upload');
+                setCategory('upper');
+                setArms('repaint');
+              }}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              {t('garment.upload')}
+            </Button>
+          </div>
+
+          {source === 'wardrobe' ? (
+            <ItemPicker
+              selectedIds={selectedIds}
+              onToggle={(item: Item) => setItemId(item.id === itemId ? null : item.id)}
+              hideNeedsWash={false}
+              heightClass="h-[300px]"
+            />
+          ) : (
+            <div className="space-y-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept={ACCEPTED_IMAGE_INPUT}
+                className="hidden"
+                aria-label={t('garment.upload')}
+                onChange={(e) => setGarment(e.target.files?.[0] ?? null)}
+              />
+              <Button variant="outline" onClick={() => fileInput.current?.click()}>
+                {garment ? t('garment.changeFile') : t('garment.chooseFile')}
+              </Button>
+              {garment && <p className="text-sm text-muted-foreground">{garment.name}</p>}
+              <p className="text-sm text-muted-foreground">{t('garment.uploadHint')}</p>
+            </div>
+          )}
+
+          {notWearable && (
+            <p className="flex items-center gap-2 text-sm text-destructive">
+              <AlertCircle className="h-4 w-4" />
+              {t('garment.notWearable')}
+            </p>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>{t('category.label')}</Label>
+              <Select value={category} onValueChange={(v) => setCategory(v as TryOnCategory)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TRY_ON_CATEGORIES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`category.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>{t('arms.label')}</Label>
+              <Select value={arms} onValueChange={(v) => setArms(v as TryOnArms)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TRY_ON_ARMS.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`arms.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <Button onClick={generate} disabled={!ready || start.isPending} className="w-full">
+            {start.isPending || running ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Wand2 className="mr-2 h-4 w-4" />
+            )}
+            {running ? t('generating') : t('generate')}
+          </Button>
+          {running && <p className="text-sm text-muted-foreground">{t('timeHint')}</p>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('result.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-md border bg-muted">
+            {latest?.status === 'completed' && latest.result_url ? (
+              <Image
+                src={latest.result_url}
+                alt={t('result.alt')}
+                fill
+                className="object-contain"
+                sizes="(max-width: 1024px) 100vw, 400px"
+              />
+            ) : latest && isRunning(latest) ? (
+              <Loader2 className="absolute inset-0 m-auto h-8 w-8 animate-spin text-muted-foreground" />
+            ) : latest?.status === 'failed' ? (
+              <p className="absolute inset-0 m-auto h-fit px-4 text-center text-sm text-destructive">
+                {t(`errors.${errorKey(latest.error_code)}`)}
+              </p>
+            ) : (
+              <Image
+                src={photo.medium_url || photo.image_url}
+                alt={t('photo.alt')}
+                fill
+                className="object-contain opacity-60"
+                sizes="(max-width: 1024px) 100vw, 400px"
+              />
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// The error codes the job records, each with its own message.
+export const TRY_ON_ERRORS = ['timedOut', 'missingPhoto', 'busy', 'disabled', 'failed'] as const;
+
+export function errorKey(code: string | null): (typeof TRY_ON_ERRORS)[number] {
+  switch (code) {
+    case 'TRY_ON_TIMED_OUT':
+      return 'timedOut';
+    case 'TRY_ON_MISSING_PHOTO':
+      return 'missingPhoto';
+    case 'TRY_ON_BUSY':
+      return 'busy';
+    case 'TRY_ON_DISABLED':
+      return 'disabled';
+    default:
+      return 'failed';
+  }
+}
+
+function TryOnHistory() {
+  const t = useTranslations('tryOn');
+  const [category, setCategory] = useState<TryOnCategory | 'all'>('all');
+  const { data, isLoading } = useTryOns(category);
+
+  return (
+    <div className="space-y-4">
+      <div className="w-48">
+        <Select value={category} onValueChange={(v) => setCategory(v as TryOnCategory | 'all')}>
+          <SelectTrigger aria-label={t('history.filter')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('history.all')}</SelectItem>
+            {TRY_ON_CATEGORIES.map((value) => (
+              <SelectItem key={value} value={value}>
+                {t(`category.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {isLoading ? (
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      ) : !data?.length ? (
+        <p className="text-muted-foreground">{t('history.empty')}</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {data.map((row) => (
+            <HistoryCard key={row.id} row={row} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryCard({ row }: { row: TryOn }) {
+  const t = useTranslations('tryOn');
+  const locale = useLocale();
+  const describeError = useDescribeError();
+  const remove = useDeleteTryOn();
+
+  const onDelete = async () => {
+    try {
+      await remove.mutateAsync(row.id);
+    } catch (error) {
+      toast.error(describeError(error, t('history.deleteError')));
+    }
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="relative aspect-[3/4] bg-muted">
+        {row.status === 'completed' && (row.result_medium_url || row.result_url) ? (
+          <a href={row.result_url ?? undefined} target="_blank" rel="noreferrer">
+            <Image
+              src={(row.result_medium_url || row.result_url)!}
+              alt={t('result.alt')}
+              fill
+              className="object-cover"
+              sizes="(max-width: 640px) 50vw, 25vw"
+            />
+          </a>
+        ) : isRunning(row) ? (
+          <Loader2 className="absolute inset-0 m-auto h-6 w-6 animate-spin text-muted-foreground" />
+        ) : (
+          <AlertCircle className="absolute inset-0 m-auto h-6 w-6 text-destructive" />
+        )}
+      </div>
+      <CardContent className="space-y-1 p-3 text-sm">
+        <p className="font-medium">{t(`status.${row.status}`)}</p>
+        <p className="truncate text-muted-foreground">
+          {row.item_name || t('history.uploaded')} · {t(`category.${row.category}`)}
+        </p>
+        <p className="text-muted-foreground">
+          {formatShortDate(row.created_at, locale)}
+          {row.duration_seconds != null &&
+            ` · ${t('history.seconds', { seconds: Math.round(row.duration_seconds) })}`}
+        </p>
+        {row.status === 'failed' && (
+          <p className="text-destructive">{t(`errors.${errorKey(row.error_code)}`)}</p>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          onClick={onDelete}
+          disabled={remove.isPending || row.status === 'processing'}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          {t('history.delete')}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

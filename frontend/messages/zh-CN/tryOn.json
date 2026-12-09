@@ -1,0 +1,84 @@
+{
+  "title": "试穿",
+  "subtitle": "穿之前，先在自己的照片上看看效果。",
+  "unavailable": "试穿不可用。此服务器上未开启，或你正在查看别人的衣橱。",
+  "tabs": {
+    "create": "试穿",
+    "history": "历史记录"
+  },
+  "generate": "生成",
+  "generating": "正在生成…",
+  "timeHint": "通常约需 30 秒，第一次最长约 1 分钟。",
+  "startError": "无法开始试穿。",
+  "noPhoto": {
+    "title": "请先添加你的照片",
+    "description": "试穿会把衣服画在你的全身照上。请在设置中添加一张。",
+    "action": "前往设置"
+  },
+  "garment": {
+    "title": "衣服",
+    "fromWardrobe": "从我的衣橱选择",
+    "upload": "上传照片",
+    "chooseFile": "选择衣服照片",
+    "changeFile": "选择另一张照片",
+    "uploadHint": "只拍衣服本身、清晰的照片效果最好。",
+    "notWearable": "这件单品无法试穿。请选择上衣、下装、连衣裙或连体衣。"
+  },
+  "category": {
+    "label": "穿着部位",
+    "upper": "上半身",
+    "lower": "下半身",
+    "overall": "全身"
+  },
+  "arms": {
+    "label": "手臂",
+    "keep": "保留我的手臂（无袖）",
+    "repaint": "用袖子覆盖"
+  },
+  "result": {
+    "title": "效果",
+    "alt": "你穿上这件衣服的样子"
+  },
+  "photo": {
+    "title": "试穿照片",
+    "description": "一张你的全身照，衣服会画在这张照片上。",
+    "alt": "你的试穿照片",
+    "tipsTitle": "获得最佳效果",
+    "tips": {
+      "fullBody": "从头到脚全身入镜",
+      "light": "光线均匀，没有明显阴影",
+      "background": "纯色背景",
+      "upright": "站直，面向镜头，双臂自然下垂"
+    },
+    "privacy": "只有你能看到这张照片和你的试穿结果。它们在此服务器上生成，绝不会发送到外部服务。",
+    "choose": "选择照片",
+    "change": "更换照片",
+    "remove": "删除照片",
+    "saved": "照片已保存",
+    "saveError": "无法保存照片。",
+    "removed": "照片已删除",
+    "removeError": "无法删除照片。"
+  },
+  "status": {
+    "pending": "等待中",
+    "processing": "生成中",
+    "completed": "已完成",
+    "failed": "失败"
+  },
+  "errors": {
+    "timedOut": "耗时太长。请一分钟后再试。",
+    "missingPhoto": "缺少你的照片或衣服照片。",
+    "busy": "试穿服务器正忙。请稍后再试。",
+    "disabled": "在这次试穿运行前，试穿已被关闭。",
+    "failed": "试穿未成功。请重试，或换一张照片。"
+  },
+  "history": {
+    "filter": "按穿着部位筛选",
+    "all": "全部",
+    "empty": "还没有试穿记录。",
+    "uploaded": "上传的照片",
+    "seconds": "{seconds} 秒",
+    "delete": "删除",
+    "deleteError": "无法删除这次试穿。"
+  }
+}

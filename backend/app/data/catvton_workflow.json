@@ -1,0 +1,72 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Person image"
+    },
+    "inputs": {
+      "image": "PERSON.png"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Garment image"
+    },
+    "inputs": {
+      "image": "GARMENT.jpg"
+    }
+  },
+  "3": {
+    "class_type": "CatVTONAutoMaskXPU",
+    "_meta": {
+      "title": "Mask from category"
+    },
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "cloth_type": "upper",
+      "arms": "repaint"
+    }
+  },
+  "4": {
+    "class_type": "CatVTONWrapper",
+    "_meta": {
+      "title": "CatVTON"
+    },
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "mask": [
+        "3",
+        0
+      ],
+      "refer_image": [
+        "2",
+        0
+      ],
+      "mask_grow": 5,
+      "mixed_precision": "fp16",
+      "seed": 42,
+      "steps": 50,
+      "cfg": 2.5
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Result"
+    },
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "filename_prefix": "tryon"
+    }
+  }
+}

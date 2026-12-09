@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "La connexion MCP est désactivée sur ce serveur.",
   "OAUTH_INVALID_CLIENT": "Application ou adresse de retour inconnue. Recommencez depuis l'application.",
-  "OAUTH_INVALID_REQUEST": "Cette demande de connexion n'est pas valide. Recommencez depuis l'application."
+  "OAUTH_INVALID_REQUEST": "Cette demande de connexion n'est pas valide. Recommencez depuis l'application.",
+  "TRY_ON_DISABLED": "L'essayage n'est pas configuré sur ce serveur.",
+  "TRY_ON_NOT_FOUND": "Essayage introuvable.",
+  "TRY_ON_ONE_GARMENT": "Choisissez un article de votre garde-robe ou importez une photo de vêtement.",
+  "TRY_ON_NO_PHOTO": "Ajoutez d'abord votre photo en pied dans les Paramètres.",
+  "TRY_ON_IN_PROGRESS": "Un essayage est déjà en cours. Attendez qu'il se termine.",
+  "TRY_ON_NOT_WEARABLE": "Cet article ne peut pas être essayé.",
+  "TRY_ON_CATEGORY": "Choisissez l'emplacement du vêtement."
 }

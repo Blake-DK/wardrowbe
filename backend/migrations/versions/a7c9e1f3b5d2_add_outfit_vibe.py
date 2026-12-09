@@ -1,7 +1,7 @@
 """add outfits.vibe
 
 Revision ID: a7c9e1f3b5d2
-Revises: d5a1c8e2f4b7
+Revises: e2f4a6c8b0d1
 Create Date: 2026-12-09
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a7c9e1f3b5d2"
-down_revision: str | None = "d5a1c8e2f4b7"
+down_revision: str | None = "e2f4a6c8b0d1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

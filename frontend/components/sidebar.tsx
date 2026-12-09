@@ -19,10 +19,14 @@ import {
   ScanSearch,
   ShoppingBag,
   Trophy,
+  Wand2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute, PHOTO_MATCHING_ROUTE } from '@/lib/ai-routes';
+
+const TRY_ON_ROUTE = '/dashboard/try-on';
 import { useAiUiEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
+import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
 import { useTranslations } from 'next-intl';
 
 export function Sidebar() {
@@ -30,6 +34,7 @@ export function Sidebar() {
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
   const photoSearchEnabled = usePhotoSearchEnabled();
+  const tryOnAvailable = useTryOnAvailable();
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
@@ -43,11 +48,13 @@ export function Sidebar() {
     { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
     { name: t('achievements'), href: '/dashboard/achievements', icon: Trophy },
+    { name: t('tryOn'), href: TRY_ON_ROUTE, icon: Wand2 },
     { name: t('photoMatching'), href: PHOTO_MATCHING_ROUTE, icon: ScanSearch },
     { name: t('duplicates'), href: '/dashboard/duplicates', icon: Copy },
   ]
     .filter((item) => aiUiEnabled || !isAiRoute(item.href))
-    .filter((item) => photoSearchEnabled || item.href !== PHOTO_MATCHING_ROUTE);
+    .filter((item) => photoSearchEnabled || item.href !== PHOTO_MATCHING_ROUTE)
+    .filter((item) => tryOnAvailable || item.href !== TRY_ON_ROUTE);
 
   const secondaryNavigation = [
     { name: t('family'), href: '/dashboard/family', icon: Users },

@@ -285,7 +285,8 @@
       "moveDescription": "{item} quittera votre garde-robe et apparaîtra dans celle de {name}, avec ses photos et ses détails.",
       "move": "Déplacer",
       "moved": "Déplacé dans la garde-robe de {name}",
-      "moveError": "Cela n'a pas fonctionné. Veuillez réessayer."
+      "moveError": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "tryOn": "Essayer"
     },
     "brand": "Marque",
     "size": "Taille",

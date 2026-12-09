@@ -285,7 +285,8 @@
       "moveDescription": "{item} will leave your wardrobe and show up in {name}'s, with its photos and details.",
       "move": "Move",
       "moved": "Moved to {name}'s wardrobe",
-      "moveError": "That didn't work. Please try again."
+      "moveError": "That didn't work. Please try again.",
+      "tryOn": "Try on"
     },
     "brand": "Brand",
     "size": "Size",

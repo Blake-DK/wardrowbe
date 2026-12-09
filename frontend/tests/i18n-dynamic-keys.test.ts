@@ -68,6 +68,13 @@ const POINT_ACTIONS = [
   'items_added', 'wears_logged', 'outfits_worn', 'suggestions_accepted', 'feedback_given', 'active_day',
 ] as const;
 
+// The Try on page names each category, arms setting, status, tip and job error the same way.
+const TRY_ON_CATEGORIES = ['upper', 'lower', 'overall'] as const;
+const TRY_ON_ARMS = ['keep', 'repaint'] as const;
+const TRY_ON_STATUSES = ['pending', 'processing', 'completed', 'failed'] as const;
+const TRY_ON_TIPS = ['fullBody', 'light', 'background', 'upright'] as const;
+const TRY_ON_ERRORS = ['timedOut', 'missingPhoto', 'busy', 'disabled', 'failed'] as const;
+
 const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.types', CLOTHING_TYPES.map((t) => t.value)],
   ['constants.colors', CLOTHING_COLORS.map((c) => c.value)],
@@ -87,6 +94,11 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['achievements.goals', BADGE_COUNTERS],
   ['achievements.categories', BADGE_CATEGORIES],
   ['achievements.howItWorks.actions', POINT_ACTIONS],
+  ['tryOn.category', TRY_ON_CATEGORIES],
+  ['tryOn.arms', TRY_ON_ARMS],
+  ['tryOn.status', TRY_ON_STATUSES],
+  ['tryOn.photo.tips', TRY_ON_TIPS],
+  ['tryOn.errors', TRY_ON_ERRORS],
 ];
 
 describe('runtime-built translation keys', () => {

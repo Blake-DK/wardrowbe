@@ -177,5 +177,12 @@
   },
   "OAUTH_DISABLED": "此伺服器已關閉 MCP 登入。",
   "OAUTH_INVALID_CLIENT": "未知的應用程式或返回位址。請從應用程式重新開始。",
-  "OAUTH_INVALID_REQUEST": "此登入請求無效。請從應用程式重新開始。"
+  "OAUTH_INVALID_REQUEST": "此登入請求無效。請從應用程式重新開始。",
+  "TRY_ON_DISABLED": "此伺服器未設定試穿功能。",
+  "TRY_ON_NOT_FOUND": "找不到這次試穿。",
+  "TRY_ON_ONE_GARMENT": "請從衣櫥選擇一件單品，或上傳一張衣服照片。",
+  "TRY_ON_NO_PHOTO": "請先在設定中新增你的全身照。",
+  "TRY_ON_IN_PROGRESS": "已有試穿正在進行。請等它完成。",
+  "TRY_ON_NOT_WEARABLE": "這件單品無法試穿。",
+  "TRY_ON_CATEGORY": "請選擇衣服的穿著部位。"
 }
