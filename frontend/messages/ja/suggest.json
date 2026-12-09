@@ -104,5 +104,10 @@
     "reset": "リセット",
     "temperature": "気温"
   },
-  "yourOutfit": "あなたのコーデ"
+  "yourOutfit": "あなたのコーデ",
+  "vibe": {
+    "label": "雰囲気（任意）",
+    "placeholder": "任意：雰囲気。例：ブランチ向けに、くつろいだ感じできちんと",
+    "shown": "「{vibe}」"
+  }
 }

@@ -61,6 +61,8 @@ class Outfit(Base):
     # Context
     weather_data: Mapped[dict | None] = mapped_column(JSONB)
     occasion: Mapped[str] = mapped_column(String(50), nullable=False)
+    # The person's own words for the mood they wanted, from Suggest Outfit; None when not given.
+    vibe: Mapped[str | None] = mapped_column(String(200), nullable=True)
     scheduled_for: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     # AI output

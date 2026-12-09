@@ -6,7 +6,7 @@ CONTEXT:
 - Weather: {temperature}°C (feels like {feels_like}°C), {condition}, {precipitation_chance}% chance of rain
 {temp_range_text}
 - Items are pre-ranked by suitability. Higher-numbered items are less compatible — prefer items near the top of the list.
-{preferences_text}
+{preferences_text}{vibe_section}
 
 STYLING PRINCIPLES:
 

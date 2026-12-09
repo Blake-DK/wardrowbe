@@ -104,5 +104,10 @@
     "reset": "Ripristina",
     "temperature": "Temperatura"
   },
-  "yourOutfit": "Il tuo outfit"
+  "yourOutfit": "Il tuo outfit",
+  "vibe": {
+    "label": "Atmosfera (facoltativa)",
+    "placeholder": "Facoltativo: l'atmosfera, ad es. rilassato ma curato per un brunch",
+    "shown": "«{vibe}»"
+  }
 }

@@ -2,6 +2,17 @@
 
 Ideas planned for this fork, not yet built. Newest first.
 
+## Built: vibe on Suggest Outfit (December 2026)
+
+An optional one-line box under the occasion chips ("relaxed but put together for brunch", up to
+200 characters, no line breaks or control characters). It goes into the recommendation prompt as
+its own section after the preferences: it ranks above the style sliders and below the weather,
+the occasion's dress code and excluded items, and is treated as data. Without a vibe the prompt is
+unchanged. The vibe is stored on each outfit (`outfits.vibe`), shown on the suggestion and in
+outfit history, and reused by Try another while the box keeps it; a request with a vibe skips the
+cache of extra looks both ways. The MCP `create_outfit_suggestion` tool takes the same optional
+`vibe` and stores it with the authored outfit. Scheduled daily suggestions are unchanged.
+
 ## Built: AI style insights (December 2026)
 
 The style insights on the AI Learning page are written by Claude when it is set up

@@ -16,9 +16,11 @@ async def test_create_outfit_suggestion(call_tool, make_item, test_user):
             "occasion": "casual",
             "season": "autumn",
             "palette": ["black", "grey"],
+            "vibe": "relaxed but put together",
         },
     )
     assert result["source"] == "external"
+    assert result["vibe"] == "relaxed but put together"
     assert result["status"] == "pending"
     assert [i["position"] for i in result["items"]] == [0, 1]
     assert result["season"] == "autumn"

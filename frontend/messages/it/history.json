@@ -13,7 +13,8 @@
     "tip": "Suggerimento:",
     "update": "Aggiorna",
     "viewItemDetails": "Vedi dettagli capo",
-    "woreInstead": "Indossato invece:"
+    "woreInstead": "Indossato invece:",
+    "vibe": "Atmosfera: «{vibe}»"
   },
   "empty": {
     "description": "La cronologia dei suggerimenti di outfit apparirà qui una volta che inizierai a ricevere suggerimenti.",

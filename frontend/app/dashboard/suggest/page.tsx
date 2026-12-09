@@ -32,6 +32,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -60,6 +61,9 @@ import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { cn, formatShortDate } from '@/lib/utils';
 import { TempUnit, formatTemp, displayValue, toF, toCelsius } from '@/lib/temperature';
+
+// The server refuses a longer vibe (backend app/schemas/text.py).
+const VIBE_MAX_LENGTH = 200;
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
 
@@ -442,6 +446,11 @@ function OutfitResultsView({
           <Badge variant="secondary" className="text-sm px-3 py-1">
             {occasionLabel(occasion)}
           </Badge>
+          {currentOutfit?.vibe && (
+            <span className="text-sm italic text-muted-foreground">
+              {t('vibe.shown', { vibe: currentOutfit.vibe })}
+            </span>
+          )}
           {currentOutfit?.scheduled_for && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <CalendarDays className="h-3 w-3" />
@@ -595,6 +604,7 @@ function SuggestContent() {
   const { data: prefs } = usePreferences();
   const temperatureUnit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
+  const [vibe, setVibe] = useState('');
   const [occasionInitialized, setOccasionInitialized] = useState(false);
   const [weatherOverride, setWeatherOverride] = useState<WeatherOverride | null>(null);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
@@ -632,6 +642,7 @@ function SuggestContent() {
         occasion: selectedOccasion,
         include_items: selectedItem ? [selectedItem.id] : [],
       };
+      if (vibe.trim()) request.vibe = vibe.trim();
 
       if (weatherOverride) {
         request.weather_override = {
@@ -707,6 +718,7 @@ function SuggestContent() {
     setActiveOptionIndex(0);
     setIsCompareAll(false);
     setSelectedOccasion(null);
+    setVibe('');
     setError(null);
   };
 
@@ -747,6 +759,13 @@ function SuggestContent() {
                   selected={selectedOccasion}
                   onSelect={setSelectedOccasion}
                   extraOccasions={[prefs?.default_occasion]}
+                />
+                <Input
+                  value={vibe}
+                  onChange={(e) => setVibe(e.target.value)}
+                  maxLength={VIBE_MAX_LENGTH}
+                  placeholder={t('vibe.placeholder')}
+                  aria-label={t('vibe.label')}
                 />
               </div>
 

@@ -169,6 +169,12 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
           </div>
         )}
 
+        {outfit.vibe && (
+          <p className="mt-2 text-xs italic text-muted-foreground">
+            {t('vibe', { vibe: outfit.vibe })}
+          </p>
+        )}
+
         {/* Details section */}
         {(outfit.reasoning || outfit.style_notes || (outfit.highlights && outfit.highlights.length > 0)) && (
           <div className="mt-2 space-y-2 text-xs flex-1">

@@ -13,7 +13,8 @@
     "tip": "提示：",
     "update": "更新",
     "viewItemDetails": "查看單品詳情",
-    "woreInstead": "實際穿了："
+    "woreInstead": "實際穿了：",
+    "vibe": "氛圍：「{vibe}」"
   },
   "empty": {
     "description": "開始接收建議後，你的穿搭推薦紀錄將顯示在這裡。",
