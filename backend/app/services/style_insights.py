@@ -113,7 +113,9 @@ def outfit_line(outfit: Outfit) -> dict:
     weather = outfit.weather_data or {}
     line: dict = {"occasion": outfit.occasion}
     if weather.get("temperature") is not None:
-        line["weather"] = f"{round(float(weather['temperature']))}°C {weather.get('condition') or ''}"
+        line["weather"] = (
+            f"{round(float(weather['temperature']))}°C {weather.get('condition') or ''}"
+        )
     line["items"] = [
         " ".join(
             filter(None, [oi.item.primary_color, oi.item.type, _text(oi.item.name, 60) or None])

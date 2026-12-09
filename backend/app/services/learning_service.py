@@ -761,9 +761,7 @@ class LearningService:
         if not profile.last_computed_at or profile.feedback_count < self.MIN_FEEDBACK_FOR_LEARNING:
             return []
 
-        outcome, insights = await ai_insights(
-            self.db, user_id, profile.feedback_count, force=force
-        )
+        outcome, insights = await ai_insights(self.db, user_id, profile.feedback_count, force=force)
         if outcome == "skip":
             return await self.get_active_insights(user_id)
         if outcome != "ai":
