@@ -37,6 +37,7 @@ from app.models.item import (
     TaggingStatus,
 )
 from app.models.outfit import Outfit, OutfitItem
+from app.models.photo_suggestion import PhotoSuggestionImage
 from app.models.user import User
 from app.schemas.item import (
     MAX_QUANTITY,
@@ -2147,15 +2148,20 @@ async def delete_item_image(
     if not item_image:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found")
 
-    # Delete image files
-    image_service_inst = ImageService()
-    image_service_inst.delete_images(
-        {
-            "image_path": item_image.image_path,
-            "medium_path": item_image.medium_path,
-            "thumbnail_path": item_image.thumbnail_path,
-        }
+    # A photo found online is also its search result's photo: keep the files while that uses them.
+    still_used = await db.scalar(
+        select(PhotoSuggestionImage.id)
+        .where(PhotoSuggestionImage.image_path == item_image.image_path)
+        .limit(1)
     )
+    if still_used is None:
+        ImageService().delete_images(
+            {
+                "image_path": item_image.image_path,
+                "medium_path": item_image.medium_path,
+                "thumbnail_path": item_image.thumbnail_path,
+            }
+        )
 
     await db.delete(item_image)
     await db.flush()
@@ -2223,7 +2229,13 @@ async def set_primary_image(
     item_image.image_path = old_primary["image_path"]
     item_image.thumbnail_path = old_primary["thumbnail_path"]
     item_image.medium_path = old_primary["medium_path"]
+    # The background-removal backup belonged to the photo that is now an extra one, so
+    # "restore original" must not write it over the new main photo.
+    old_backup = item.original_image_path
+    item.original_image_path = None
 
-    await db.flush()
+    await db.commit()
     await db.refresh(item)
+    if old_backup:
+        ImageService().delete_images({"original_backup_path": old_backup})
     return ItemResponse.model_validate(item)
