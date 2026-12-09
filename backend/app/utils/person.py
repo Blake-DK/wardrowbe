@@ -67,16 +67,17 @@ def suits_child(item_type: str | None, formality: str | None, band: str | None) 
     return formality not in CHILD_DROPPED_FORMALITY
 
 
-def person_key(user: object) -> str:
-    """Part of a cache key: changes when anything the prompt says about the person changes."""
-    return "|".join(
-        str(x)
-        for x in (
-            getattr(user, "gender", None),
-            getattr(user, "life_stage", None),
-            child_band(user) or age_of(getattr(user, "birth_year", None)),
-        )
+def person_key(user: object) -> str | None:
+    """Part of a cache key: changes when anything the prompt says about the person changes.
+    None when nothing is set."""
+    parts = (
+        getattr(user, "gender", None),
+        getattr(user, "life_stage", None),
+        child_band(user) or age_of(getattr(user, "birth_year", None)),
     )
+    if all(part is None for part in parts):
+        return None
+    return "|".join(str(part) for part in parts)
 
 
 def describe(user: object) -> str | None:
