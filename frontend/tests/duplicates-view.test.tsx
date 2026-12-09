@@ -4,6 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { DuplicatesView } from '@/components/duplicates-view'
 
+vi.mock('@/components/item-detail-dialog', () => ({
+  ItemDetailDialog: ({ item, onOpenChange }: { item: { name: string }; onOpenChange: (open: boolean) => void }) => (
+    <div role="dialog">
+      {item.name}
+      <button onClick={() => onOpenChange(false)}>close</button>
+    </div>
+  ),
+}))
+
 function renderWithClient(node: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
@@ -68,5 +77,20 @@ describe('DuplicatesView', () => {
 
     await waitFor(() => expect(posts()).toHaveLength(1))
     expect(posts()[0]).toEqual({ url: '/api/v1/duplicates/not-duplicates', body: { item_ids: ['a', 'b', 'c'] } })
+  })
+
+  it('opens each item in the item window to compare them', async () => {
+    mockApi()
+    renderWithClient(<DuplicatesView />)
+
+    const group = await screen.findByTestId('duplicate-group')
+    const open = within(group).getAllByRole('button', { name: 'open' })
+    expect(open).toHaveLength(3)
+    fireEvent.click(open[1])
+    expect(screen.getByRole('dialog')).toHaveTextContent('Tee b')
+    expect(within(group).getAllByRole('radio')[0]).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(posts()).toEqual([])
   })
 })

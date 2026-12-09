@@ -680,7 +680,8 @@
     "kept": "Tenuto uno, archiviati gli altri.",
     "keepError": "Impossibile archiviare i duplicati.",
     "dismissed": "Segnati come articoli diversi.",
-    "dismissError": "Impossibile salvare."
+    "dismissError": "Impossibile salvare.",
+    "open": "Apri"
   },
   "quantityBadge": "{count, plural, other {# pezzi}}"
 }

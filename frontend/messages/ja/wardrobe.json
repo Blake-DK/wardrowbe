@@ -680,7 +680,8 @@
     "kept": "1つを残し、他をアーカイブしました。",
     "keepError": "重複をアーカイブできませんでした。",
     "dismissed": "別のアイテムとして記録しました。",
-    "dismissError": "保存できませんでした。"
+    "dismissError": "保存できませんでした。",
+    "open": "開く"
   },
   "quantityBadge": "{count, plural, other {#点}}"
 }

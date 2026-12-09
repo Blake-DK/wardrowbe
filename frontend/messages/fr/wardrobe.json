@@ -680,7 +680,8 @@
     "kept": "Un article gardé, les autres archivés.",
     "keepError": "Impossible d'archiver les doublons.",
     "dismissed": "Marqués comme articles différents.",
-    "dismissError": "Impossible d'enregistrer."
+    "dismissError": "Impossible d'enregistrer.",
+    "open": "Ouvrir"
   },
   "quantityBadge": "{count, plural, other {# exemplaires}}"
 }

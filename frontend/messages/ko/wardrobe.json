@@ -680,7 +680,8 @@
     "kept": "하나를 남기고 나머지를 보관했습니다.",
     "keepError": "중복 아이템을 보관하지 못했습니다.",
     "dismissed": "서로 다른 아이템으로 표시했습니다.",
-    "dismissError": "저장하지 못했습니다."
+    "dismissError": "저장하지 못했습니다.",
+    "open": "열기"
   },
   "quantityBadge": "{count, plural, other {#개}}"
 }

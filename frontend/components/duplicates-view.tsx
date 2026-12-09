@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Maximize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { useDescribeError } from '@/lib/errors';
 import {
   useDuplicates,
@@ -23,6 +24,9 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
   const keep = useKeepOne();
   const notDuplicates = useNotDuplicates();
   const [keepId, setKeepId] = useState(group.items[0].id);
+  // The item open in the full item window, to compare photos and details.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openItem = group.items.find((i) => i.id === openId) ?? null;
   const busy = keep.isPending || notDuplicates.isPending;
 
   return (
@@ -70,6 +74,15 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     </p>
                   </div>
                 </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 h-7 w-full text-xs"
+                  onClick={() => setOpenId(item.id)}
+                >
+                  <Maximize2 className="h-3 w-3 mr-1" />
+                  {t('open')}
+                </Button>
               </li>
             );
           })}
@@ -112,6 +125,15 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
             {t('notDuplicates')}
           </Button>
         </div>
+        {openItem && (
+          <ItemDetailDialog
+            item={openItem}
+            open
+            onOpenChange={(open) => {
+              if (!open) setOpenId(null);
+            }}
+          />
+        )}
       </CardContent>
     </Card>
   );
