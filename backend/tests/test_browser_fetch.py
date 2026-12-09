@@ -280,6 +280,11 @@ class TestDevToolsPipe:
             for fd in (to_chrome_r, to_chrome_w, from_chrome_r, from_chrome_w):
                 os.close(fd)
 
+    def test_the_photo_is_asked_for_only_in_formats_the_app_opens(self):
+        assert "Accept: 'image/webp,image/jpeg,image/png'" in server.READ_IMAGE
+        assert "jxl" not in server.READ_IMAGE
+        assert set(server.IMAGE_TYPES) == {"image/jpeg", "image/png", "image/webp"}
+
     def test_image_mode_drives_chromium_over_the_pipe_not_dump_dom(self):
         command = server.image_command("/tmp/p", server.user_agent("131"))
 

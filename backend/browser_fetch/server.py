@@ -126,9 +126,14 @@ def fetch(url: str, timeout: int, agent: str) -> str:
     return html
 
 
-# Read the photo the page just loaded, from the browser's cache: same origin, so no CORS.
+# Read the photo again from its own page (same origin, so no CORS), asking only for the formats
+# the app can open: Chromium's own Accept lists JPEG XL first, which e.g. ASOS then serves.
 READ_IMAGE = """(async () => {
-  const r = await fetch(location.href, {cache: 'force-cache', credentials: 'include'});
+  const r = await fetch(location.href, {
+    cache: 'no-store',
+    credentials: 'include',
+    headers: {Accept: 'image/webp,image/jpeg,image/png'},
+  });
   const type = (r.headers.get('content-type') || '').split(';')[0].trim();
   if (!r.ok) return {status: r.status, type};
   const bytes = new Uint8Array(await r.arrayBuffer());
