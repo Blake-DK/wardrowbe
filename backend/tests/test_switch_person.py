@@ -50,17 +50,43 @@ async def test_switched_to_a_family_member_you_see_and_change_their_wardrobe(
 
 
 @pytest.mark.asyncio
-async def test_switching_to_someone_outside_the_family_is_refused(
+async def test_switching_to_someone_outside_the_family_falls_back_to_yourself(
     client: AsyncClient, test_user, auth_headers, db_session
 ):
     stranger = _user()
-    db_session.add(stranger)
+    db_session.add_all(
+        [stranger, _item(stranger.id, "Their coat"), _item(test_user.id, "My shirt")]
+    )
     await db_session.commit()
 
     response = await client.get("/api/v1/items", headers=_as(auth_headers, stranger.id))
 
-    assert response.status_code == 403
-    assert response.json()["error_code"] == "ACT_AS_NOT_ALLOWED"
+    assert response.status_code == 200, response.text
+    assert [item["name"] for item in response.json()["items"]] == ["My shirt"]
+    assert f'{ACT_AS_COOKIE}=""' in response.headers["set-cookie"]
+    assert "Max-Age=0" in response.headers["set-cookie"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", ["not-a-uuid", "left-family"])
+async def test_a_stale_switch_cookie_is_cleared_and_you_stay_yourself(
+    client: AsyncClient, test_user, auth_headers, db_session, value
+):
+    if value == "left-family":
+        member = await _family_with_member(db_session, test_user)
+        member.family_id = None
+        value = str(member.id)
+    db_session.add(_item(test_user.id, "My shirt"))
+    await db_session.commit()
+
+    response = await client.get("/api/v1/items", headers=_as(auth_headers, value))
+    me = await client.get("/api/v1/users/me", headers=_as(auth_headers, value))
+
+    assert response.status_code == 200, response.text
+    assert [item["name"] for item in response.json()["items"]] == ["My shirt"]
+    assert "Max-Age=0" in response.headers["set-cookie"]
+    assert me.status_code == 200
+    assert me.json()["id"] == str(test_user.id)
 
 
 @pytest.mark.asyncio

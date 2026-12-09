@@ -406,7 +406,8 @@
     "quantityHint": "Quanti capi identici possiedi, ad es. due pantaloni da jogging uguali.",
     "mainPhotoHint": "Tocca un'altra foto qui sotto per renderla principale o eliminarla.",
     "productLink": "Link al prodotto",
-    "productLinkInvalid": "Inserisci un indirizzo web che inizi con https://"
+    "productLinkInvalid": "Inserisci un indirizzo web che inizi con https://",
+    "viewProduct": "Vedi prodotto"
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"

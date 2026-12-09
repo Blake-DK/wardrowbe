@@ -2,7 +2,6 @@
   "ACCESS_DENIED": "你沒有權限存取這項內容。",
   "ACCOUNT_INACTIVE": "此帳號已停用。",
   "ACT_AS_BLOCKED": "請切換回你自己的帳戶再修改。",
-  "ACT_AS_NOT_ALLOWED": "只能切換到你家庭中的成員。",
   "AI_ANALYSIS_FAILED": "分析這張照片時發生問題，請重新分析。",
   "AI_ENDPOINT_FAILED": "無法測試此端點。",
   "AI_ENDPOINT_HTTP_ERROR": "伺服器回應了 HTTP {status}。",

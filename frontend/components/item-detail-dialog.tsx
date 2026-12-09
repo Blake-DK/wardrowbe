@@ -1124,19 +1124,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         </span>
                       </div>
                     )}
-                    {productSite && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                        <a
-                          href={item.tags?.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline break-all"
-                        >
-                          {t('photoSuggestion.viewSourceAt', { site: productSite })}
-                        </a>
-                      </div>
-                    )}
                     {colorInfo && (
                       <div className="flex items-center gap-2 text-sm">
                         <Palette className="h-4 w-4 text-muted-foreground" />
@@ -1409,10 +1396,24 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   )}
 
                   {/* Notes */}
-                  {item.notes && (
+                  {(item.notes || productSite) && (
                     <div className="space-y-1 pt-2 border-t">
-                      <p className="text-sm font-medium">{t('notes')}</p>
-                      <p className="text-sm text-muted-foreground">{item.notes}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium">{t('notes')}</p>
+                        {productSite && (
+                          <a
+                            href={item.tags?.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={productSite}
+                            className="flex items-center gap-1 text-sm text-primary hover:underline"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            {t('viewProduct')}
+                          </a>
+                        )}
+                      </div>
+                      {item.notes && <p className="text-sm text-muted-foreground">{item.notes}</p>}
                     </div>
                   )}
 

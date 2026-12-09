@@ -1334,3 +1334,49 @@ class TestVibe:
         assert response.json()[0]["vibe"] == "cosy and quiet"
         fetched = await client.get(f"/api/v1/outfits/{outfit.id}", headers=auth_headers)
         assert fetched.json()["vibe"] == "cosy and quiet"
+
+
+class TestSuggestWithoutSaving:
+    @pytest.mark.asyncio
+    async def test_save_false_returns_the_items_and_keeps_no_outfit_row(
+        self, client, test_user, auth_headers, db_session
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path=f"test/{uuid4()}.jpg",
+            status=ItemStatus.ready,
+            primary_color="blue",
+        )
+        outfit = Outfit(
+            user_id=test_user.id,
+            occasion="casual",
+            status=OutfitStatus.pending,
+            source=OutfitSource.on_demand,
+        )
+        outfit.items = [OutfitItem(item=item, position=0, layer_type=None)]
+        db_session.add_all([item, outfit])
+        await db_session.commit()
+
+        with patch(
+            "app.api.outfits.RecommendationService.generate_recommendation",
+            new_callable=AsyncMock,
+            return_value=outfit,
+        ):
+            response = await client.post(
+                "/api/v1/outfits/suggest",
+                json={
+                    "occasion": "casual",
+                    "include_items": [str(item.id)],
+                    "save": False,
+                    "weather_override": {"temperature": 20, "condition": "clear"},
+                },
+                headers=auth_headers,
+            )
+
+        assert response.status_code == 200
+        assert [i["id"] for i in response.json()["items"]] == [str(item.id)]
+        count = await db_session.scalar(
+            select(func.count()).select_from(Outfit).where(Outfit.user_id == test_user.id)
+        )
+        assert count == 0

@@ -63,7 +63,6 @@ SEASON_ADJACENCY = {
 }
 
 TOP_N = 70
-MIN_ITEMS_FOR_SCORING = 50
 
 SENSITIVITY_SHIFT = 5
 
@@ -476,10 +475,6 @@ def score_items(
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
 ) -> list[ScoredItem]:
-    if len(items) < MIN_ITEMS_FOR_SCORING:
-        scored = [ScoredItem(item=item) for item in items]
-        return _sort_mandatory_first(scored, mandatory_item_ids)
-
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
     if preferences and preferences.avoid_repeat_days is not None:
         avoid_days = preferences.avoid_repeat_days

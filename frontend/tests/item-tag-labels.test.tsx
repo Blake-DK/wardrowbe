@@ -184,3 +184,28 @@ describe('main photo', () => {
     )
   })
 })
+
+describe('product link', () => {
+  it('shows View product beside the notes, opening the stored link in a new tab', () => {
+    const bought = {
+      ...item,
+      notes: 'SHEIN 169279704 · Multicolor, M',
+      tags: { ...item.tags, source_url: 'https://shop.example.test/p/169279704' },
+    } as unknown as Item
+    render(<ItemDetailDialog item={bought} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+
+    const link = screen.getByRole('link', { name: 'View product' })
+    expect(link).toHaveAttribute('href', 'https://shop.example.test/p/169279704')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(screen.getByText('SHEIN 169279704 · Multicolor, M')).toBeInTheDocument()
+  })
+
+  it('shows no link when no web address is stored', () => {
+    render(<ItemDetailDialog item={item} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(screen.queryByRole('link', { name: 'View product' })).not.toBeInTheDocument()
+  })
+})

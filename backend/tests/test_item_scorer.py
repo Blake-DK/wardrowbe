@@ -6,7 +6,6 @@ import pytest
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.services.item_scorer import (
-    MIN_ITEMS_FOR_SCORING,
     _formality_score,
     _pair_bonus,
     _preference_score,
@@ -490,7 +489,7 @@ class TestScoreItems:
             _item(type="shorts"),
             _item(type="coat"),
         ]
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(50 - 2)]
         all_items = items + filler
 
         result = score_items(
@@ -545,24 +544,29 @@ class TestScoreItems:
         assert result[0].item.id == mandatory_item.id
         assert mandatory_item.id in {s.item.id for s in result}
 
-    def test_small_wardrobe_skips_scoring(self):
-        items = [_item() for _ in range(10)]
+    def test_small_wardrobe_is_scored_and_kept_whole(self):
+        # The prompt tells the model the list is pre-ranked, so a small wardrobe is ranked too.
+        shorts = _item(type="shorts")
+        coat = _item(type="coat", material="wool")
+        items = [shorts] + [_item() for _ in range(16)] + [coat]
         result = score_items(
             items=items,
-            weather=_weather(),
+            weather=_weather(temp=2),
             occasion="casual",
             preferences=None,
             user_today=date(2026, 3, 8),
-            current_season="spring",
+            current_season="winter",
             learned_prefs=None,
             good_pairs={},
             recently_worn_dates={},
         )
-        assert len(result) == 10
-        assert all(s.score == 1.0 for s in result)
+        assert len(result) == 18
+        ids = [s.item.id for s in result]
+        assert ids.index(coat.id) < ids.index(shorts.id)
+        assert [s.score for s in result] == sorted((s.score for s in result), reverse=True)
 
     def test_bad_weather_tanks_score(self):
-        items = [_item(type="shorts") for _ in range(MIN_ITEMS_FOR_SCORING)]
+        items = [_item(type="shorts") for _ in range(50)]
         result = score_items(
             items=items,
             weather=_weather(temp=5),
@@ -579,7 +583,7 @@ class TestScoreItems:
     def test_big_swing_day_shirt_outranks_sweater(self):
         shirt = _item(type="shirt", material="cotton")
         sweater = _item(type="sweater", material="wool")
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(50 - 2)]
         result = score_items(
             items=[shirt, sweater] + filler,
             weather=_weather(temp=12, window_min=5, window_max=30),
@@ -598,7 +602,7 @@ class TestScoreItems:
     def test_without_range_data_sweater_still_beats_shirt(self):
         shirt = _item(type="shirt", material="cotton")
         sweater = _item(type="sweater", material="wool")
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(50 - 2)]
         result = score_items(
             items=[shirt, sweater] + filler,
             weather=_weather(temp=5),
