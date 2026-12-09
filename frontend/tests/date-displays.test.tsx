@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import HistoryPage from '@/app/dashboard/history/page'
+import HistoryPage from '@/app/dashboard/outfits/(tabs)/calendar/page'
 import { OutfitCalendar } from '@/components/outfit-calendar'
 import { OutfitCard } from '@/components/outfits/outfit-card'
 import type { Outfit } from '@/lib/hooks/use-outfits'

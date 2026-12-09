@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "隨選",
     "legendScheduled": "已排程",
-    "monthlyCount": "本月 {count, plural, one {# 套穿搭} other {# 套穿搭}}",
     "nextMonth": "下個月",
-    "noOutfitsOnDay": "這天沒有穿搭",
-    "outfitCount": "{count, plural, one {# 套穿搭} other {# 套穿搭}}",
     "previousMonth": "上個月",
     "weekDays": {
       "fri": "五",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "還沒有 AI 建議。",
     "all": "還沒有穿搭。快來建立你的第一套造型！",
     "myLooks": "還沒有造型冊範本。",
     "pairings": "還沒有搭配。",
     "replacements": "還沒有替換穿搭。",
-    "worn": "還沒有穿著記錄。"
+    "worn": "還沒有穿著記錄。",
+    "saved": "還沒有儲存的內容。你建立或接受的穿搭會顯示在這裡。",
+    "unanswered": "沒有等待回覆的建議。",
+    "dismissed": "沒有已忽略的建議。"
   },
   "filters": {
-    "ai": "AI",
     "all": "全部",
     "lookbook": "造型冊",
     "pairings": "搭配",
     "replacements": "替換",
-    "worn": "已穿過"
+    "worn": "已穿過",
+    "saved": "已儲存",
+    "unanswered": "未回覆的建議",
+    "dismissed": "已忽略"
   },
   "itemPicker": {
     "loadingMore": "載入更多...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "新增穿搭",
   "search": "搜尋造型冊...",
-  "subtitle": "你的造型、穿著紀錄與 AI 建議",
   "title": "穿搭",
-  "totalCount": "共 {count} 個",
-  "viewCalendar": "日曆",
-  "viewList": "列表",
-  "viewToggle": "切換檢視"
+  "totalCount": "共 {count} 個"
 }

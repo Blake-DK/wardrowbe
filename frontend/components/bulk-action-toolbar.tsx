@@ -28,7 +28,8 @@ interface BulkActionToolbarProps {
   totalItems: number;
   pageItems: number;
   onSelectAll: () => void;
-  onSelectAllMatching: () => void;
+  // Left out where the list is not one filter, so only loaded rows can be picked.
+  onSelectAllMatching?: () => void;
   onClear: () => void;
   onDelete: () => void;
   onReanalyze?: () => void;
@@ -142,7 +143,7 @@ export function BulkActionToolbar({
         )}
       </span>
 
-      {canSelectAllMatching && (
+      {canSelectAllMatching && onSelectAllMatching && (
         <Button
           variant="link"
           size="sm"

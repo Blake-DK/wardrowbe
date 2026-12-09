@@ -1,8 +1,5 @@
 {
-  "aiLearning": "AI 學習",
-  "achievements": "成就",
   "tryOn": "試穿",
-  "analytics": "數據分析",
   "brandAlt": "wardrowbe",
   "brandName": "wardrowbe",
   "changeLanguage": "切換語言",
@@ -10,17 +7,13 @@
   "dashboard": "儀表板",
   "family": "家庭",
   "familyFeed": "家庭動態",
-  "history": "歷史紀錄",
   "notifications": "通知",
   "openSidebar": "開啟側邊欄",
   "outfits": "穿搭",
-  "pairings": "穿搭組合",
   "photoMatching": "照片比對",
   "settings": "設定",
   "settingsSection": "設定",
   "signOut": "登出",
-  "suggest": "建議",
-  "suggestOutfit": "建議穿搭",
   "toggleTheme": "切換主題",
   "userFallback": "使用者",
   "wardrobe": "衣櫥",
@@ -29,5 +22,16 @@
   "actingAs": "正在使用{name}的帳戶",
   "switchBack": "切換回來",
   "shoppingList": "購物清單",
-  "duplicates": "重複"
+  "duplicates": "重複",
+  "outfitTabs": {
+    "plan": "計畫",
+    "calendar": "日曆",
+    "saved": "已儲存",
+    "insights": "洞察"
+  },
+  "insightSections": {
+    "style": "你的風格",
+    "statistics": "統計",
+    "achievements": "成就"
+  }
 }

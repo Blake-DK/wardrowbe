@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "オンデマンド",
     "legendScheduled": "スケジュール",
-    "monthlyCount": "今月{count, plural, one {# 件のコーデ} other {# 件のコーデ}}",
     "nextMonth": "次の月",
-    "noOutfitsOnDay": "この日のコーデはありません",
-    "outfitCount": "{count, plural, one {# 件のコーデ} other {# 件のコーデ}}",
     "previousMonth": "前の月",
     "weekDays": {
       "fri": "金",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "AIの提案はまだありません。",
     "all": "コーデはまだありません。最初の一着を作りましょう！",
     "myLooks": "ルックブックのテンプレートはまだありません。",
     "pairings": "ペアリングはまだありません。",
     "replacements": "差し替えコーデはまだありません。",
-    "worn": "着用したコーデはまだありません。"
+    "worn": "着用したコーデはまだありません。",
+    "saved": "まだ保存されたものはありません。作成または承認したコーデがここに表示されます。",
+    "unanswered": "回答待ちの提案はありません。",
+    "dismissed": "却下した提案はありません。"
   },
   "filters": {
-    "ai": "AI",
     "all": "すべて",
     "lookbook": "ルックブック",
     "pairings": "ペアリング",
     "replacements": "差し替え",
-    "worn": "着用済み"
+    "worn": "着用済み",
+    "saved": "保存済み",
+    "unanswered": "未回答の提案",
+    "dismissed": "却下済み"
   },
   "itemPicker": {
     "loadingMore": "読み込み中...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "新しいコーデ",
   "search": "ルックブックを検索...",
-  "subtitle": "あなたのコーデ、着用履歴、AIの提案",
   "title": "コーデ",
-  "totalCount": "合計 {count}",
-  "viewCalendar": "カレンダー",
-  "viewList": "リスト",
-  "viewToggle": "表示切替"
+  "totalCount": "合計 {count}"
 }

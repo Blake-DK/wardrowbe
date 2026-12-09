@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import HistoryPage from '@/app/dashboard/history/page'
-import OutfitsPage from '@/app/dashboard/outfits/page'
+import HistoryPage from '@/app/dashboard/outfits/(tabs)/calendar/page'
 import { useCalendarOutfits } from '@/lib/hooks/use-outfits'
 
 const calendarProps = vi.hoisted(() => [] as { year: number; month: number; selectedDate: Date | null }[])
@@ -12,11 +11,11 @@ vi.mock('@/lib/api', () => ({
   api: { get: vi.fn() },
   setAccessToken: vi.fn(),
 }))
-const nav = vi.hoisted(() => ({ query: 'view=calendar' }))
+const nav = vi.hoisted(() => ({ query: '' }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/dashboard/outfits',
+  usePathname: () => '/dashboard/outfits/calendar',
   useSearchParams: () => new URLSearchParams(nav.query),
 }))
 vi.mock('@/lib/hooks/use-outfits', () => {
@@ -62,7 +61,6 @@ afterEach(() => {
   vi.useRealTimers()
   process.env.TZ = originalTz
   vi.mocked(useCalendarOutfits).mockClear()
-  nav.query = 'view=calendar'
 })
 
 describe("calendars start on the user's day", () => {
@@ -77,18 +75,4 @@ describe("calendars start on the user's day", () => {
     expect(last.selectedDate?.getMonth()).toBe(9)
   })
 
-  it('opens the outfits calendar on the profile month', () => {
-    render(<OutfitsPage />, { wrapper })
-
-    expect(vi.mocked(useCalendarOutfits).mock.lastCall?.slice(0, 2)).toEqual([2026, 10])
-    const last = calendarProps[calendarProps.length - 1]
-    expect([last.year, last.month]).toEqual([2026, 10])
-  })
-
-  it('does not filter the outfits calendar by a list chip it hides', () => {
-    nav.query = 'view=calendar&filter=worn'
-    render(<OutfitsPage />, { wrapper })
-
-    expect(vi.mocked(useCalendarOutfits).mock.lastCall).toEqual([2026, 10])
-  })
 })

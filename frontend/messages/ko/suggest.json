@@ -109,5 +109,11 @@
     "label": "분위기 (선택)",
     "placeholder": "선택: 원하는 분위기, 예: 브런치용으로 편하지만 단정하게",
     "shown": "“{vibe}”"
+  },
+  "otherWays": {
+    "byHand": "직접 만들기",
+    "byHandHint": "스튜디오에서 아이템 고르기",
+    "aroundItem": "한 아이템 중심으로",
+    "aroundItemHint": "아이템 하나를 고르면 그걸로 여러 코디를 받아요"
   }
 }

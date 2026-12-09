@@ -34,7 +34,8 @@ export interface OutfitListResponse {
 }
 
 export interface OutfitFilters {
-  status?: OutfitStatus;
+  // One status, or several joined with commas.
+  status?: OutfitStatus | `${OutfitStatus},${string}`;
   occasion?: string;
   date_from?: string;
   date_to?: string;

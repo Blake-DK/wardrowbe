@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "On-demand",
     "legendScheduled": "Scheduled",
-    "monthlyCount": "{count, plural, one {# outfit} other {# outfits}} this month",
     "nextMonth": "Next month",
-    "noOutfitsOnDay": "No outfits on this day",
-    "outfitCount": "{count, plural, one {# outfit} other {# outfits}}",
     "previousMonth": "Previous month",
     "weekDays": {
       "fri": "Fr",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",
     "myLooks": "No lookbook templates yet.",
     "pairings": "No pairings yet.",
     "replacements": "No replacement outfits yet.",
-    "worn": "No worn outfits yet."
+    "worn": "No worn outfits yet.",
+    "saved": "Nothing saved yet. Outfits you build or accept show up here.",
+    "unanswered": "No suggestions are waiting for an answer.",
+    "dismissed": "No dismissed suggestions."
   },
   "filters": {
-    "ai": "AI",
     "all": "All",
     "lookbook": "Lookbook",
     "pairings": "Pairings",
     "replacements": "Replacements",
-    "worn": "Worn"
+    "worn": "Worn",
+    "saved": "Saved",
+    "unanswered": "Unanswered suggestions",
+    "dismissed": "Dismissed"
   },
   "itemPicker": {
     "loadingMore": "Loading more...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "New Outfit",
   "search": "Search lookbook...",
-  "subtitle": "Your looks, worn outfits, and AI suggestions",
   "title": "Outfits",
-  "totalCount": "{count} total",
-  "viewCalendar": "Calendar",
-  "viewList": "List",
-  "viewToggle": "View toggle"
+  "totalCount": "{count} total"
 }

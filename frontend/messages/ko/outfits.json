@@ -13,10 +13,7 @@
   "calendar": {
     "legendOnDemand": "즉시",
     "legendScheduled": "예약됨",
-    "monthlyCount": "이번 달 {count, plural, other {코디 #개}}",
     "nextMonth": "다음 달",
-    "noOutfitsOnDay": "이 날에는 코디가 없어요",
-    "outfitCount": "{count, plural, other {코디 #개}}",
     "previousMonth": "이전 달",
     "weekDays": {
       "fri": "금",
@@ -99,20 +96,24 @@
     }
   },
   "empty": {
-    "ai": "아직 AI 추천이 없어요.",
     "all": "아직 코디가 없어요. 첫 룩을 만들어 보세요!",
     "myLooks": "아직 룩북 템플릿이 없어요.",
     "pairings": "아직 페어링이 없어요.",
     "replacements": "아직 대체 코디가 없어요.",
-    "worn": "아직 착용한 코디가 없어요."
+    "worn": "아직 착용한 코디가 없어요.",
+    "saved": "아직 저장된 게 없어요. 만들거나 수락한 코디가 여기에 표시돼요.",
+    "unanswered": "답을 기다리는 제안이 없어요.",
+    "dismissed": "거절한 제안이 없어요."
   },
   "filters": {
-    "ai": "AI",
     "all": "전체",
     "lookbook": "룩북",
     "pairings": "페어링",
     "replacements": "대체",
-    "worn": "착용함"
+    "worn": "착용함",
+    "saved": "저장됨",
+    "unanswered": "답하지 않은 제안",
+    "dismissed": "거절됨"
   },
   "itemPicker": {
     "loadingMore": "더 불러오는 중...",
@@ -174,10 +175,6 @@
   },
   "newOutfit": "새 코디",
   "search": "룩북 검색...",
-  "subtitle": "내 룩, 착용한 코디, AI 추천",
   "title": "코디",
-  "totalCount": "총 {count}개",
-  "viewCalendar": "캘린더",
-  "viewList": "목록",
-  "viewToggle": "보기 전환"
+  "totalCount": "총 {count}개"
 }

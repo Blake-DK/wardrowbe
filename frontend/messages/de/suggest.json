@@ -109,5 +109,11 @@
     "label": "Stimmung (optional)",
     "placeholder": "Optional: die Stimmung, z. B. entspannt, aber gepflegt fürs Brunchen",
     "shown": "„{vibe}“"
+  },
+  "otherWays": {
+    "byHand": "Selbst zusammenstellen",
+    "byHandHint": "Wähle die Teile im Studio",
+    "aroundItem": "Rund um ein Teil",
+    "aroundItemHint": "Wähle ein Teil und erhalte mehrere Outfits damit"
   }
 }

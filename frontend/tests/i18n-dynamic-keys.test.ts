@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { OCCASION_VALUES } from '@/lib/generated/garment-vocabulary';
 import { CLOTHING_COLORS, CLOTHING_SUBTYPES, CLOTHING_TYPES, OUTFIT_STATUSES } from '@/lib/types';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
+import { CHIP_LABEL_KEYS } from '@/lib/saved-filters';
 
 // scripts/i18n-keys.mjs resolves t('literal') call sites, but several components build the key at
 // runtime, e.g. t(`status.${status}`) or t(ct.value). Those are invisible to static analysis and
@@ -99,6 +100,8 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['tryOn.status', TRY_ON_STATUSES],
   ['tryOn.photo.tips', TRY_ON_TIPS],
   ['tryOn.errors', TRY_ON_ERRORS],
+  ['outfits.filters', Object.values(CHIP_LABEL_KEYS).map((k) => k.filter)],
+  ['outfits.empty', Object.values(CHIP_LABEL_KEYS).map((k) => k.empty)],
 ];
 
 describe('runtime-built translation keys', () => {

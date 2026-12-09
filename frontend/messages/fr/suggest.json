@@ -109,5 +109,11 @@
     "label": "Ambiance (facultatif)",
     "placeholder": "Facultatif : l'ambiance, par ex. décontracté mais soigné pour un brunch",
     "shown": "« {vibe} »"
+  },
+  "otherWays": {
+    "byHand": "Composer moi-même",
+    "byHandHint": "Choisissez les pièces dans le Studio",
+    "aroundItem": "Autour d'une pièce",
+    "aroundItemHint": "Choisissez une pièce et recevez plusieurs tenues avec elle"
   }
 }

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import OutfitsPage from '@/app/dashboard/outfits/page'
+import OutfitsPage from '@/app/dashboard/outfits/(tabs)/saved/page'
 import { AddItemDialog } from '@/components/add-item-dialog'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
 import { DetailsPanel } from '@/components/studio/details-panel'
@@ -92,11 +92,13 @@ describe.each([true, false])('AI controls with ai_ui_enabled=%s', (aiUiEnabled) 
     expectShown(screen.queryByRole('button', { name: 'letAiFinish' }))
   })
 
-  it('outfits page pairings filter follows the switch', async () => {
+  it('saved tab suggestion filters follow the switch', async () => {
     renderWithAiUi(<OutfitsPage />, aiUiEnabled)
 
     expect(await screen.findByRole('button', { name: 'filters.worn' })).toBeInTheDocument()
     expectShown(screen.queryByRole('button', { name: 'filters.pairings' }))
+    expectShown(screen.queryByRole('button', { name: 'filters.unanswered' }))
+    expectShown(screen.queryByRole('button', { name: 'filters.dismissed' }))
   })
 })
 
