@@ -407,7 +407,13 @@
     "mainPhotoHint": "Tocca un'altra foto qui sotto per renderla principale o eliminarla.",
     "productLink": "Link al prodotto",
     "productLinkInvalid": "Inserisci un indirizzo web che inizi con https://",
-    "viewProduct": "Vedi prodotto"
+    "viewProduct": "Vedi prodotto",
+    "photoViewer": {
+      "open": "Vedi a grandezza piena",
+      "zoomIn": "Ingrandisci",
+      "zoomOut": "Riduci",
+      "openOriginal": "Apri l'originale"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"
