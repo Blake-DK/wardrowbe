@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
+import { ErrorDetails } from '@/components/error-details';
 
 export default function GlobalError({
   error,
@@ -34,12 +35,7 @@ export default function GlobalError({
           </Button>
           <Button onClick={reset}>{t('tryAgain')}</Button>
         </div>
-        {process.env.NODE_ENV === 'development' && (
-          <pre className="mt-6 p-4 bg-muted rounded-lg text-left text-xs overflow-auto max-h-48">
-            {error.message}
-            {error.stack && `\n\n${error.stack}`}
-          </pre>
-        )}
+        <ErrorDetails error={error} />
       </div>
     </div>
   );

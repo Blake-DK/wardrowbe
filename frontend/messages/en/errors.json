@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "This item cannot be tried on.",
   "TRY_ON_CATEGORY": "Choose where the garment goes.",
   "TRY_ON_NOT_FOR_CHILDREN": "Try-on is for adults only.",
-  "INVALID_BIRTH_YEAR": "Enter a year of birth that is not in the future."
+  "INVALID_BIRTH_YEAR": "Enter a year of birth that is not in the future.",
+  "details": {
+    "title": "Error details",
+    "reload": "Reload page"
+  }
 }

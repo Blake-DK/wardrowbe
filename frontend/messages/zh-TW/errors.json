@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "這件單品無法試穿。",
   "TRY_ON_CATEGORY": "請選擇衣服的穿著部位。",
   "TRY_ON_NOT_FOR_CHILDREN": "虛擬試穿僅限成人使用。",
-  "INVALID_BIRTH_YEAR": "請輸入不晚於今年的出生年份。"
+  "INVALID_BIRTH_YEAR": "請輸入不晚於今年的出生年份。",
+  "details": {
+    "title": "錯誤詳情",
+    "reload": "重新載入頁面"
+  }
 }

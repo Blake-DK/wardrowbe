@@ -5,6 +5,7 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
+import { ErrorDetails } from '@/components/error-details';
 
 export default function DashboardError({
   error,
@@ -34,15 +35,17 @@ export default function DashboardError({
             <p className="text-muted-foreground mb-6 max-w-sm">
               {t('pageLoad.description')}
             </p>
-            <Button onClick={reset}>
-              <RefreshCw className="w-4 h-4 mr-2" />
-              {tc('tryAgain')}
-            </Button>
-            {process.env.NODE_ENV === 'development' && (
-              <pre className="mt-6 p-4 bg-muted rounded-lg text-left text-xs overflow-auto max-h-48 w-full">
-                {error.message}
-              </pre>
-            )}
+            <div className="flex flex-wrap gap-3 justify-center">
+              <Button onClick={reset}>
+                <RefreshCw className="w-4 h-4 mr-2" />
+                {tc('tryAgain')}
+              </Button>
+              {/* A full reload also fetches the page's code afresh. */}
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                {t('details.reload')}
+              </Button>
+            </div>
+            <ErrorDetails error={error} />
           </div>
         </CardContent>
       </Card>

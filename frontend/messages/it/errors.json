@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "Questo articolo non si può provare.",
   "TRY_ON_CATEGORY": "Scegli dove va il capo.",
   "TRY_ON_NOT_FOR_CHILDREN": "La prova virtuale è solo per adulti.",
-  "INVALID_BIRTH_YEAR": "Inserisci un anno di nascita che non sia nel futuro."
+  "INVALID_BIRTH_YEAR": "Inserisci un anno di nascita che non sia nel futuro.",
+  "details": {
+    "title": "Dettagli dell'errore",
+    "reload": "Ricarica la pagina"
+  }
 }

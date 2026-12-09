@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "这件单品无法试穿。",
   "TRY_ON_CATEGORY": "请选择衣服的穿着部位。",
   "TRY_ON_NOT_FOR_CHILDREN": "虚拟试穿仅限成人使用。",
-  "INVALID_BIRTH_YEAR": "请输入不晚于今年的出生年份。"
+  "INVALID_BIRTH_YEAR": "请输入不晚于今年的出生年份。",
+  "details": {
+    "title": "错误详情",
+    "reload": "重新加载页面"
+  }
 }

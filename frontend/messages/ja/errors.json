@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "このアイテムは試着できません。",
   "TRY_ON_CATEGORY": "服を着る位置を選んでください。",
   "TRY_ON_NOT_FOR_CHILDREN": "試着は大人のみ利用できます。",
-  "INVALID_BIRTH_YEAR": "未来ではない生まれた年を入力してください。"
+  "INVALID_BIRTH_YEAR": "未来ではない生まれた年を入力してください。",
+  "details": {
+    "title": "エラーの詳細",
+    "reload": "ページを再読み込み"
+  }
 }

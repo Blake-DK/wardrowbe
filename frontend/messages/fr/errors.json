@@ -185,5 +185,9 @@
   "TRY_ON_NOT_WEARABLE": "Cet article ne peut pas être essayé.",
   "TRY_ON_CATEGORY": "Choisissez l'emplacement du vêtement.",
   "TRY_ON_NOT_FOR_CHILDREN": "L'essayage est réservé aux adultes.",
-  "INVALID_BIRTH_YEAR": "Saisissez une année de naissance qui n'est pas dans le futur."
+  "INVALID_BIRTH_YEAR": "Saisissez une année de naissance qui n'est pas dans le futur.",
+  "details": {
+    "title": "Détails de l'erreur",
+    "reload": "Recharger la page"
+  }
 }
