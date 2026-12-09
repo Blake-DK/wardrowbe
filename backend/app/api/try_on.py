@@ -132,7 +132,9 @@ def _delete_files(paths: list[str | None]) -> None:
         logger.warning("Could not delete %d try-on file(s)", len(paths))
 
 
-@router.get("/users/me/try-on-photo", response_model=TryOnPhotoResponse | None, dependencies=ENABLED)
+@router.get(
+    "/users/me/try-on-photo", response_model=TryOnPhotoResponse | None, dependencies=ENABLED
+)
 async def get_photo(db: DbSession, current_user: CurrentUser) -> TryOnPhotoResponse | None:
     photo = await db.get(TryOnPhoto, current_user.id)
     return _photo_response(photo) if photo else None
@@ -197,7 +199,10 @@ async def _enqueue(try_on_id: UUID) -> None:
     redis = await create_pool(get_redis_settings())
     try:
         await redis.enqueue_job(
-            "generate_try_on", str(try_on_id), _job_id=f"try-on:{try_on_id}", _queue_name=IMAGE_QUEUE
+            "generate_try_on",
+            str(try_on_id),
+            _job_id=f"try-on:{try_on_id}",
+            _queue_name=IMAGE_QUEUE,
         )
     finally:
         await redis.aclose()
@@ -285,9 +290,7 @@ async def create_try_on(
     return _response(row, item)
 
 
-async def _with_items(
-    db: DbSession, rows: list[GarmentTryOn]
-) -> list[TryOnResponse]:
+async def _with_items(db: DbSession, rows: list[GarmentTryOn]) -> list[TryOnResponse]:
     ids = {r.item_id for r in rows if r.item_id}
     items = (
         {i.id: i for i in await db.scalars(select(ClothingItem).where(ClothingItem.id.in_(ids)))}
@@ -314,9 +317,7 @@ async def list_try_ons(
 async def _own_try_on(db: DbSession, user: User, try_on_id: UUID) -> GarmentTryOn:
     row = await db.get(GarmentTryOn, try_on_id)
     if row is None or row.user_id != user.id:
-        raise CodedHTTPException(
-            status.HTTP_404_NOT_FOUND, "TRY_ON_NOT_FOUND", "Try-on not found"
-        )
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "TRY_ON_NOT_FOUND", "Try-on not found")
     return row
 
 

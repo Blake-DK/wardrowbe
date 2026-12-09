@@ -164,7 +164,10 @@ class TestJob:
         item_paths = images.store_try_on_image(user.id, jpeg("yellow"))
         item = await make_item(user, type="dress", image_path=item_paths["image_path"])
         row = GarmentTryOn(
-            user_id=user.id, item_id=item.id, category="overall", arms="keep",
+            user_id=user.id,
+            item_id=item.id,
+            category="overall",
+            arms="keep",
             status=GarmentTryOnStatus.pending,
         )
         db_session.add(row)
@@ -271,7 +274,9 @@ class TestApi:
         )
 
     async def test_photo_round_trip(self, client, auth_headers, storage, test_user):
-        assert (await client.get("/api/v1/users/me/try-on-photo", headers=auth_headers)).json() is None
+        assert (
+            await client.get("/api/v1/users/me/try-on-photo", headers=auth_headers)
+        ).json() is None
         response = await self._put_photo(client, auth_headers)
         assert response.status_code == 200
         assert f"/{test_user.id}/try-on/" in response.json()["image_url"]
@@ -280,7 +285,9 @@ class TestApi:
         await self._put_photo(client, auth_headers)
         # Replacing it removes the old files.
         assert len(list((storage / str(test_user.id) / "try-on").iterdir())) == 2
-        assert (await client.delete("/api/v1/users/me/try-on-photo", headers=auth_headers)).status_code == 204
+        assert (
+            await client.delete("/api/v1/users/me/try-on-photo", headers=auth_headers)
+        ).status_code == 204
         assert list((storage / str(test_user.id) / "try-on").iterdir()) == []
 
     async def test_needs_a_photo_first(self, client, auth_headers, make_item, test_user):
@@ -354,25 +361,34 @@ class TestApi:
         assert [r["id"] for r in listed] == [str(rows[1].id)]
         response = await client.delete(f"/api/v1/try-on/{rows[1].id}", headers=auth_headers)
         assert response.status_code == 204
-        assert await db_session.scalar(
-            select(GarmentTryOn.id).where(GarmentTryOn.id == rows[1].id)
-        ) is None
+        assert (
+            await db_session.scalar(select(GarmentTryOn.id).where(GarmentTryOn.id == rows[1].id))
+            is None
+        )
 
     async def test_others_cannot_see_or_use(
         self, client, auth_headers, db_session, other_user, make_item
     ):
         theirs = GarmentTryOn(
-            user_id=other_user.id, category="upper", arms="repaint",
+            user_id=other_user.id,
+            category="upper",
+            arms="repaint",
             status=GarmentTryOnStatus.completed,
         )
         db_session.add(theirs)
         await db_session.commit()
         listed = (await client.get("/api/v1/try-on", headers=auth_headers)).json()
         assert str(theirs.id) not in [r["id"] for r in listed]
-        assert (await client.get(f"/api/v1/try-on/{theirs.id}", headers=auth_headers)).status_code == 404
-        assert (await client.delete(f"/api/v1/try-on/{theirs.id}", headers=auth_headers)).status_code == 404
+        assert (
+            await client.get(f"/api/v1/try-on/{theirs.id}", headers=auth_headers)
+        ).status_code == 404
+        assert (
+            await client.delete(f"/api/v1/try-on/{theirs.id}", headers=auth_headers)
+        ).status_code == 404
         item = await make_item(other_user, type="jeans")
-        defaults = await client.get(f"/api/v1/try-on/items/{item.id}/defaults", headers=auth_headers)
+        defaults = await client.get(
+            f"/api/v1/try-on/items/{item.id}/defaults", headers=auth_headers
+        )
         assert defaults.status_code == 404
 
     async def test_unknown_id(self, client, auth_headers):
@@ -407,7 +423,9 @@ class TestPrivacy:
         )
         assert photo.status_code == 401
 
-    async def test_owner_opens_own_try_on_file(self, client, auth_headers, test_user, tmp_path, monkeypatch):
+    async def test_owner_opens_own_try_on_file(
+        self, client, auth_headers, test_user, tmp_path, monkeypatch
+    ):
         monkeypatch.setattr(
             "app.api.images.ImageService", partial(ImageService, storage_path=str(tmp_path))
         )
