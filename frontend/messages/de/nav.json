@@ -26,12 +26,12 @@
   "outfitTabs": {
     "plan": "Planen",
     "calendar": "Kalender",
-    "saved": "Gespeichert",
-    "insights": "Einblicke"
+    "saved": "Gespeichert"
   },
   "insightSections": {
     "style": "Dein Stil",
     "statistics": "Statistik",
     "achievements": "Erfolge"
-  }
+  },
+  "insights": "Einblicke"
 }

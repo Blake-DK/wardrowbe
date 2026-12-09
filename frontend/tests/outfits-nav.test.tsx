@@ -6,7 +6,7 @@ import { Sidebar } from '@/components/sidebar'
 import { MobileSidebar } from '@/components/mobile-sidebar'
 import { MobileNav } from '@/components/mobile-nav'
 import OutfitsTabsLayout from '@/app/dashboard/outfits/(tabs)/layout'
-import InsightsLayout from '@/app/dashboard/outfits/(tabs)/insights/layout'
+import InsightsLayout from '@/app/dashboard/insights/layout'
 import OutfitsPage from '@/app/dashboard/outfits/page'
 import outfitRedirects from '../outfit-redirects'
 
@@ -69,8 +69,17 @@ describe.each(Object.entries(NAVS))('the %s', (_, ui) => {
   })
 })
 
+describe.each(['desktop sidebar', 'mobile sidebar'] as const)('the %s', (name) => {
+  it('lists Insights right after Outfits', () => {
+    mockFeatures({ ai_ui_enabled: true })
+    renderWithClient(NAVS[name]())
+    const links = hrefs()
+    expect(links[links.indexOf('/dashboard/outfits') + 1]).toBe('/dashboard/insights')
+  })
+})
+
 describe('Outfits tabs', () => {
-  it('shows Plan, Calendar, Saved and Insights with the AI on', async () => {
+  it('shows Plan, Calendar and Saved with the AI on', async () => {
     mockFeatures({ ai_ui_enabled: true })
     nav.pathname = '/dashboard/outfits/saved'
     renderWithClient(<OutfitsTabsLayout>body</OutfitsTabsLayout>)
@@ -79,28 +88,42 @@ describe('Outfits tabs', () => {
         '/dashboard/outfits/plan',
         '/dashboard/outfits/calendar',
         '/dashboard/outfits/saved',
-        '/dashboard/outfits/insights',
       ]),
     )
     expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/dashboard/outfits/saved')
   })
 
-  it('drops Plan and opens Insights on statistics with the AI off', async () => {
+  it('drops Plan with the AI off', async () => {
     mockFeatures({ ai_ui_enabled: false })
-    nav.pathname = '/dashboard/outfits/insights/statistics'
+    nav.pathname = '/dashboard/outfits/saved'
     renderWithClient(<OutfitsTabsLayout>body</OutfitsTabsLayout>)
     await waitFor(() => expect(hrefs()).not.toContain('/dashboard/outfits/plan'))
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
-      'href',
-      '/dashboard/outfits/insights/statistics',
+    expect(hrefs()).toContain('/dashboard/outfits/saved')
+  })
+})
+
+describe('Insights', () => {
+  it('shows Your style, Statistics and Achievements with the AI on', async () => {
+    mockFeatures({ ai_ui_enabled: true })
+    nav.pathname = '/dashboard/insights'
+    renderWithClient(<InsightsLayout>body</InsightsLayout>)
+    await waitFor(() =>
+      expect(hrefs()).toEqual([
+        '/dashboard/insights',
+        '/dashboard/insights/statistics',
+        '/dashboard/insights/achievements',
+      ]),
     )
+    expect(screen.getByText('body')).toBeInTheDocument()
   })
 
-  it('hides the learned style section of Insights with the AI off', async () => {
+  it('opens on Statistics instead of the learned style with the AI off', async () => {
     mockFeatures({ ai_ui_enabled: false })
+    nav.pathname = '/dashboard/insights'
     renderWithClient(<InsightsLayout>body</InsightsLayout>)
-    await waitFor(() => expect(hrefs()).not.toContain('/dashboard/outfits/insights'))
-    expect(hrefs()).toContain('/dashboard/outfits/insights/achievements')
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/dashboard/insights/statistics'))
+    expect(hrefs()).not.toContain('/dashboard/insights')
+    expect(screen.queryByText('body')).not.toBeInTheDocument()
   })
 })
 
@@ -122,11 +145,14 @@ describe('old routes', () => {
   it('redirect to their tab', () => {
     const redirects = outfitRedirects as { source: string; destination: string; permanent: boolean }[]
     const bySource = Object.fromEntries(redirects.map((r) => [r.source, r]))
-    expect(Object.keys(bySource).sort()).toEqual([...OLD_HREFS].sort())
+    expect(Object.keys(bySource).sort()).toEqual(
+      [...OLD_HREFS, '/dashboard/outfits/insights/:path*'].sort(),
+    )
     expect(bySource['/dashboard/suggest'].destination).toBe('/dashboard/outfits/plan')
     expect(bySource['/dashboard/history'].destination).toBe('/dashboard/outfits/calendar')
     expect(bySource['/dashboard/pairings'].destination).toBe('/dashboard/outfits/saved?filter=pairings')
-    expect(bySource['/dashboard/learning'].destination).toBe('/dashboard/outfits/insights')
+    expect(bySource['/dashboard/learning'].destination).toBe('/dashboard/insights')
+    expect(bySource['/dashboard/outfits/insights/:path*'].destination).toBe('/dashboard/insights/:path*')
     expect(redirects.every((r) => r.permanent === false)).toBe(true)
   })
 })

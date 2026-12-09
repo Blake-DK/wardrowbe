@@ -26,12 +26,12 @@
   "outfitTabs": {
     "plan": "계획",
     "calendar": "캘린더",
-    "saved": "저장됨",
-    "insights": "인사이트"
+    "saved": "저장됨"
   },
   "insightSections": {
     "style": "내 스타일",
     "statistics": "통계",
     "achievements": "업적"
-  }
+  },
+  "insights": "인사이트"
 }

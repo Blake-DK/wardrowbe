@@ -6,6 +6,7 @@ import {
   HeartHandshake,
   Home,
   LayoutGrid,
+  Lightbulb,
   ScanSearch,
   Settings,
   Shirt,
@@ -18,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import { PHOTO_MATCHING_ROUTE } from '@/lib/ai-routes';
 import { usePhotoSearchEnabled } from '@/lib/hooks/use-features';
 import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
+import { INSIGHTS } from '@/lib/outfit-routes';
 
 export interface NavEntry {
   name: string;
@@ -38,6 +40,7 @@ export function useNavigation(): { primary: NavEntry[]; secondary: NavEntry[] } 
     { name: t('dashboard'), href: '/dashboard', icon: Home },
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
     { name: t('outfits'), href: OUTFITS_ROUTE, icon: LayoutGrid },
+    { name: t('insights'), href: INSIGHTS.style, icon: Lightbulb },
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
     { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
     { name: t('tryOn'), href: TRY_ON_ROUTE, icon: Wand2 },

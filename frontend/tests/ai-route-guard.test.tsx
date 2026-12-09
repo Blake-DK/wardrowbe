@@ -39,7 +39,7 @@ describe('AiRouteGuard', () => {
     navigation.pathname = '/dashboard/outfits/plan'
   })
 
-  it.each(['/dashboard/outfits/plan', '/dashboard/outfits/insights'])(
+  it.each(['/dashboard/outfits/plan'])(
     'sends %s back to the dashboard when the AI UI is off',
     async (pathname) => {
       navigation.pathname = pathname
@@ -70,7 +70,7 @@ describe('AiRouteGuard', () => {
     expect(screen.queryByText('page body')).not.toBeInTheDocument()
   })
 
-  it.each(['/dashboard/outfits/saved', '/dashboard/outfits/insights/statistics'])(
+  it.each(['/dashboard/outfits/saved', '/dashboard/insights', '/dashboard/insights/statistics'])(
     'never holds back or redirects %s, which works without the AI',
     async (pathname) => {
     navigation.pathname = pathname
