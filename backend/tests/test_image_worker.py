@@ -13,9 +13,9 @@ from app.models.user import User
 from app.services.image_service import ImageService
 from app.workers.background_removal import remove_item_background_job
 from app.workers.image_worker import ImageWorkerSettings
-from app.workers.try_on import generate_try_on
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.rotation import rotate_item_image_job
+from app.workers.try_on import generate_try_on
 from app.workers.worker import WorkerSettings
 
 JOB_ID = "image-job-id"

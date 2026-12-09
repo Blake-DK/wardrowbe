@@ -3,7 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useActingAs } from '@/lib/act-as';
-import { api, getAccessToken, sendForm } from '@/lib/api';
+import {
+  API_BASE_PATH,
+  api,
+  apiErrorFromBody,
+  getAccessToken,
+  networkErrorNow,
+} from '@/lib/api';
 import { useTryOnEnabled } from '@/lib/hooks/use-features';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -35,6 +41,30 @@ export interface TryOn {
   duration_seconds: number | null;
   created_at: string;
   completed_at: string | null;
+}
+
+// Multipart request with the session token, as in use-photo-matching (which only POSTs).
+async function sendForm<R>(
+  path: string,
+  form: FormData,
+  token: string | null | undefined,
+  method: 'POST' | 'PUT' = 'POST'
+): Promise<R> {
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const response = await fetch(`${API_BASE_PATH}${path}`, {
+    method,
+    body: form,
+    credentials: 'include',
+    headers,
+  }).catch(() => {
+    throw networkErrorNow();
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw apiErrorFromBody(response.status, data);
+  }
+  return response.json() as Promise<R>;
 }
 
 export function isRunning(tryOn: TryOn): boolean {

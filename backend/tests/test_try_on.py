@@ -166,20 +166,22 @@ class TestJob:
         )
         db_session.add(row)
         await db_session.commit()
+        await db_session.refresh(row)
         return row
 
-    async def _reload(self, db_session, row):
+    async def _reload(self, db_session, row_id):
         db_session.expire_all()
-        return await db_session.get(GarmentTryOn, row.id)
+        return await db_session.get(GarmentTryOn, row_id)
 
     async def test_success_stores_result_and_duration(
         self, db_session, session_maker, test_user, make_item, storage, monkeypatch
     ):
         row = await self._setup(db_session, test_user, make_item, storage)
+        row_id = row.id
         use_transport(monkeypatch, comfy([DONE]))
-        result = await generate_try_on({"db_session_factory": session_maker}, str(row.id))
+        result = await generate_try_on({"db_session_factory": session_maker}, str(row_id))
         assert result["status"] == "completed"
-        row = await self._reload(db_session, row)
+        row = await self._reload(db_session, row_id)
         assert row.status == GarmentTryOnStatus.completed
         assert row.duration_seconds is not None
         assert row.result_path.startswith(f"{test_user.id}/try-on/")
@@ -189,9 +191,10 @@ class TestJob:
         self, db_session, session_maker, test_user, make_item, storage, monkeypatch
     ):
         row = await self._setup(db_session, test_user, make_item, storage)
+        row_id = row.id
         use_transport(monkeypatch, comfy([ERROR]))
-        await generate_try_on({"db_session_factory": session_maker}, str(row.id))
-        row = await self._reload(db_session, row)
+        await generate_try_on({"db_session_factory": session_maker}, str(row_id))
+        row = await self._reload(db_session, row_id)
         assert row.status == GarmentTryOnStatus.failed
         assert row.error_code == "TRY_ON_FAILED"
         assert row.result_path is None
@@ -200,19 +203,21 @@ class TestJob:
         self, db_session, session_maker, test_user, make_item, storage, monkeypatch
     ):
         row = await self._setup(db_session, test_user, make_item, storage)
+        row_id = row.id
         monkeypatch.setattr(get_settings(), "tryon_timeout", 0)
         use_transport(monkeypatch, comfy([]))
-        await generate_try_on({"db_session_factory": session_maker}, str(row.id))
-        row = await self._reload(db_session, row)
+        await generate_try_on({"db_session_factory": session_maker}, str(row_id))
+        row = await self._reload(db_session, row_id)
         assert row.error_code == "TRY_ON_TIMED_OUT"
 
     async def test_turned_off_meanwhile(
         self, db_session, session_maker, test_user, make_item, storage, monkeypatch
     ):
         row = await self._setup(db_session, test_user, make_item, storage)
+        row_id = row.id
         monkeypatch.setattr(get_settings(), "tryon_comfyui_url", "")
-        await generate_try_on({"db_session_factory": session_maker}, str(row.id))
-        row = await self._reload(db_session, row)
+        await generate_try_on({"db_session_factory": session_maker}, str(row_id))
+        row = await self._reload(db_session, row_id)
         assert row.error_code == "TRY_ON_DISABLED"
 
 
@@ -238,7 +243,7 @@ class TestHidden:
         monkeypatch.setattr(get_settings(), "tryon_comfyui_url", "")
         response = await getattr(client, method)(path, headers=auth_headers)
         assert response.status_code == 503
-        assert response.json()["code"] == "TRY_ON_DISABLED"
+        assert response.json()["error_code"] == "TRY_ON_DISABLED"
 
     async def test_photo_can_be_removed_while_off(self, client, auth_headers, monkeypatch):
         monkeypatch.setattr(get_settings(), "tryon_comfyui_url", "")
@@ -280,7 +285,7 @@ class TestApi:
             "/api/v1/try-on", headers=auth_headers, data={"item_id": str(item.id)}
         )
         assert response.status_code == 409
-        assert response.json()["code"] == "TRY_ON_NO_PHOTO"
+        assert response.json()["error_code"] == "TRY_ON_NO_PHOTO"
 
     async def test_item_uses_its_type(self, client, auth_headers, make_item, test_user, queue):
         await self._put_photo(client, auth_headers)
@@ -310,13 +315,13 @@ class TestApi:
             "/api/v1/try-on", headers=auth_headers, data={"item_id": str(item.id)}
         )
         assert second.status_code == 409
-        assert second.json()["code"] == "TRY_ON_IN_PROGRESS"
+        assert second.json()["error_code"] == "TRY_ON_IN_PROGRESS"
 
     async def test_uploaded_garment_needs_a_category(self, client, auth_headers):
         await self._put_photo(client, auth_headers)
         files = {"garment": ("g.jpg", jpeg(), "image/jpeg")}
         response = await client.post("/api/v1/try-on", headers=auth_headers, files=files)
-        assert response.json()["code"] == "TRY_ON_CATEGORY"
+        assert response.json()["error_code"] == "TRY_ON_CATEGORY"
         response = await client.post(
             "/api/v1/try-on", headers=auth_headers, files=files, data={"category": "lower"}
         )
@@ -329,7 +334,7 @@ class TestApi:
         response = await client.post(
             "/api/v1/try-on", headers=auth_headers, data={"item_id": str(item.id)}
         )
-        assert response.json()["code"] == "TRY_ON_NOT_WEARABLE"
+        assert response.json()["error_code"] == "TRY_ON_NOT_WEARABLE"
 
     async def test_history_filter_and_delete(self, client, auth_headers, db_session, test_user):
         rows = [

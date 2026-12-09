@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDescribeError } from '@/lib/errors';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import {
   TRY_ON_ARMS,
   TRY_ON_CATEGORIES,
@@ -178,7 +179,7 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
               <input
                 ref={fileInput}
                 type="file"
-                accept="image/*"
+                accept={ACCEPTED_IMAGE_INPUT}
                 className="hidden"
                 aria-label={t('garment.upload')}
                 onChange={(e) => setGarment(e.target.files?.[0] ?? null)}

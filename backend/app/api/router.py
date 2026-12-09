@@ -3,7 +3,6 @@
 from fastapi import APIRouter
 
 from app.api.achievements import router as achievements_router
-from app.api.try_on import router as try_on_router
 from app.api.analytics import router as analytics_router
 from app.api.api_keys import router as api_keys_router
 from app.api.auth import router as auth_router
@@ -22,6 +21,7 @@ from app.api.photo_matching import router as photo_matching_router
 from app.api.photo_suggestions import router as photo_suggestions_router
 from app.api.preferences import router as preferences_router
 from app.api.split import router as split_router
+from app.api.try_on import router as try_on_router
 from app.api.users import router as users_router
 from app.api.wardrobe_gaps import router as wardrobe_gaps_router
 from app.api.weather import router as weather_router

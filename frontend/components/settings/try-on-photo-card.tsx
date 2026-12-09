@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useDescribeError } from '@/lib/errors';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import {
   useRemoveTryOnPhoto,
   useSetTryOnPhoto,
@@ -92,7 +93,7 @@ function TryOnPhotoCardBody() {
         <input
           ref={input}
           type="file"
-          accept="image/*"
+          accept={ACCEPTED_IMAGE_INPUT}
           className="hidden"
           aria-label={t('choose')}
           onChange={(e) => choose(e.target.files?.[0])}
