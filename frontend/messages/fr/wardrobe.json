@@ -408,11 +408,9 @@
     "productLink": "Lien du produit",
     "productLinkInvalid": "Saisissez une adresse web commençant par https://",
     "viewProduct": "Voir le produit",
-    "photoViewer": {
-      "open": "Voir en taille réelle",
-      "zoomIn": "Zoomer",
-      "zoomOut": "Dézoomer",
-      "openOriginal": "Ouvrir l'original"
+    "photoZoom": {
+      "in": "Zoomer",
+      "out": "Dézoomer"
     }
   },
   "lightbox": {

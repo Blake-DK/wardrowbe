@@ -43,7 +43,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PhotoViewer } from '@/components/photo-viewer';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -179,6 +178,15 @@ function webSite(url: string | null | undefined): string | null {
   }
 }
 
+// Where a pointer is in an element, as percentages of its width and height.
+function pointIn(e: React.MouseEvent<HTMLElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  return {
+    x: Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100)),
+    y: Math.min(100, Math.max(0, ((e.clientY - box.top) / box.height) * 100)),
+  };
+}
+
 export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe.itemDetail');
@@ -208,7 +216,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
   const [imageKey, setImageKey] = useState(0);
-  const [viewerOpen, setViewerOpen] = useState(false);
+  // Where the photo is zoomed in, as percentages of its box; null when not zoomed.
+  const [zoomAt, setZoomAt] = useState<{ x: number; y: number } | null>(null);
   const [editForm, setEditForm] = useState<EditForm>({
     name: '',
     type: '',
@@ -288,6 +297,10 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       toast.error(t('actions.backgroundRemoveError'));
     }
   }, [itemId, itemStatus, itemKind, queryClient, t]);
+
+  useEffect(() => {
+    setZoomAt(null);
+  }, [activeImageIndex, item?.id, imageKey]);
 
   useEffect(() => {
     if (item) {
@@ -743,21 +756,23 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         src={currentImage.url}
                         alt={item.name || typeLabel(item.type)}
                         fill
-                        className="object-contain"
-                        sizes="(max-width: 640px) 100vw, 50vw"
+                        className="object-contain transition-transform duration-200"
+                        // A larger copy while zoomed, so details stay sharp.
+                        sizes={zoomAt ? '250vw' : '(max-width: 640px) 100vw, 50vw'}
+                        style={
+                          zoomAt
+                            ? { transform: 'scale(2.5)', transformOrigin: `${zoomAt.x}% ${zoomAt.y}%` }
+                            : undefined
+                        }
                       />
-                      {/* Under the arrows: a tap on the photo opens it full size. */}
+                      {/* Under the arrows: a tap zooms in on that spot, moving pans, a tap zooms out. */}
                       <button
                         type="button"
-                        className="absolute inset-0 cursor-zoom-in"
-                        onClick={() => setViewerOpen(true)}
-                        aria-label={t('photoViewer.open')}
-                      />
-                      <PhotoViewer
-                        src={currentImage.url}
-                        alt={item.name || typeLabel(item.type)}
-                        open={viewerOpen}
-                        onOpenChange={setViewerOpen}
+                        className={`absolute inset-0 ${zoomAt ? 'cursor-zoom-out touch-none' : 'cursor-zoom-in'}`}
+                        onClick={(e) => setZoomAt((z) => (z ? null : pointIn(e)))}
+                        onPointerMove={(e) => zoomAt && setZoomAt(pointIn(e))}
+                        aria-label={zoomAt ? t('photoZoom.out') : t('photoZoom.in')}
+                        aria-pressed={!!zoomAt}
                       />
                       {allImages.length > 1 && (
                         <>

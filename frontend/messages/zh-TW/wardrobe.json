@@ -408,11 +408,9 @@
     "productLink": "商品連結",
     "productLinkInvalid": "請輸入以 https:// 開頭的網址",
     "viewProduct": "查看商品",
-    "photoViewer": {
-      "open": "查看大圖",
-      "zoomIn": "放大",
-      "zoomOut": "縮小",
-      "openOriginal": "開啟原圖"
+    "photoZoom": {
+      "in": "放大",
+      "out": "縮小"
     }
   },
   "lightbox": {
