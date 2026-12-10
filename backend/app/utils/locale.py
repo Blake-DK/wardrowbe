@@ -6,6 +6,9 @@ _DATA = json.loads(_LOCALES_PATH.read_text())
 
 DEFAULT_LOCALE: str = _DATA["default"]
 
+# Locale given to accounts created at sign-in; DEFAULT_LOCALE stays the base translation.
+NEW_USER_LOCALE = "en-GB"
+
 # Order is the order the UI language picker renders; keep it stable.
 SUPPORTED_LOCALES: tuple[str, ...] = tuple(_DATA["supported"])
 
