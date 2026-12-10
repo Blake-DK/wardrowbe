@@ -826,7 +826,8 @@ def test_rank_by_fit_puts_the_occasion_ahead_of_wardrobe_order():
 def test_rank_by_fit_puts_the_season_ahead_of_wardrobe_order():
     winter = _item(type="shirt", season=["winter"])
     summer = _item(type="shirt", season=["summer"])
-    assert rank_by_fit([winter, summer], _weather(), "casual", "summer", None, None) == [
+    # The day's temperature sets the season, so a hot day puts the summer shirt first.
+    assert rank_by_fit([winter, summer], _weather(temp=30), "casual", "winter", None, None) == [
         summer.id,
         winter.id,
     ]
