@@ -364,6 +364,17 @@ class TestSeasonScore:
         cold_weather = _weather(temp=5)
         assert _season_score(item, "spring", cold_weather) == 1.0
 
+    def test_the_day_decides_not_the_month(self):
+        # A December day in a hot climate is not winter.
+        winter_coat = _item(season=["fall", "winter"])
+        assert _season_score(winter_coat, "winter", _weather(temp=30)) == 0.6
+        assert _season_score(_item(season=["winter"]), "winter", _weather(temp=30)) == 0.2
+        assert _season_score(_item(season=["fall"]), "summer", _weather(temp=18)) == 1.0
+
+    def test_no_weather_falls_back_to_the_month(self):
+        assert _season_score(_item(season=["winter"]), "winter") == 1.0
+        assert _season_score(_item(season=["summer"]), "winter") == 0.2
+
 
 class TestGetSeason:
     def test_northern_hemisphere(self):

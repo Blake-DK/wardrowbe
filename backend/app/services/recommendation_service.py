@@ -56,6 +56,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import ITEM_ROLE, NOT_IN_OUTFITS, render_outfit_prompt
+from app.utils.outfit_rules import SuggestionRules, coherence_retry_note, prefilter_candidates
 from app.utils.person import child_band, person_key, person_lines, suits_child
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
@@ -70,14 +71,17 @@ logger = logging.getLogger(__name__)
 # reading, is regenerated rather than served.
 CACHED_SUGGESTION_TEMP_TOLERANCE = 3.0
 INCOMPLETE_OUTFIT_ERROR = "AI suggested an outfit that cannot be completed from your wardrobe"
+INCOHERENT_OUTFIT_ERROR = (
+    "None of the suggested outfits held together for this occasion and weather. Please try again."
+)
 
 SINGLE_OUTFIT_FORMAT = (
     "Respond with valid JSON:\n"
     '{{"items": [item numbers], "headline": "Short catchy outfit title (max 5 words)", '
     '"highlights": ["One short sentence each — vary your reasoning across color, texture, '
     'proportion, occasion, weather, or time of day"], '
-    '"styling_tip": "One specific, actionable styling detail — do not suggest rolling up '
-    'sleeves every time, vary your advice", '
+    '"styling_tip": "One specific, actionable styling detail drawn only from the item '
+    'details listed, vary your advice", '
     '"if_cooler": item number or null, "if_warmer": item number or null}}'
 )
 
@@ -827,6 +831,7 @@ class RecommendationService:
         scheduled_date: date | None = None,
         vibe: str | None = None,
         number_map: dict[int, UUID] | None = None,
+        rules: SuggestionRules | None = None,
     ) -> Outfit:
         valid_ids = canonical_item_order(item_ids, item_type_map)
         if_cooler, if_warmer = resolve_layer_extras(
@@ -835,6 +840,12 @@ class RecommendationService:
         if_cooler, if_warmer = await drop_unavailable_extras(
             self.db, user.id, (if_cooler, if_warmer)
         )
+        labels = rules.labels(valid_ids) if rules else None
+        # A jacket over a jacket is never offered: an outer layer is shown as a swap for the
+        # outfit's own, and the outfit after the change must still hold together.
+        if if_cooler is not None and rules and not rules.cooler_ok(valid_ids, if_cooler):
+            logger.info(f"Dropping if_cooler {if_cooler}: the outfit would not hold together")
+            if_cooler = None
         reasoning = outfit_data.get("headline") or outfit_data.get("reasoning")
         style_notes = outfit_data.get("styling_tip") or outfit_data.get("style_notes")
 
@@ -849,6 +860,8 @@ class RecommendationService:
             ai_raw_response=outfit_data,
             if_cooler_item_id=if_cooler,
             if_warmer_item_id=if_warmer,
+            formality=labels.formality if labels else None,
+            season=labels.season if labels else None,
             source=source,
             status=OutfitStatus.pending,
         )
@@ -1011,6 +1024,13 @@ class RecommendationService:
                     code="ITEMS_NOT_FOUND",
                 )
 
+        # Out of the occasion's formality range, a suit piece without its match, or tagged only
+        # for the opposite kind of weather: such items never reach the prompt.
+        day_band = temperature_band(weather.temperature, preferences)
+        candidates = prefilter_candidates(candidates, occasion, day_band, set(include_items))
+        rules = SuggestionRules.build(candidates, occasion, day_band, include_items)
+        problems_of = rules.problems
+
         if len(candidates) < 2:
             raise InsufficientWardrobeError(
                 "Not enough items in wardrobe for recommendation. "
@@ -1060,6 +1080,9 @@ class RecommendationService:
                 ):
                     logger.info("Cached suggestion is empty or incomplete now, skipping")
                     continue
+                if problems_of(item_ids):
+                    logger.info("Cached suggestion does not hold together now, skipping")
+                    continue
                 logger.info(f"Using cached suggestion for user {user.id}, occasion: {occasion}")
                 outfit = await self._save_outfit(
                     cached,
@@ -1071,6 +1094,7 @@ class RecommendationService:
                     source,
                     scheduled_date,
                     number_map=number_map,
+                    rules=rules,
                 )
                 return [outfit]
 
@@ -1158,66 +1182,61 @@ class RecommendationService:
             )
             logger.debug(f"AI raw response: {result.content[:500]}")
 
-            if single_outfit:
-                outfit_data = self._parse_ai_response(result.content)
-                if isinstance(outfit_data, list) and len(outfit_data) > 0:
-                    outfit_data = outfit_data[0]
-                if not isinstance(outfit_data, dict):
-                    raise ValueError(f"Expected dict, got {type(outfit_data)}")
-                outfit_data["_ai_model"] = result.model
-                outfit_data["_ai_endpoint"] = result.endpoint
-                item_ids = resolve_outfit_items(
-                    outfit_data, number_map, item_type_map, mandatory_ids, drop_legwear
-                )
+            def sort_options(content: str, answer) -> tuple[list, list, list[list[str]]]:
+                """Split the model's options into complete and coherent, incomplete, and the
+                problems of those that are complete but do not hang together."""
+                if single_outfit:
+                    data = self._parse_ai_response(content)
+                    if isinstance(data, list) and len(data) > 0:
+                        data = data[0]
+                    if not isinstance(data, dict):
+                        raise ValueError(f"Expected dict, got {type(data)}")
+                    options = [data]
+                else:
+                    options = self._parse_multi_outfit_response(content)
+                complete, partials, rejected = [], [], []
+                for od in options:
+                    od["_ai_model"] = answer.model
+                    od["_ai_endpoint"] = answer.endpoint
+                    item_ids = resolve_outfit_items(
+                        od, number_map, item_type_map, mandatory_ids, drop_legwear
+                    )
+                    missing = missing_regions(item_ids, item_type_map)
+                    if not has_wearable_piece(item_ids, item_type_map):
+                        logger.warning("AI outfit option has nothing left to wear, skipping")
+                    elif missing:
+                        logger.warning(f"AI outfit option has no {', '.join(missing)} piece")
+                        partials.append((od, item_ids))
+                    elif problems := problems_of(item_ids):
+                        logger.warning(f"AI outfit option does not hold together: {problems}")
+                        rejected.append(problems)
+                    else:
+                        complete.append((od, item_ids))
+                return complete, partials, rejected
+
+            complete, partials, rejected = sort_options(result.content, result)
+            if single_outfit and not complete and not partials and not rejected:
                 # An answer with nothing usable fails rather than being built from scratch
                 # under a headline the AI wrote for other pieces.
-                if not has_wearable_piece(item_ids, item_type_map):
-                    raise AIRecommendationError(
-                        "AI did not select any valid items", code="RECOMMENDATION_EMPTY"
-                    )
-                if missing_regions(item_ids, item_type_map):
-                    ranking = rank_by_fit(
-                        candidates, weather, occasion, current_season, preferences, learned_prefs
-                    )
-                    completed = fill_best_partial([(outfit_data, item_ids)], ranking, item_type_map)
-                    if completed is None:
-                        raise AIRecommendationError(
-                            INCOMPLETE_OUTFIT_ERROR, code="OUTFIT_INCOMPLETE"
-                        )
-                    outfit_data, item_ids = completed
-                outfit = await self._save_outfit(
-                    outfit_data,
-                    item_ids,
-                    item_type_map,
-                    user,
-                    weather,
-                    occasion,
-                    source,
-                    scheduled_date,
-                    vibe,
-                    number_map=number_map,
+                raise AIRecommendationError(
+                    "AI did not select any valid items", code="RECOMMENDATION_EMPTY"
                 )
-                return [outfit]
 
-            # Multi-outfit parse
-            outfit_list = self._parse_multi_outfit_response(result.content)
-
-            complete = []
-            partials = []
-            for od in outfit_list:
-                od["_ai_model"] = result.model
-                od["_ai_endpoint"] = result.endpoint
-                item_ids = resolve_outfit_items(
-                    od, number_map, item_type_map, mandatory_ids, drop_legwear
+            # One more call, with the reasons, when outfits were turned down for not hanging
+            # together. Whatever still fails after it is left out rather than shown.
+            if rejected and len(complete) < count:
+                logger.info(f"Asking again once: {len(rejected)} option(s) did not hold together")
+                retry = await ai_service.generate_text(
+                    prompt + coherence_retry_note(rejected), return_metadata=True
                 )
-                missing = missing_regions(item_ids, item_type_map)
-                if not has_wearable_piece(item_ids, item_type_map):
-                    logger.warning("AI outfit option has nothing left to wear, skipping")
-                elif missing:
-                    logger.warning(f"AI outfit option has no {', '.join(missing)} piece")
-                    partials.append((od, item_ids))
-                else:
-                    complete.append((od, item_ids))
+                more, more_partials, still = sort_options(retry.content, retry)
+                seen = {frozenset(ids) for _, ids in complete}
+                complete += [(od, ids) for od, ids in more if frozenset(ids) not in seen]
+                partials += more_partials
+                if still:
+                    logger.warning(
+                        f"Dropped {len(still)} option(s) that still did not hold together"
+                    )
 
             chosen = complete[:count]
             # Filling in a piece the AI did not choose is a last resort, because the AI's
@@ -1229,8 +1248,16 @@ class RecommendationService:
                 completed = fill_best_partial(partials, ranking, item_type_map)
                 if completed is None:
                     raise AIRecommendationError(INCOMPLETE_OUTFIT_ERROR, code="OUTFIT_INCOMPLETE")
+                if problems_of(completed[1]):
+                    raise AIRecommendationError(
+                        INCOHERENT_OUTFIT_ERROR, code="RECOMMENDATION_INCOHERENT"
+                    )
                 chosen = [completed]
             if not chosen:
+                if rejected:
+                    raise AIRecommendationError(
+                        INCOHERENT_OUTFIT_ERROR, code="RECOMMENDATION_INCOHERENT"
+                    )
                 raise AIRecommendationError(
                     "AI did not select any valid items", code="RECOMMENDATION_EMPTY"
                 )
@@ -1247,12 +1274,13 @@ class RecommendationService:
                     scheduled_date,
                     vibe,
                     number_map=number_map,
+                    rules=rules,
                 )
                 for od, item_ids in chosen
             ]
 
             # Cache remaining complete outfits for "Try Another"
-            leftovers = [od for od, _ in complete[count:]]
+            leftovers = [] if single_outfit else [od for od, _ in complete[count:]]
             if use_cache and leftovers:
                 serializable_map = {str(k): str(v) for k, v in number_map.items()}
                 to_cache = []

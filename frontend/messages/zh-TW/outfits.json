@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "變涼時：加上{item}",
-    "ifWarmer": "變暖時：脫掉{item}"
+    "ifWarmer": "變暖時：脫掉{item}",
+    "swapCooler": "變涼時：把{current}換成{item}",
+    "noFootwear": "這套搭配沒有鞋子：衣櫥裡目前沒有適合這個場合和天氣的鞋子。"
   }
 }

@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "If it gets cooler: add {item}",
-    "ifWarmer": "If it warms up: take off {item}"
+    "ifWarmer": "If it warms up: take off {item}",
+    "swapCooler": "If it gets cooler: swap {current} for {item}",
+    "noFootwear": "No shoes in this outfit: none in the wardrobe suit this occasion and weather right now."
   }
 }

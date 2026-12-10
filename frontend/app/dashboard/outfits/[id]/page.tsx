@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
-import { OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
+import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
 import { usePatchOutfit, useWearToday } from '@/lib/hooks/use-studio';
@@ -214,7 +214,9 @@ export default function OutfitDetailPage() {
 
       <LineageCard outfit={outfit} />
 
-      <OutfitWeatherExtras ifCooler={outfit.if_cooler} ifWarmer={outfit.if_warmer} />
+      <NoFootwearNote outfit={outfit} />
+
+      <OutfitWeatherExtras ifCooler={outfit.if_cooler} ifWarmer={outfit.if_warmer} items={outfit.items} />
 
       <Card>
         <CardContent className="p-4">

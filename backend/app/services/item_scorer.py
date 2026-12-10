@@ -56,6 +56,14 @@ def get_season(month: int, latitude: float | None = None) -> str:
 
 FORMALITY_ORDER = list(FORMALITY)
 
+# How well a season tag fits the day, by the day's temperature band (see temperature_band: below
+# the person's cold threshold is cold, above the hot threshold is hot, between is mild).
+SEASON_FIT_BY_BAND: dict[str, dict[str, float]] = {
+    "hot": {"summer": 1.0, "spring": 0.6, "fall": 0.6, "winter": 0.2},
+    "mild": {"spring": 1.0, "fall": 1.0, "summer": 0.6, "winter": 0.6},
+    "cold": {"winter": 1.0, "fall": 0.6, "spring": 0.6, "summer": 0.2},
+}
+
 SEASON_ADJACENCY = {
     "spring": ["summer", "winter"],
     "summer": ["spring", "fall"],
@@ -460,16 +468,17 @@ def _season_score(
     preferences: UserPreference | None = None,
 ) -> float:
     seasons = item.season or []
-    if not seasons or "all-season" in seasons or current_season in seasons:
+    if not seasons or "all-season" in seasons:
         return 1.0
 
+    # The day's temperature decides, not the calendar: a December day in a hot climate is not
+    # winter. The month is only the fallback when there is no weather.
     if weather is not None:
-        cold_threshold, hot_threshold = _resolve_temp_thresholds(preferences)
+        fit = SEASON_FIT_BY_BAND[temperature_band(weather.temperature, preferences)]
+        return max(fit.get(s, 1.0) for s in seasons)
 
-        if weather.temperature >= hot_threshold and "summer" in seasons:
-            return 1.0
-        if weather.temperature <= cold_threshold and "winter" in seasons:
-            return 1.0
+    if current_season in seasons:
+        return 1.0
 
     adjacent = SEASON_ADJACENCY.get(current_season, [])
     if any(s in adjacent for s in seasons):

@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "涼しくなったら：{item}を追加",
-    "ifWarmer": "暖かくなったら：{item}を脱ぐ"
+    "ifWarmer": "暖かくなったら：{item}を脱ぐ",
+    "swapCooler": "涼しくなったら：{current}を{item}に替える",
+    "noFootwear": "このコーデには靴がありません：今のところ、この場面と天気に合う靴がワードローブにありません。"
   }
 }

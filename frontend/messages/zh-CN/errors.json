@@ -145,6 +145,7 @@
   "RATE_LIMITED": "请求太频繁，请稍后再试。",
   "RATING_NOT_FOUND": "找不到你对这套穿搭的评分。",
   "RECOMMENDATION_EMPTY": "这次没能搭配出穿搭，请重试。",
+  "RECOMMENDATION_INCOHERENT": "推荐的搭配都不适合这个场合和天气。请重试。",
   "REQUEST_BODY_REQUIRED": "请求缺少内容。",
   "SCHEDULE_NOT_FOUND": "未找到该计划",
   "SELECTED_ITEMS_INCOMPLETE": "所选单品与衣橱中的其他单品无法搭成完整的穿搭。",

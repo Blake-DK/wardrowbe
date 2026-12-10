@@ -145,6 +145,7 @@
   "RATE_LIMITED": "Too many requests. Please try again later.",
   "RATING_NOT_FOUND": "We couldn't find your rating for this outfit.",
   "RECOMMENDATION_EMPTY": "We couldn't put together an outfit this time. Please try again.",
+  "RECOMMENDATION_INCOHERENT": "None of the outfits the AI suggested held together for this occasion and weather. Please try again.",
   "REQUEST_BODY_REQUIRED": "The request is missing its body.",
   "SCHEDULE_NOT_FOUND": "Schedule not found",
   "SELECTED_ITEMS_INCOMPLETE": "The selected items can't make a complete outfit with the rest of your wardrobe.",

@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "Se si rinfresca: aggiungi {item}",
-    "ifWarmer": "Se fa più caldo: togli {item}"
+    "ifWarmer": "Se fa più caldo: togli {item}",
+    "swapCooler": "Se si rinfresca: sostituisci {current} con {item}",
+    "noFootwear": "Nessuna scarpa in questo outfit: nel guardaroba non ce ne sono adatte a questa occasione e a questo meteo al momento."
   }
 }

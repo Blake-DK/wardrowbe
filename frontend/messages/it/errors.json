@@ -145,6 +145,7 @@
   "RATE_LIMITED": "Troppe richieste. Riprova più tardi.",
   "RATING_NOT_FOUND": "Non abbiamo trovato la tua valutazione per questo outfit.",
   "RECOMMENDATION_EMPTY": "Questa volta non siamo riusciti a comporre un outfit. Riprova.",
+  "RECOMMENDATION_INCOHERENT": "Nessuno degli outfit proposti era adatto a questa occasione e a questo meteo. Riprova.",
   "REQUEST_BODY_REQUIRED": "Alla richiesta manca il corpo.",
   "SCHEDULE_NOT_FOUND": "Pianificazione non trovata",
   "SELECTED_ITEMS_INCOMPLETE": "I capi selezionati non formano un outfit completo con il resto del guardaroba.",

@@ -403,3 +403,46 @@ class TestTagsMergeOnAnalysis:
         await db_session.refresh(item)
         assert item.type == "blouse"
         assert item.subtype == subtype
+
+
+class TestSuitSubtypeFromName:
+    async def _tag(self, db_session, test_user, stub_ai, item_image, **item_fields):
+        item = await _make_item(db_session, test_user, image_path=str(item_image), **item_fields)
+        stub_ai(_ai_tags(type="blazer", subtype=None, description="A tailored black jacket."))
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await tagging.tag_item_image({}, str(item.id), str(item_image))
+        await db_session.refresh(item)
+        return item
+
+    @pytest.mark.asyncio
+    async def test_a_name_that_says_suit_marks_the_piece(
+        self, db_session, test_user, stub_ai, item_image
+    ):
+        item = await self._tag(
+            db_session, test_user, stub_ai, item_image, type="blazer", name="Black suit jacket"
+        )
+        assert item.subtype == "suit-jacket"
+
+    @pytest.mark.asyncio
+    async def test_a_plain_name_is_not_a_suit(self, db_session, test_user, stub_ai, item_image):
+        item = await self._tag(
+            db_session, test_user, stub_ai, item_image, type="blazer", name="Black jacket"
+        )
+        assert item.subtype is None
+
+    @pytest.mark.asyncio
+    async def test_a_subtype_set_by_hand_is_kept(self, db_session, test_user, stub_ai, item_image):
+        item = await self._tag(
+            db_session,
+            test_user,
+            stub_ai,
+            item_image,
+            type="blazer",
+            name="Black suit jacket",
+            subtype="",
+            tags={"user_edited_keys": ["subtype"]},
+        )
+        assert item.subtype in (None, "")

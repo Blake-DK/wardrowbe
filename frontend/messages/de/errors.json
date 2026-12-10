@@ -145,6 +145,7 @@
   "RATE_LIMITED": "Zu viele Anfragen. Bitte versuche es später erneut.",
   "RATING_NOT_FOUND": "Deine Bewertung für dieses Outfit wurde nicht gefunden.",
   "RECOMMENDATION_EMPTY": "Diesmal konnte kein Outfit zusammengestellt werden. Bitte versuche es erneut.",
+  "RECOMMENDATION_INCOHERENT": "Keines der vorgeschlagenen Outfits passte zu diesem Anlass und Wetter. Bitte versuche es erneut.",
   "REQUEST_BODY_REQUIRED": "Der Anfrage fehlt der Inhalt.",
   "SCHEDULE_NOT_FOUND": "Zeitplan nicht gefunden",
   "SELECTED_ITEMS_INCOMPLETE": "Die ausgewählten Stücke ergeben mit dem Rest deines Kleiderschranks kein vollständiges Outfit.",
