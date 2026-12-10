@@ -20,6 +20,7 @@ from app.schemas.preference import (
     WashSettings,
     WashType,
 )
+from app.services.climate_service import thresholds_for
 from app.services.preference_service import PreferenceService
 from app.utils.ai_endpoints import endpoint_api_key, find_stored_endpoint, public_endpoint
 from app.utils.auth import get_current_user
@@ -46,8 +47,10 @@ from app.utils.scales import (
 router = APIRouter(prefix="/users/me/preferences", tags=["Preferences"])
 
 
-def _build_preference_response(preferences) -> PreferenceResponse:
+async def _build_preference_response(preferences, user: User) -> PreferenceResponse:
+    cold, hot, source = await thresholds_for(user, preferences)
     return PreferenceResponse(
+        temperature_source=source,
         color_favorites=preferences.color_favorites
         if preferences.color_favorites is not None
         else [],
@@ -62,12 +65,8 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         temperature_sensitivity=preferences.temperature_sensitivity
         if preferences.temperature_sensitivity is not None
         else DEFAULT_TEMPERATURE_SENSITIVITY,
-        cold_threshold=preferences.cold_threshold
-        if preferences.cold_threshold is not None
-        else DEFAULT_COLD_THRESHOLD,
-        hot_threshold=preferences.hot_threshold
-        if preferences.hot_threshold is not None
-        else DEFAULT_HOT_THRESHOLD,
+        cold_threshold=cold if cold is not None else DEFAULT_COLD_THRESHOLD,
+        hot_threshold=hot if hot is not None else DEFAULT_HOT_THRESHOLD,
         layering_preference=preferences.layering_preference
         if preferences.layering_preference is not None
         else DEFAULT_LAYERING_PREFERENCE,
@@ -97,7 +96,7 @@ async def get_preferences(
 ) -> PreferenceResponse:
     service = PreferenceService(db)
     preferences = await service.get_or_create_preferences(current_user.id)
-    return _build_preference_response(preferences)
+    return await _build_preference_response(preferences, current_user)
 
 
 @router.patch("", response_model=PreferenceResponse)
@@ -108,7 +107,7 @@ async def update_preferences(
 ) -> PreferenceResponse:
     service = PreferenceService(db)
     preferences = await service.update_preferences(current_user.id, data)
-    return _build_preference_response(preferences)
+    return await _build_preference_response(preferences, current_user)
 
 
 @router.post("/reset", response_model=PreferenceResponse)
@@ -118,7 +117,7 @@ async def reset_preferences(
 ) -> PreferenceResponse:
     service = PreferenceService(db)
     preferences = await service.reset_preferences(current_user.id)
-    return _build_preference_response(preferences)
+    return await _build_preference_response(preferences, current_user)
 
 
 async def _wash_settings(db, user_id: UUID, stored: dict) -> WashSettings:

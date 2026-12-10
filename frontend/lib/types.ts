@@ -186,6 +186,10 @@ export interface Preferences {
   temperature_sensitivity: 'low' | 'normal' | 'high';
   cold_threshold: number;
   hot_threshold: number;
+  // Where the two temperatures come from; read-only.
+  temperature_source?: 'own' | 'location' | 'default';
+  // Write-only: true forgets the person's own temperatures so their location's apply again.
+  use_location_temperatures?: boolean;
   layering_preference: 'minimal' | 'moderate' | 'heavy';
   avoid_repeat_days: number;
   prefer_underused_items: boolean;

@@ -234,7 +234,13 @@
       "normal": "Normale"
     },
     "title": "Temperatura e comfort",
-    "unit": "Unità di temperatura"
+    "unit": "Unità di temperatura",
+    "source": {
+      "own": "Le tue temperature.",
+      "location": "Calcolate dal meteo dell'ultimo anno nella tua posizione. Modificane una per impostare le tue.",
+      "default": "I valori predefiniti. Salva la tua posizione qui sopra per avere le temperature del luogo in cui vivi."
+    },
+    "useLocation": "Usa le temperature della mia posizione"
   },
   "title": "Impostazioni",
   "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?",
