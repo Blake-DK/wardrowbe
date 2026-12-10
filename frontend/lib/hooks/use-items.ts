@@ -793,7 +793,7 @@ export function useDeletedItems(page: number, pageSize = DEFAULT_PAGE_SIZE) {
   useSetTokenIfAvailable();
 
   return useQuery({
-    queryKey: [...queryKeys.deletedItems(page), pageSize],
+    queryKey: queryKeys.deletedItems(page, pageSize),
     queryFn: () =>
       api.get<DeletedItemListResponse>('/items/deleted', {
         params: { page: String(page), page_size: String(pageSize) },

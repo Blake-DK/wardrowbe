@@ -31,7 +31,7 @@ export const queryKeys = {
   apiKeys: ['api-keys'] as const,
   duplicates: ['duplicates'] as const,
   // Recently deleted: its own key, not under ['items'], whose optimistic updaters would drop rows.
-  deletedItems: (page: number) => ['deleted-items', page] as const,
+  deletedItems: (page: number, pageSize: number) => ['deleted-items', page, pageSize] as const,
   everyDeletedItem: ['deleted-items'] as const,
   oauthCheck: (request: Record<string, string>) => ['oauth-authorize-check', request] as const,
 
