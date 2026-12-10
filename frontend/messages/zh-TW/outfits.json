@@ -38,7 +38,8 @@
     "replacement": "替換",
     "studio": "工作室",
     "woreInsteadFallback": "{occasion}(改穿)",
-    "worn": "已穿過"
+    "worn": "已穿過",
+    "wearSummary": "{count, plural, =0 {尚未穿過} other {穿過 # 次，最近一次 {date}}}"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -111,7 +112,8 @@
     "worn": "還沒有穿著記錄。",
     "saved": "還沒有儲存的內容。你建立或接受的穿搭會顯示在這裡。",
     "unanswered": "沒有等待回覆的建議。",
-    "dismissed": "沒有已忽略的建議。"
+    "dismissed": "沒有已忽略的建議。",
+    "notWorn": "沒有未穿過的造型。"
   },
   "filters": {
     "all": "全部",
@@ -121,7 +123,8 @@
     "worn": "已穿過",
     "saved": "已儲存",
     "unanswered": "未回覆的建議",
-    "dismissed": "已忽略"
+    "dismissed": "已忽略",
+    "notWorn": "未穿過"
   },
   "itemPicker": {
     "loadingMore": "載入更多...",
@@ -209,5 +212,11 @@
   },
   "search": "搜尋造型冊...",
   "title": "穿搭",
-  "totalCount": "共 {count} 個"
+  "totalCount": "共 {count} 個",
+  "sort": {
+    "label": "排序衣櫥搭配",
+    "leastWorn": "穿得最少",
+    "newest": "最新優先",
+    "wornLongestAgo": "最久未穿"
+  }
 }

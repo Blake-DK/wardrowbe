@@ -1,5 +1,6 @@
 import type { ItemFilter } from '@/lib/types';
 import type { OutfitFilters } from '@/lib/hooks/use-outfits';
+import type { PairingFilters } from '@/lib/hooks/use-pairings';
 
 // Invariant: the optimistic updaters call setQueriesData on queryKeys.items.all and
 // queryKeys.outfits.all and assume every cache entry under those prefixes is a list response

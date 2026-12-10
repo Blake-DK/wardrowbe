@@ -31,6 +31,12 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.hasPointerCapture = vi.fn(() => false)
+  Element.prototype.releasePointerCapture = vi.fn()
+})
+
 afterEach(() => {
   vi.mocked(api.get).mockReset()
   vi.mocked(api.post).mockReset()
@@ -214,5 +220,85 @@ describe('worn filter', () => {
     const params = vi.mocked(api.get).mock.calls[0][1]?.params
     expect(params).toEqual(expect.objectContaining({ worn: 'true', is_lookbook: 'false' }))
     expect(params).not.toHaveProperty('status')
+  })
+})
+
+describe('lookbook not-worn filter', () => {
+  it('asks for lookbook outfits never worn', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue({
+      outfits: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
+      has_more: false,
+    })
+
+    render(<OutfitsPage />, { wrapper })
+    const toggle = screen.getByRole('button', { name: 'filters.notWorn' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/outfits', {
+        params: expect.objectContaining({ is_lookbook: 'true', not_worn: 'true' }),
+      }),
+    )
+  })
+
+  it('is offered only in the lookbook', () => {
+    nav.params = new URLSearchParams('filter=worn')
+    vi.mocked(api.get).mockResolvedValue({
+      outfits: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
+      has_more: false,
+    })
+
+    render(<OutfitsPage />, { wrapper })
+
+    expect(screen.queryByRole('button', { name: 'filters.notWorn' })).not.toBeInTheDocument()
+  })
+})
+
+describe('lookbook wear sort', () => {
+  const emptyList = { outfits: [], total: 0, page: 1, page_size: 1, has_more: false }
+
+  it('sends the chosen sort with the list request', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'sort.label' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name: 'sort.leastWorn' }))
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/outfits', {
+        params: expect.objectContaining({ is_lookbook: 'true', sort_by: 'least_worn' }),
+      }),
+    )
+  })
+
+  it('sends no sort until one is chosen', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+
+    const firstParams = (vi.mocked(api.get).mock.calls[0][1] as { params: Record<string, string> })
+      .params
+    expect(firstParams).not.toHaveProperty('sort_by')
+  })
+
+  it('is offered only in the lookbook', () => {
+    nav.params = new URLSearchParams('filter=worn')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+
+    expect(screen.queryByRole('combobox', { name: 'sort.label' })).not.toBeInTheDocument()
   })
 })

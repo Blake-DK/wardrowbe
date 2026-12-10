@@ -4,18 +4,26 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, CheckSquare } from 'lucide-react';
+import { ArrowUpDown, Plus, Search, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import {
   useBulkDeleteOutfits,
   useInfiniteOutfits,
+  type OutfitSort,
   type BulkOutfitOperationParams,
   type Outfit,
 } from '@/lib/hooks/use-outfits';
@@ -45,6 +53,10 @@ function SavedPageContent() {
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  // Wear filter and order apply to My looks only.
+  const [notWorn, setNotWorn] = useState(false);
+  const [sortBy, setSortBy] = useState<OutfitSort | undefined>(undefined);
+  const looks = chip === 'my-looks';
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<BulkSelection>({
     mode: 'none',
@@ -58,10 +70,15 @@ function SavedPageContent() {
   }, [search]);
 
   const occasionsMatching = useOccasionsMatching();
-  const [firstFilters, secondFilters] = useMemo(
-    () => chipQueries(chip, debouncedSearch, occasionsMatching(debouncedSearch)),
-    [chip, debouncedSearch, occasionsMatching],
-  );
+  const [firstFilters, secondFilters] = useMemo(() => {
+    const queries = chipQueries(chip, debouncedSearch, occasionsMatching(debouncedSearch));
+    if (!looks) return queries;
+    return queries.map((q) => ({
+      ...q,
+      ...(notWorn && { not_worn: true }),
+      ...(sortBy && { sort_by: sortBy }),
+    }));
+  }, [chip, debouncedSearch, occasionsMatching, looks, notWorn, sortBy]);
 
   const firstQuery = useInfiniteOutfits(firstFilters, GRID_PAGE_SIZE);
   // A hook cannot be skipped, so a one-query chip asks for the same list twice; React Query
@@ -74,7 +91,7 @@ function SavedPageContent() {
   // can span loaded pages.
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [chip, debouncedSearch]);
+  }, [chip, debouncedSearch, notWorn]);
 
   const merged = Boolean(secondFilters);
   const outfits = useMemo(() => {
@@ -198,7 +215,38 @@ function SavedPageContent() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        {chip === 'my-looks' && (
+        {looks && (
+          <>
+            <button
+              type="button"
+              onClick={() => setNotWorn((value) => !value)}
+              aria-pressed={notWorn}
+              className={cn(
+                'inline-flex h-9 items-center rounded-full border-2 px-3 text-sm font-medium transition-colors',
+                notWorn
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-muted bg-background text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground',
+              )}
+            >
+              {t('filters.notWorn')}
+            </button>
+            <Select
+              value={sortBy ?? 'newest'}
+              onValueChange={(value) => setSortBy(value === 'newest' ? undefined : (value as OutfitSort))}
+            >
+              <SelectTrigger className="h-9 w-[190px]" aria-label={t('sort.label')}>
+                <ArrowUpDown className="h-3.5 w-3.5 mr-1.5 shrink-0" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">{t('sort.newest')}</SelectItem>
+                <SelectItem value="least_worn">{t('sort.leastWorn')}</SelectItem>
+                <SelectItem value="worn_longest_ago">{t('sort.wornLongestAgo')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        )}
+        {looks && (
           <div className="relative min-w-[220px] flex-1 sm:flex-none">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -226,8 +274,10 @@ function SavedPageContent() {
         </div>
       ) : outfits.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-          <p className="text-muted-foreground mb-6 max-w-sm">{t(`empty.${CHIP_LABEL_KEYS[chip].empty}`)}</p>
-          {(chip === 'saved' || chip === 'my-looks') && (
+          <p className="text-muted-foreground mb-6 max-w-sm">
+            {t(looks && notWorn ? 'empty.notWorn' : `empty.${CHIP_LABEL_KEYS[chip].empty}`)}
+          </p>
+          {(chip === 'saved' || chip === 'my-looks') && !(looks && notWorn) && (
             <Button asChild>
               <Link href={STUDIO_ROUTE}>
                 <Plus className="h-4 w-4 mr-2" />
