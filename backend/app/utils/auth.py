@@ -261,6 +261,11 @@ async def _acting_as(request: Request, response: Response, user: User, db: DbSes
     return member
 
 
+def real_user_id(request: Request, user: User) -> UUID:
+    """The person actually signed in: the family member who switched to `user`, or `user`."""
+    return getattr(request.state, "acting_user_id", None) or user.id
+
+
 async def get_current_session(
     user: Annotated[User, Depends(get_current_user)],
 ) -> AuthSession:

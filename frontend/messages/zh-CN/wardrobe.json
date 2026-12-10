@@ -154,10 +154,14 @@
     "rotateError": "将单品加入旋转队列失败",
     "rotatePartialFailed": "{count, plural, one {# 件单品加入旋转队列失败} other {# 件单品加入旋转队列失败}}",
     "rotateQueued": "{count, plural, one {已将 # 件单品排队旋转} other {已将 # 件单品排队旋转}}",
-    "rotateSkipped": "{count, plural, one {已跳过 # 件单品（已在处理中）} other {已跳过 # 件单品（已在处理中）}}"
+    "rotateSkipped": "{count, plural, one {已跳过 # 件单品（已在处理中）} other {已跳过 # 件单品（已在处理中）}}",
+    "deleteSuccessDescription": "它们已移到「最近删除」。",
+    "undo": "撤销",
+    "undone": "{count, plural, other {已恢复 # 件单品}}",
+    "undoError": "无法恢复这些单品。"
   },
   "bulkDelete": {
-    "confirmDescription": "这将永久删除所选单品及其图片。此操作不可撤销。",
+    "confirmDescription": "它们会移到「最近删除」，在被永久删除之前都可以从那里恢复。",
     "confirmTitle": "删除 {count, plural, one {# 件单品} other {# 件单品}}？",
     "confirmTitleAll": "删除全部 {count, plural, one {# 件单品} other {# 件单品}}？"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "去除背景失败",
       "backgroundRemoved": "背景已去除",
       "deleteConfirm": "确定删除此单品？",
-      "deleteDescription": "这将从你的衣柜中永久删除「{name}」。此操作无法撤销。",
+      "deleteDescription": "「{name}」会移到「最近删除」，在被永久删除之前都可以从那里恢复。",
       "deleteError": "删除单品失败",
       "deleteErrorDescription": "出了点问题，请重试。",
       "deleteItem": "删除单品",
       "deleted": "单品已删除",
-      "deletedFallback": "单品已从衣柜中移除。",
-      "deletedWithName": "「{name}」已移除。",
+      "deletedFallback": "已移到「最近删除」。",
+      "deletedWithName": "「{name}」已在「最近删除」中。",
       "editItem": "编辑单品",
       "imageReplaceError": "替换图片失败",
       "imageReplaced": "图片已替换",
@@ -288,7 +292,10 @@
       "moveError": "操作没有成功，请重试。",
       "tryOn": "试穿",
       "makeMainPhoto": "设为主图",
-      "deletePhoto": "删除照片"
+      "deletePhoto": "删除照片",
+      "undo": "撤销",
+      "undone": "单品已恢复",
+      "undoError": "无法恢复该单品。"
     },
     "brand": "品牌",
     "size": "尺码",
@@ -702,5 +709,29 @@
     "dismissError": "无法保存。",
     "open": "打开"
   },
-  "quantityBadge": "{count, plural, other {# 件}}"
+  "quantityBadge": "{count, plural, other {# 件}}",
+  "recentlyDeleted": {
+    "link": "最近删除",
+    "title": "最近删除",
+    "back": "衣橱",
+    "description": "删除的单品会在这里保留 {days} 天，之后连同照片一起被永久删除。恢复后单品会回到原样，包括在穿搭中的位置。",
+    "empty": "最近 {days} 天内没有删除任何内容。",
+    "loadError": "无法加载「最近删除」。",
+    "selectAll": "全选",
+    "clearSelection": "取消选择",
+    "select": "选择{name}",
+    "restore": "恢复",
+    "restoreSelected": "恢复 {count} 件",
+    "deleteForever": "永久删除",
+    "deleteForeverSelected": "永久删除 {count} 件",
+    "deletedByOn": "{name} 于 {date} 删除",
+    "deletedOn": "于 {date} 删除",
+    "daysLeft": "{count, plural, =0 {今天将被永久删除} other {还剩 # 天}}",
+    "restored": "{count, plural, other {已恢复 # 件单品}}",
+    "restoreError": "恢复失败，请重试。",
+    "deletedForever": "{count, plural, other {已永久删除 # 件单品}}",
+    "deleteForeverError": "删除失败，请重试。",
+    "confirmForeverTitle": "{count, plural, other {永久删除 # 件单品？}}",
+    "confirmForeverDescription": "此操作无法撤销：单品及其照片将被永久删除。"
+  }
 }

@@ -426,6 +426,39 @@ class BulkDeleteResponse(BulkBatchResponse):
     deleted: int
     failed: int
     errors: list[str] = Field(default_factory=list)
+    # The items this batch moved to Recently deleted, so the app can offer Undo.
+    deleted_ids: list[UUID] = Field(default_factory=list)
+
+
+class DeletedItemResponse(ItemResponse):
+    """An item in Recently deleted: who deleted it, when, and when it goes for good."""
+
+    deleted_at: datetime
+    deleted_by_name: str | None = None
+    purge_at: datetime | None = None
+
+
+class DeletedItemListResponse(BaseModel):
+    items: list[DeletedItemResponse]
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
+    retention_days: int
+
+
+class DeletedItemsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_ids: list[UUID] = Field(min_length=1)
+
+
+class RestoreDeletedResponse(BaseModel):
+    restored: int
+
+
+class DeleteForeverResponse(BaseModel):
+    deleted: int
 
 
 class BulkAnalyzeRequest(BulkSelectionRequest):

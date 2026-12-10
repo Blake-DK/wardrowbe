@@ -1158,5 +1158,6 @@ class TestWorkerFunctionRegistry:
             "check_wash_reminders",
             "update_learning_profiles",
             "check_achievements",
+            "purge_deleted_items",
         }
         assert func_names == expected

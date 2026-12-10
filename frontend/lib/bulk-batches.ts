@@ -20,7 +20,12 @@ export function mergeBulkBatches<T extends BulkBatchResponse>(
   for (const key of sumKeys) {
     merged[key] = ((acc[key] as number) + (batch[key] as number)) as T[keyof T];
   }
-  merged.errors = [...acc.errors, ...batch.errors];
+  // Lists (errors, deleted_ids) are joined, not replaced by the last batch's.
+  for (const key of Object.keys(batch) as (keyof T)[]) {
+    if (Array.isArray(acc[key]) && Array.isArray(batch[key])) {
+      merged[key] = [...(acc[key] as unknown[]), ...(batch[key] as unknown[])] as T[keyof T];
+    }
+  }
   return merged;
 }
 

@@ -56,6 +56,7 @@ READ_ONLY_TOOLS = {
     "get_outfit",
     "check_purchases",
     "find_duplicate_items",
+    "list_deleted_items",
 }
 
 
@@ -70,6 +71,8 @@ EXPECTED_TOOLS = {
     "update_item",
     "archive_item",
     "restore_item",
+    "list_deleted_items",
+    "restore_deleted_item",
     "log_wear",
     "log_wash",
     "move_items",

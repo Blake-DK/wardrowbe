@@ -78,7 +78,7 @@ import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { usePreferences, useSetItemExcluded } from '@/lib/hooks/use-preferences';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
-import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, useMoveItem, tagProcessingLabel } from '@/lib/hooks/use-items';
+import { useUpdateItem, useDeleteItem, useRestoreDeletedItems, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, useMoveItem, tagProcessingLabel } from '@/lib/hooks/use-items';
 import { useFamily } from '@/lib/hooks/use-family';
 import { useUserProfile } from '@/lib/hooks/use-user';
 import { CLOTHING_SUBTYPES, Item } from '@/lib/types';
@@ -264,6 +264,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
+  const restoreDeleted = useRestoreDeletedItems();
   const moveItem = useMoveItem();
   const { data: family } = useFamily();
   const { data: profile } = useUserProfile();
@@ -431,8 +432,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       await deleteItem.mutateAsync(item.id);
       setShowDeleteConfirm(false);
       onOpenChange(false);
+      const itemId = item.id;
       toast.success(t('actions.deleted'), {
         description: item.name ? t('actions.deletedWithName', { name: item.name }) : t('actions.deletedFallback'),
+        action: {
+          label: t('actions.undo'),
+          onClick: () =>
+            restoreDeleted.mutate([itemId], {
+              onSuccess: () => toast.success(t('actions.undone')),
+              onError: () => toast.error(t('actions.undoError')),
+            }),
+        },
       });
     } catch (error) {
       console.error('Failed to delete item:', error);

@@ -21,11 +21,13 @@ import {
   useCreateItem,
   useDeleteItem,
   useDeleteItemImage,
+  useDeleteItemsForever,
   useLogWash,
   useLogWear,
   useReanalyzeItem,
   useRemoveBackground,
   useReplaceItemImage,
+  useRestoreDeletedItems,
   useRestoreOriginal,
   useRotateImage,
   useSetPrimaryImage,
@@ -70,6 +72,9 @@ const ITEM_LIST = [['items'], ['analytics']]
 const ITEM_ONLY = [...ITEM_LIST, ['item', 'i1'], ['duplicates']]
 const ITEM_DELETED = [
   ...ITEM_LIST,
+  ['deleted-items'],
+  ['item'],
+  ['duplicates'],
   ['item-types'],
   ['outfits'],
   ['outfit'],
@@ -111,6 +116,12 @@ describe('mutation cache invalidation', () => {
     ['useUpdateItem', () => invalidatedKeys(useUpdateItem, { id: 'i1', data: {} }), ITEM_ONLY],
     ['useCreateItem', () => invalidatedKeys(useCreateItem, new FormData()), ITEM_LIST],
     ['useDeleteItem', () => invalidatedKeys(useDeleteItem, 'i1'), ITEM_DELETED],
+    ['useRestoreDeletedItems', () => invalidatedKeys(useRestoreDeletedItems, ['i1']), ITEM_DELETED],
+    [
+      'useDeleteItemsForever',
+      () => invalidatedKeys(useDeleteItemsForever, ['i1']),
+      [['deleted-items']],
+    ],
     [
       'useSplitItem',
       () => invalidatedKeys(useSplitItem, { itemId: 'i1', boxes: [] }),

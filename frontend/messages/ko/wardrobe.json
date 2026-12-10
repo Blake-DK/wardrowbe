@@ -154,10 +154,14 @@
     "rotateError": "회전 대기열 추가 실패",
     "rotatePartialFailed": "{count, plural, other {아이템 #개 회전 대기열 추가 실패}}",
     "rotateQueued": "{count, plural, other {아이템 #개를 회전 대기열에 추가했어요}}",
-    "rotateSkipped": "{count, plural, other {아이템 #개를 건너뛰었어요 (이미 처리 중)}}"
+    "rotateSkipped": "{count, plural, other {아이템 #개를 건너뛰었어요 (이미 처리 중)}}",
+    "deleteSuccessDescription": "'최근 삭제된 항목'으로 이동했어요.",
+    "undo": "되돌리기",
+    "undone": "{count, plural, other {아이템 #개를 복원했어요}}",
+    "undoError": "아이템을 복원하지 못했어요."
   },
   "bulkDelete": {
-    "confirmDescription": "선택한 아이템과 이미지가 영구적으로 삭제돼요. 이 작업은 되돌릴 수 없어요.",
+    "confirmDescription": "'최근 삭제된 항목'으로 이동해요. 완전히 삭제되기 전까지 그곳에서 복원할 수 있어요.",
     "confirmTitle": "{count, plural, other {아이템 #개를 삭제하시겠어요?}}",
     "confirmTitleAll": "{count, plural, other {아이템 #개 전체를 삭제하시겠어요?}}"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "배경 제거 실패",
       "backgroundRemoved": "배경이 제거되었어요",
       "deleteConfirm": "이 아이템을 삭제하시겠어요?",
-      "deleteDescription": "\"{name}\"이(가) 옷장에서 영구적으로 삭제돼요. 이 작업은 되돌릴 수 없어요.",
+      "deleteDescription": "\"{name}\"이(가) '최근 삭제된 항목'으로 이동해요. 완전히 삭제되기 전까지 그곳에서 복원할 수 있어요.",
       "deleteError": "아이템 삭제 실패",
       "deleteErrorDescription": "문제가 발생했어요. 다시 시도해 주세요.",
       "deleteItem": "아이템 삭제",
       "deleted": "아이템이 삭제되었어요",
-      "deletedFallback": "옷장에서 아이템이 삭제되었어요.",
-      "deletedWithName": "\"{name}\"이(가) 삭제되었어요.",
+      "deletedFallback": "'최근 삭제된 항목'으로 이동했어요.",
+      "deletedWithName": "\"{name}\"이(가) '최근 삭제된 항목'에 있어요.",
       "editItem": "아이템 편집",
       "imageReplaceError": "이미지 교체 실패",
       "imageReplaced": "이미지가 교체되었어요",
@@ -288,7 +292,10 @@
       "moveError": "잘 되지 않았어요. 다시 시도해 주세요.",
       "tryOn": "입어 보기",
       "makeMainPhoto": "대표 사진으로 설정",
-      "deletePhoto": "사진 삭제"
+      "deletePhoto": "사진 삭제",
+      "undo": "되돌리기",
+      "undone": "아이템을 복원했어요",
+      "undoError": "아이템을 복원하지 못했어요."
     },
     "brand": "브랜드",
     "size": "사이즈",
@@ -702,5 +709,29 @@
     "dismissError": "저장하지 못했습니다.",
     "open": "열기"
   },
-  "quantityBadge": "{count, plural, other {#개}}"
+  "quantityBadge": "{count, plural, other {#개}}",
+  "recentlyDeleted": {
+    "link": "최근 삭제된 항목",
+    "title": "최근 삭제된 항목",
+    "back": "옷장",
+    "description": "삭제한 아이템은 {days}일 동안 여기에 남아 있다가 사진과 함께 완전히 삭제돼요. 복원하면 코디까지 원래대로 돌아와요.",
+    "empty": "최근 {days}일 동안 삭제한 항목이 없어요.",
+    "loadError": "'최근 삭제된 항목'을 불러오지 못했어요.",
+    "selectAll": "모두 선택",
+    "clearSelection": "선택 해제",
+    "select": "{name} 선택",
+    "restore": "복원",
+    "restoreSelected": "{count}개 복원",
+    "deleteForever": "완전히 삭제",
+    "deleteForeverSelected": "{count}개 완전히 삭제",
+    "deletedByOn": "{date}에 {name}님이 삭제",
+    "deletedOn": "{date}에 삭제",
+    "daysLeft": "{count, plural, =0 {오늘 완전히 삭제됨} other {#일 남음}}",
+    "restored": "{count, plural, other {아이템 #개를 복원했어요}}",
+    "restoreError": "복원하지 못했어요. 다시 시도해 주세요.",
+    "deletedForever": "{count, plural, other {아이템 #개를 완전히 삭제했어요}}",
+    "deleteForeverError": "삭제하지 못했어요. 다시 시도해 주세요.",
+    "confirmForeverTitle": "{count, plural, other {아이템 #개를 완전히 삭제할까요?}}",
+    "confirmForeverDescription": "되돌릴 수 없어요. 아이템과 사진이 완전히 삭제돼요."
+  }
 }

@@ -1,11 +1,12 @@
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from app.mcp.runtime import present, tool_context, validated
-from app.mcp.tools.items import get_owned_item, item_dump
+from app.config import get_settings
+from app.mcp.runtime import READ_ONLY, present, tool_context, validated
+from app.mcp.tools.items import clamp_page, get_owned_item, item_dump
 from app.schemas.item import ArchiveRequest, LogWashRequest, LogWearRequest
 from app.services import item_move
 from app.services.item_move import MoveError, find_family_member
@@ -38,6 +39,45 @@ def register(mcp: MCPServer) -> None:
             item = await get_owned_item(ctx, item_id)
             item = await ItemService(ctx.db).restore(item)
             return item_dump(item)
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def list_deleted_items(page: int = 1, page_size: int = 50) -> dict:
+        """Items in Recently deleted, most recently deleted first. They are hidden everywhere
+        else and are deleted for good once purge_at passes; restore_deleted_item brings one
+        back exactly as it was."""
+        page, page_size = clamp_page(page, page_size)
+        async with tool_context() as ctx:
+            items, total = await ItemService(ctx.db).list_deleted(ctx.user.id, page, page_size)
+            keep = timedelta(days=get_settings().deleted_item_retention_days)
+            return {
+                "items": [
+                    {
+                        "id": str(item.id),
+                        "name": item.name,
+                        "brand": item.brand,
+                        "type": item.type,
+                        "deleted_at": item.deleted_at.isoformat(),
+                        "deleted_by": item.deleted_by.display_name if item.deleted_by else None,
+                        "purge_at": (item.deleted_at + keep).isoformat(),
+                    }
+                    for item in items
+                ],
+                "total": total,
+                "page": page,
+                "page_size": page_size,
+                "has_more": page * page_size < total,
+            }
+
+    @mcp.tool()
+    async def restore_deleted_item(item_id: UUID) -> dict:
+        """Bring an item back from Recently deleted, with its photos, history and outfits."""
+        async with tool_context() as ctx:
+            service = ItemService(ctx.db)
+            found = await service.get_deleted([item_id], ctx.user.id)
+            if not found:
+                raise ToolError("No deleted item with that id")
+            await service.restore_deleted(found)
+            return item_dump(await get_owned_item(ctx, item_id))
 
     @mcp.tool()
     async def log_wear(

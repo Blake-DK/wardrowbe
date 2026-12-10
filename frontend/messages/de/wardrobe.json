@@ -154,10 +154,14 @@
     "rotateError": "Drehen konnte nicht eingereiht werden",
     "rotatePartialFailed": "{count, plural, one {# Stück konnte nicht zum Drehen eingereiht werden} other {# Stücke konnten nicht zum Drehen eingereiht werden}}",
     "rotateQueued": "{count, plural, one {# Stück zum Drehen eingereiht} other {# Stücke zum Drehen eingereiht}}",
-    "rotateSkipped": "{count, plural, one {# Stück übersprungen (wird bereits verarbeitet)} other {# Stücke übersprungen (werden bereits verarbeitet)}}"
+    "rotateSkipped": "{count, plural, one {# Stück übersprungen (wird bereits verarbeitet)} other {# Stücke übersprungen (werden bereits verarbeitet)}}",
+    "deleteSuccessDescription": "Sie sind jetzt in „Zuletzt gelöscht“.",
+    "undo": "Rückgängig",
+    "undone": "{count, plural, one {# Stück wiederhergestellt} other {# Stücke wiederhergestellt}}",
+    "undoError": "Die Stücke konnten nicht wiederhergestellt werden."
   },
   "bulkDelete": {
-    "confirmDescription": "Die ausgewählten Stücke und ihre Bilder werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirmDescription": "Sie kommen in „Zuletzt gelöscht“ und lassen sich dort wiederherstellen, bis sie endgültig gelöscht werden.",
     "confirmTitle": "{count, plural, one {# Stück} other {# Stücke}} löschen?",
     "confirmTitleAll": "Alle {count, plural, one {# Stück} other {# Stücke}} löschen?"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "Hintergrund konnte nicht entfernt werden",
       "backgroundRemoved": "Hintergrund entfernt",
       "deleteConfirm": "Dieses Stück löschen?",
-      "deleteDescription": "„{name}“ wird endgültig aus deinem Kleiderschrank gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteDescription": "„{name}“ kommt in „Zuletzt gelöscht“ und lässt sich dort wiederherstellen, bis es endgültig gelöscht wird.",
       "deleteError": "Stück konnte nicht gelöscht werden",
       "deleteErrorDescription": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "deleteItem": "Stück löschen",
       "deleted": "Stück gelöscht",
-      "deletedFallback": "Stück aus deinem Kleiderschrank entfernt.",
-      "deletedWithName": "„{name}“ wurde entfernt.",
+      "deletedFallback": "In „Zuletzt gelöscht“ verschoben.",
+      "deletedWithName": "„{name}“ ist jetzt in „Zuletzt gelöscht“.",
       "editItem": "Stück bearbeiten",
       "imageReplaceError": "Bild konnte nicht ersetzt werden",
       "imageReplaced": "Bild ersetzt",
@@ -288,7 +292,10 @@
       "moveError": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
       "tryOn": "Anprobieren",
       "makeMainPhoto": "Als Hauptfoto festlegen",
-      "deletePhoto": "Foto löschen"
+      "deletePhoto": "Foto löschen",
+      "undo": "Rückgängig",
+      "undone": "Stück wiederhergestellt",
+      "undoError": "Das Stück konnte nicht wiederhergestellt werden."
     },
     "brand": "Marke",
     "size": "Größe",
@@ -702,5 +709,29 @@
     "dismissError": "Das konnte nicht gespeichert werden.",
     "open": "Öffnen"
   },
-  "quantityBadge": "{count, plural, other {# Stück}}"
+  "quantityBadge": "{count, plural, other {# Stück}}",
+  "recentlyDeleted": {
+    "link": "Zuletzt gelöscht",
+    "title": "Zuletzt gelöscht",
+    "back": "Kleiderschrank",
+    "description": "Gelöschte Stücke bleiben {days} Tage hier und werden dann mit ihren Fotos endgültig gelöscht. Beim Wiederherstellen kommt ein Stück so zurück, wie es war, auch in seinen Outfits.",
+    "empty": "In den letzten {days} Tagen wurde nichts gelöscht.",
+    "loadError": "„Zuletzt gelöscht“ konnte nicht geladen werden.",
+    "selectAll": "Alle auswählen",
+    "clearSelection": "Auswahl aufheben",
+    "select": "{name} auswählen",
+    "restore": "Wiederherstellen",
+    "restoreSelected": "{count} wiederherstellen",
+    "deleteForever": "Endgültig löschen",
+    "deleteForeverSelected": "{count} endgültig löschen",
+    "deletedByOn": "Gelöscht von {name} am {date}",
+    "deletedOn": "Gelöscht am {date}",
+    "daysLeft": "{count, plural, =0 {Wird heute endgültig gelöscht} one {Noch # Tag} other {Noch # Tage}}",
+    "restored": "{count, plural, one {# Stück wiederhergestellt} other {# Stücke wiederhergestellt}}",
+    "restoreError": "Wiederherstellen fehlgeschlagen. Bitte versuche es erneut.",
+    "deletedForever": "{count, plural, one {# Stück endgültig gelöscht} other {# Stücke endgültig gelöscht}}",
+    "deleteForeverError": "Löschen fehlgeschlagen. Bitte versuche es erneut.",
+    "confirmForeverTitle": "{count, plural, one {# Stück endgültig löschen?} other {# Stücke endgültig löschen?}}",
+    "confirmForeverDescription": "Das lässt sich nicht rückgängig machen: Die Stücke und ihre Fotos werden endgültig gelöscht."
+  }
 }

@@ -2,7 +2,7 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -62,6 +62,10 @@ from app.schemas.item import (
     BulkSelectionRequest,
     BulkUploadResponse,
     BulkUploadResult,
+    DeletedItemListResponse,
+    DeletedItemResponse,
+    DeletedItemsRequest,
+    DeleteForeverResponse,
     ItemCreate,
     ItemExportRequest,
     ItemFilter,
@@ -75,6 +79,7 @@ from app.schemas.item import (
     RemoveBackgroundQueuedResponse,
     RemoveBackgroundRequest,
     ReorderImagesRequest,
+    RestoreDeletedResponse,
     TaggingProgressResponse,
     WashHistoryResponse,
     failure_reason,
@@ -93,7 +98,7 @@ from app.services.item_service import (
 from app.services.outfit_service import OutfitService
 from app.services.photo_suggestion_service import searches_running
 from app.services.user_service import UserService
-from app.utils.auth import can_include_signed_image_urls, get_current_user
+from app.utils.auth import can_include_signed_image_urls, get_current_user, real_user_id
 from app.utils.errors import CodedHTTPException, CodedValueError, http_error
 from app.utils.item_revision import if_match_accepts, item_revision
 from app.utils.rate_limit import rate_limit_by_user
@@ -613,11 +618,14 @@ async def bulk_create_items(
 @router.post("/bulk/delete", response_model=BulkDeleteResponse)
 async def bulk_delete_items(
     request: BulkDeleteRequest,
+    http_request: Request,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> BulkDeleteResponse:
+    """Move the selected items to Recently deleted."""
     item_service = ItemService(db)
-    deleted = 0
+    deleted_by = real_user_id(http_request, current_user)
+    deleted_ids: list[UUID] = []
     failed = 0
     errors: list[str] = []
 
@@ -627,34 +635,19 @@ async def bulk_delete_items(
     )
 
     for item_id in item_ids:
-        try:
-            item = await item_service.get_by_id(item_id, current_user.id)
-            if not item:
-                errors.append(f"Item {item_id} not found or not owned by user")
-                failed += 1
-                continue
-
-            await delete_unshared_images(
-                db,
-                {
-                    "image_path": item.image_path,
-                    "medium_path": item.medium_path,
-                    "thumbnail_path": item.thumbnail_path,
-                    "original_backup_path": item.original_image_path,
-                },
-            )
-
-            await item_service.delete(item)
-            deleted += 1
-        except Exception as e:
-            logger.error(f"Failed to delete item {item_id}: {e}")
-            errors.append(f"Failed to delete item {item_id}")
+        item = await item_service.get_by_id(item_id, current_user.id)
+        if not item:
+            errors.append(f"Item {item_id} not found or not owned by user")
             failed += 1
+            continue
+        await item_service.delete(item, deleted_by)
+        deleted_ids.append(item.id)
 
     return BulkDeleteResponse(
-        deleted=deleted,
+        deleted=len(deleted_ids),
         failed=failed,
         errors=errors,
+        deleted_ids=deleted_ids,
         next_cursor=next_cursor,
         has_more=has_more,
     )
@@ -1384,6 +1377,82 @@ async def get_tagging_progress(
     )
 
 
+def _deleted_response(item: ClothingItem, request: Request) -> DeletedItemResponse:
+    response = DeletedItemResponse.model_validate(item).set_image_urls_enabled(
+        can_include_signed_image_urls(request)
+    )
+    response.deleted_by_name = item.deleted_by.display_name if item.deleted_by else None
+    response.purge_at = item.deleted_at + timedelta(days=get_settings().deleted_item_retention_days)
+    return response
+
+
+@router.get("/deleted", response_model=DeletedItemListResponse)
+async def list_deleted_items(
+    request: Request,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    pagination: Annotated[PaginationParams, Depends()],
+) -> DeletedItemListResponse:
+    """Recently deleted: the items of the wardrobe that is open (the owner's, or the family
+    member's someone is switched to), most recently deleted first."""
+    items, total = await ItemService(db).list_deleted(
+        current_user.id, pagination.page, pagination.page_size
+    )
+    return DeletedItemListResponse(
+        items=[_deleted_response(item, request) for item in items],
+        total=total,
+        page=pagination.page,
+        page_size=pagination.page_size,
+        has_more=pagination.has_more(total),
+        retention_days=get_settings().deleted_item_retention_days,
+    )
+
+
+def _check_deleted_selection(body: DeletedItemsRequest) -> None:
+    if len(body.item_ids) > get_settings().max_bulk_action_count:
+        raise CodedHTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "BULK_LIMIT_EXCEEDED",
+            "Too many items selected",
+        )
+
+
+@router.post("/deleted/restore", response_model=RestoreDeletedResponse)
+async def restore_deleted_items(
+    body: DeletedItemsRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> RestoreDeletedResponse:
+    """Bring items back from Recently deleted, exactly as they were."""
+    _check_deleted_selection(body)
+    item_service = ItemService(db)
+    items = await item_service.get_deleted(body.item_ids, current_user.id)
+    if not items:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    await item_service.restore_deleted(items)
+    return RestoreDeletedResponse(restored=len(items))
+
+
+@router.post("/deleted/delete-forever", response_model=DeleteForeverResponse)
+async def delete_items_forever(
+    body: DeletedItemsRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> DeleteForeverResponse:
+    """Delete items in Recently deleted for good, photo files included. Cannot be undone."""
+    _check_deleted_selection(body)
+    await rate_limit_by_user(
+        current_user.id, "item-delete-forever", max_requests=30, window_seconds=60
+    )
+    item_service = ItemService(db)
+    items = await item_service.get_deleted(body.item_ids, current_user.id)
+    if not items:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    for item in items:
+        await item_service.delete_forever(item)
+    return DeleteForeverResponse(deleted=len(items))
+
+
 @router.get("/{item_id}", response_model=ItemResponse)
 async def get_item(
     item_id: UUID,
@@ -1440,26 +1509,18 @@ async def update_item(
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_item(
     item_id: UUID,
+    request: Request,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> None:
+    """Move the item to Recently deleted (POST /items/deleted/restore brings it back)."""
     item_service = ItemService(db)
     item = await item_service.get_by_id(item_id, current_user.id)
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    await delete_unshared_images(
-        db,
-        {
-            "image_path": item.image_path,
-            "medium_path": item.medium_path,
-            "thumbnail_path": item.thumbnail_path,
-            "original_backup_path": item.original_image_path,
-        },
-    )
-
-    await item_service.delete(item)
+    await item_service.delete(item, real_user_id(request, current_user))
 
 
 async def _move(

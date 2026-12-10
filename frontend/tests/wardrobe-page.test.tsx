@@ -28,6 +28,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
     useReanalyzeItem: () => mutation,
     useCancelAnalysis: () => mutation,
     useBulkDeleteItems: () => mutation,
+    useRestoreDeletedItems: () => mutation,
     useBulkReanalyzeItems: () => mutation,
     useBulkCancelAnalysis: () => mutation,
     useBulkRotateItems: () => mutation,

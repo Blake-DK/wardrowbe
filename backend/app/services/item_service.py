@@ -21,6 +21,7 @@ from app.models.item import (
 )
 from app.models.photo_suggestion import PhotoSuggestionImage
 from app.models.preference import UserPreference
+from app.models.soft_delete import INCLUDE_DELETED
 from app.schemas.item import (
     USER_TAG_KEYS,
     ItemCreate,
@@ -205,6 +206,9 @@ class ItemService:
         clauses = [
             ClothingItem.user_id == user_id,
             ClothingItem.is_archived == filters.is_archived,
+            # Also filtered for every query in soft_delete.py; stated here as well because the
+            # list's count runs through a subquery.
+            ClothingItem.deleted_at.is_(None),
         ]
 
         if filters.type:
@@ -693,9 +697,90 @@ class ItemService:
 
         return claimed, cooling_down
 
-    async def delete(self, item: ClothingItem) -> None:
+    async def delete(self, item: ClothingItem, deleted_by_id: UUID) -> None:
+        """Move the item to Recently deleted: hidden everywhere, kept whole until restored or
+        purged. deleted_by_id is the person who pressed Delete, not the owner they act as."""
+        item.deleted_at = datetime.now(UTC)
+        item.deleted_by_id = deleted_by_id
+        await self.db.flush()
+
+    def _deleted_query(self, user_id: UUID):
+        return (
+            select(ClothingItem)
+            .where(ClothingItem.user_id == user_id, ClothingItem.deleted_at.is_not(None))
+            .execution_options(**{INCLUDE_DELETED: True})
+        )
+
+    async def list_deleted(
+        self, user_id: UUID, page: int, page_size: int
+    ) -> tuple[list[ClothingItem], int]:
+        """The owner's Recently deleted, most recent first."""
+        total = await self.db.scalar(
+            select(func.count())
+            .select_from(ClothingItem)
+            .where(ClothingItem.user_id == user_id, ClothingItem.deleted_at.is_not(None))
+            .execution_options(**{INCLUDE_DELETED: True})
+        )
+        result = await self.db.scalars(
+            self._deleted_query(user_id)
+            .options(selectinload(ClothingItem.deleted_by))
+            .order_by(ClothingItem.deleted_at.desc(), ClothingItem.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(result.all()), total or 0
+
+    async def get_deleted(self, item_ids: Iterable[UUID], user_id: UUID) -> list[ClothingItem]:
+        """Those of the owner's deleted items with these ids; any other id is left out."""
+        ids = list(item_ids)
+        if not ids:
+            return []
+        result = await self.db.scalars(
+            self._deleted_query(user_id)
+            .where(ClothingItem.id.in_(ids))
+            .options(selectinload(ClothingItem.additional_images))
+            .with_for_update(of=ClothingItem)
+        )
+        return list(result.all())
+
+    async def restore_deleted(self, items: Iterable[ClothingItem]) -> None:
+        """Bring deleted items back exactly as they were: status, archive, photos, history and
+        outfit places were never changed by the delete."""
+        for item in items:
+            item.deleted_at = None
+            item.deleted_by_id = None
+        await self.db.flush()
+
+    async def delete_forever(self, item: ClothingItem) -> None:
+        """Remove the item and its photo files for good (the row's history, photos and outfit
+        places go with it by the database's cascades)."""
+        paths = {
+            "image_path": item.image_path,
+            "medium_path": item.medium_path,
+            "thumbnail_path": item.thumbnail_path,
+            "original_backup_path": item.original_image_path,
+        }
+        for n, image in enumerate(item.additional_images):
+            paths[f"extra_{n}"] = image.image_path
+            paths[f"extra_{n}_medium"] = image.medium_path
+            paths[f"extra_{n}_thumbnail"] = image.thumbnail_path
+        await delete_unshared_images(self.db, paths)
         await self.db.delete(item)
         await self.db.flush()
+
+    async def purge_expired(self, retention_days: int) -> int:
+        """Delete for good every item deleted more than retention_days ago; how many."""
+        cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+        result = await self.db.scalars(
+            select(ClothingItem)
+            .where(ClothingItem.deleted_at.is_not(None), ClothingItem.deleted_at < cutoff)
+            .options(selectinload(ClothingItem.additional_images))
+            .execution_options(**{INCLUDE_DELETED: True})
+        )
+        items = list(result.all())
+        for item in items:
+            await self.delete_forever(item)
+        return len(items)
 
     async def archive(
         self,

@@ -771,6 +771,79 @@ export interface BulkUploadResponse {
 export interface BulkDeleteResponse extends BulkBatchResponse {
   deleted: number;
   failed: number;
+  // What went to Recently deleted, so the toast can offer Undo.
+  deleted_ids: string[];
+}
+
+const DELETED_BATCH_SIZE = 100;
+
+export interface DeletedItem extends Item {
+  deleted_at: string;
+  deleted_by_name: string | null;
+  purge_at: string | null;
+}
+
+export interface DeletedItemListResponse {
+  items: DeletedItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  has_more: boolean;
+  retention_days: number;
+}
+
+export function useDeletedItems(page: number, pageSize = DEFAULT_PAGE_SIZE) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.deletedItems(page, pageSize),
+    queryFn: () =>
+      api.get<DeletedItemListResponse>('/items/deleted', {
+        params: { page: String(page), page_size: String(pageSize) },
+      }),
+    enabled: status !== 'loading',
+  });
+}
+
+// Brings items back from Recently deleted, exactly as they were; also the Undo after a delete.
+export function useRestoreDeletedItems() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (itemIds: string[]) => {
+      applySessionToken(session);
+      // Kept under the server's per-request cap (an Undo can follow a large bulk delete).
+      let restored = 0;
+      for (const chunk of chunkArray(itemIds, DELETED_BATCH_SIZE)) {
+        restored += (await api.post<{ restored: number }>('/items/deleted/restore', { item_ids: chunk })).restored;
+      }
+      return { restored };
+    },
+    onSettled: () => {
+      invalidateDeletedItemCaches(queryClient);
+    },
+  });
+}
+
+export function useDeleteItemsForever() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (itemIds: string[]) => {
+      applySessionToken(session);
+      let deleted = 0;
+      for (const chunk of chunkArray(itemIds, DELETED_BATCH_SIZE)) {
+        deleted += (await api.post<{ deleted: number }>('/items/deleted/delete-forever', { item_ids: chunk })).deleted;
+      }
+      return { deleted };
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.everyDeletedItem });
+    },
+  });
 }
 
 export type BulkItemFilters = Omit<ItemFilter, 'sort_by' | 'sort_order' | 'ids'>;

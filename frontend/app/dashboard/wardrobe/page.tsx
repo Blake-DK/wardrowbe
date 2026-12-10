@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,7 +32,7 @@ import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { NoPhotoYet } from '@/components/shared/no-photo-yet';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useRestoreDeletedItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserProfile, useUserTimezone } from '@/lib/hooks/use-user';
 import { useFamily } from '@/lib/hooks/use-family';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -485,6 +486,7 @@ function WardrobePageContent() {
   const reanalyze = useReanalyzeItem();
   const cancelAnalysis = useCancelAnalysis();
   const bulkDelete = useBulkDeleteItems();
+  const restoreDeleted = useRestoreDeletedItems();
   const bulkReanalyze = useBulkReanalyzeItems();
   const bulkCancelAnalysis = useBulkCancelAnalysis();
   const bulkRotate = useBulkRotateItems();
@@ -613,7 +615,21 @@ function WardrobePageContent() {
     const params = getBulkParams();
     try {
       const result = await bulkDelete.mutateAsync(params);
-      toast.success(t('bulkActions.deleteSuccess', { count: result.deleted }));
+      const deletedIds = result.deleted_ids ?? [];
+      toast.success(t('bulkActions.deleteSuccess', { count: result.deleted }), {
+        description: t('bulkActions.deleteSuccessDescription'),
+        action: deletedIds.length
+          ? {
+              label: t('bulkActions.undo'),
+              onClick: () =>
+                restoreDeleted.mutate(deletedIds, {
+                  onSuccess: (restored) =>
+                    toast.success(t('bulkActions.undone', { count: restored.restored })),
+                  onError: () => toast.error(t('bulkActions.undoError')),
+                }),
+            }
+          : undefined,
+      });
       if (result.failed > 0) {
         toast.error(t('bulkActions.deletePartialFailed', { count: result.failed }));
       }
@@ -743,6 +759,10 @@ function WardrobePageContent() {
           </div>
           <p className="text-sm text-muted-foreground">
             {t('itemCount', { count: total })}
+            {' · '}
+            <Link href="/dashboard/wardrobe/deleted" className="underline underline-offset-2 hover:text-foreground">
+              {t('recentlyDeleted.link')}
+            </Link>
           </p>
           {(queuedCount > 0 || analyzingCount > 0 || errorCount > 0) && (
             <div className="flex items-center gap-2 mt-2">
