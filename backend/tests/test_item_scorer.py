@@ -483,6 +483,50 @@ class TestPairBonus:
         assert _pair_bonus(items[0], items, {}) == 0.0
 
 
+class TestRecentlySuggested:
+    def _score(self, items, **kwargs):
+        result = score_items(
+            items=items,
+            weather=_weather(),
+            occasion="casual",
+            preferences=None,
+            user_today=date(2026, 3, 8),
+            current_season="spring",
+            learned_prefs=None,
+            good_pairs={},
+            **kwargs,
+        )
+        return {s.item.id: s for s in result}
+
+    def test_item_in_recent_suggestions_scores_lower_but_less_than_a_worn_one(self):
+        fresh, suggested, worn = _item(), _item(), _item()
+        scores = self._score(
+            [fresh, suggested, worn],
+            recently_worn_dates={worn.id: date(2026, 3, 7)},
+            recently_suggested={suggested.id: 3},
+        )
+
+        assert scores[suggested.id].suggested_score == pytest.approx(0.7)
+        assert scores[fresh.id].score > scores[suggested.id].score > scores[worn.id].score
+
+    def test_penalty_stops_at_its_floor(self):
+        item = _item()
+        scores = self._score([item], recently_worn_dates={}, recently_suggested={item.id: 20})
+
+        assert scores[item.id].suggested_score == pytest.approx(0.6)
+
+    def test_mandatory_item_is_never_penalised(self):
+        item = _item()
+        scores = self._score(
+            [item],
+            recently_worn_dates={},
+            recently_suggested={item.id: 5},
+            mandatory_item_ids={item.id},
+        )
+
+        assert scores[item.id].suggested_score == 1.0
+
+
 class TestScoreItems:
     def test_sorts_descending(self):
         items = [

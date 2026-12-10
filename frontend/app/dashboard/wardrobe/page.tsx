@@ -288,7 +288,7 @@ function ItemCard({
             <p className="font-medium text-sm truncate">
               {item.name || typeLabel(item.type)}
             </p>
-            <p className="text-xs text-muted-foreground capitalize">
+            <p className="text-xs text-muted-foreground">
               {typeLabel(item.type)}
               {item.subtype && ` • ${subtypeLabel(item.subtype)}`}
               {item.tags?.logprobs_confidence != null && ` · ${t('ai.confident', { percent: Math.round(item.tags.logprobs_confidence * 100) })}`}

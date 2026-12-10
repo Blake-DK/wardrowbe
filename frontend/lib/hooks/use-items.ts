@@ -450,6 +450,8 @@ export function useLogWear() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/wear`, { worn_at, occasion });
     },
+    // The item window shows its own message when this is refused.
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, variables) => {
       invalidateItemWearCaches(queryClient, variables.id);
     },
@@ -475,6 +477,8 @@ export function useLogWash() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/wash`, { washed_at, method, notes });
     },
+    // The item window shows its own message when this is refused.
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, variables) => {
       invalidateItemCaches(queryClient, variables.id);
       queryClient.invalidateQueries({ queryKey: queryKeys.washHistory(variables.id) });

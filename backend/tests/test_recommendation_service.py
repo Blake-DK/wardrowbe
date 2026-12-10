@@ -1390,3 +1390,50 @@ class TestSuggestWithoutSaving:
             select(func.count()).select_from(Outfit).where(Outfit.user_id == test_user.id)
         )
         assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_recently_suggested_counts_this_weeks_ai_suggestions_only(db_session, test_user):
+    from datetime import timedelta
+
+    flats, shirt, old = (
+        ClothingItem(
+            user_id=test_user.id,
+            type=item_type,
+            image_path=f"test/{uuid4()}.jpg",
+            status=ItemStatus.ready,
+        )
+        for item_type in ("flats", "shirt", "jeans")
+    )
+    db_session.add_all([flats, shirt, old])
+    await db_session.flush()
+
+    now = datetime.now(UTC)
+
+    def outfit(source, age_days, items):
+        o = Outfit(
+            user_id=test_user.id,
+            occasion="casual",
+            scheduled_for=date.today(),
+            status=OutfitStatus.pending,
+            source=source,
+            created_at=now - timedelta(days=age_days),
+        )
+        for position, item in enumerate(items):
+            o.items.append(OutfitItem(item_id=item.id, position=position))
+        return o
+
+    db_session.add_all(
+        [
+            outfit(OutfitSource.on_demand, 1, [flats, shirt]),
+            outfit(OutfitSource.scheduled, 3, [flats]),
+            # Not counted: the user's own outfit, and a suggestion older than a week.
+            outfit(OutfitSource.manual, 1, [flats]),
+            outfit(OutfitSource.on_demand, 9, [old]),
+        ]
+    )
+    await db_session.commit()
+
+    counts = await RecommendationService(db_session)._get_recently_suggested_counts(test_user)
+
+    assert counts == {flats.id: 2, shirt.id: 1}

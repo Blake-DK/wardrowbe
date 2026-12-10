@@ -21,4 +21,19 @@ describe('AcceptanceTrendChart', () => {
     expect(screen.getByText(expected)).toBeInTheDocument()
     expect(screen.queryByText('Oct 06')).not.toBeInTheDocument()
   })
+
+  it('leaves out weeks where nothing was accepted or dismissed', () => {
+    render(
+      <AcceptanceTrendChart
+        data={[
+          { period: 'Oct 06', period_start: '2026-10-06', total: 3, accepted: 0, rejected: 0, rate: null },
+          { period: 'Oct 13', period_start: '2026-10-13', total: 2, accepted: 1, rejected: 1, rate: 50 },
+        ]}
+      />,
+    )
+
+    const skipped = new Date(2026, 9, 6).toLocaleDateString('de', { month: 'short', day: 'numeric' })
+    expect(screen.queryByText(skipped)).not.toBeInTheDocument()
+    expect(screen.getAllByText('percent')).toHaveLength(1)
+  })
 })

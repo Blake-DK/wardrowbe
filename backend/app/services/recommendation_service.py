@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -25,6 +25,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
+    RECENTLY_SUGGESTED_DAYS,
     REMOVABLE_LAYER_TYPES,
     footwear_weight,
     get_season,
@@ -405,6 +406,24 @@ class RecommendationService:
             )
         )
         return {row[0]: row[1] for row in result.all()}
+
+    async def _get_recently_suggested_counts(self, user: User) -> dict[UUID, int]:
+        # How many of the user's AI suggestions from the last week each item was in, whatever
+        # became of them, so one favourite does not lead every new suggestion.
+        cutoff = datetime.now(UTC) - timedelta(days=RECENTLY_SUGGESTED_DAYS)
+        result = await self.db.execute(
+            select(OutfitItem.item_id, func.count(func.distinct(Outfit.id)))
+            .join(Outfit, OutfitItem.outfit_id == Outfit.id)
+            .where(
+                and_(
+                    Outfit.user_id == user.id,
+                    Outfit.source.in_([OutfitSource.on_demand, OutfitSource.scheduled]),
+                    Outfit.created_at >= cutoff,
+                )
+            )
+            .group_by(OutfitItem.item_id)
+        )
+        return {item_id: int(count) for item_id, count in result.all()}
 
     async def _get_today_rejected_item_ids(self, user: User, occasion: str) -> set[UUID]:
         user_today = get_user_today(user)
@@ -1057,6 +1076,7 @@ class RecommendationService:
 
         # Fetch scoring context
         recently_worn_dates = await self._get_recently_worn_dates(user)
+        recently_suggested = await self._get_recently_suggested_counts(user)
         good_pairs = await self._get_good_item_pairs(user.id)
         learned_prefs = await self._get_learned_preferences(user.id, occasion=occasion)
         if learned_prefs:
@@ -1079,6 +1099,7 @@ class RecommendationService:
             good_pairs=good_pairs,
             recently_worn_dates=recently_worn_dates,
             mandatory_item_ids=set(include_items) if include_items else None,
+            recently_suggested=recently_suggested,
         )
 
         # Format enriched prompt

@@ -35,7 +35,8 @@ export interface AcceptanceRateTrend {
   total: number;
   accepted: number;
   rejected: number;
-  rate: number;
+  // null when nothing that week was accepted or dismissed.
+  rate: number | null;
 }
 
 export interface WardrobeStats {
