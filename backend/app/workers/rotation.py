@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.models.item import ClothingItem, ItemStatus
 from app.services.image_service import ImageService
 from app.workers.db import get_db_session
-from app.workers.image_job import run_image_job
+from app.workers.image_job import ImagePaths, run_image_job
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +20,8 @@ async def rotate_item_image_job(
     final_status: str = ItemStatus.ready,
     then_remove_background: bool = False,
 ) -> dict:
-    async def rotate(image_path: str) -> dict:
-        await asyncio.to_thread(ImageService().rotate_image, image_path, direction)
-        return {}
+    async def rotate(paths: ImagePaths) -> dict:
+        return await asyncio.to_thread(ImageService().rotate_image, paths["image_path"], direction)
 
     result = await run_image_job(
         get_db_session(ctx), ctx, item_id, final_status, "Rotation", rotate
