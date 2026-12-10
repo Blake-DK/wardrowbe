@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitGroup
+from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIService, require_internal_ai
 from app.services.recommendation_service import RecommendationService
@@ -138,7 +139,10 @@ async def propose_brief(
         colours=", ".join(COLORS),
         wardrobes=wardrobes,
     )
-    endpoints = starter.preferences.ai_endpoints if starter.preferences else None
+    # Read directly: the starter may come without preferences loaded.
+    endpoints = await db.scalar(
+        select(UserPreference.ai_endpoints).where(UserPreference.user_id == starter.id)
+    )
     try:
         answer = await AIService(endpoints=endpoints).generate_text(prompt)
         data = parse_ai_json(answer if isinstance(answer, str) else answer.content)
