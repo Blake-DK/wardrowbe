@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { CalendarPlus, Loader2, Repeat, Sparkles, X } from 'lucide-react';
+import { CalendarPlus, Loader2, Repeat, Sparkles, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,9 +24,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { MatchDialog } from '@/components/outfits/match-dialog';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { useDescribeError } from '@/lib/errors';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useFamily } from '@/lib/hooks/use-family';
 import { useOutfits } from '@/lib/hooks/use-outfits';
 import { useOccasionLabel, useOccasions } from '@/lib/hooks/use-translated-constants';
 import { usePlanLook, useSuggestForDay, useWeek, type WeekDay } from '@/lib/hooks/use-week';
@@ -162,6 +164,9 @@ function DayCard({ day, index }: { day: WeekDay; index: number }) {
   const plan = usePlanLook();
   const [occasion, setOccasion] = useState('casual');
   const [picking, setPicking] = useState(false);
+  const [matching, setMatching] = useState(false);
+  const { data: family } = useFamily();
+  const canMatch = aiUiEnabled !== false && (family?.members?.length ?? 0) > 1;
   const title = dayTitle(day.day, index, locale, t);
   const slots = daySlots(day);
 
@@ -198,6 +203,13 @@ function DayCard({ day, index }: { day: WeekDay; index: number }) {
                       onClick={() => router.push(`/dashboard/outfits/${outfit.id}`)}
                     />
                     {part === 'worn' && <Badge variant="outline">{t('worn')}</Badge>}
+                    {outfit.group_id && (
+                      <Button asChild variant="link" size="sm" className="px-0">
+                        <Link href={`/dashboard/outfits/groups/${outfit.group_id}`}>
+                          {t('seeMatchingSet')}
+                        </Link>
+                      </Button>
+                    )}
                     {outfit.planned_for === day.day && (
                       <Button
                         variant="ghost"
@@ -246,8 +258,22 @@ function DayCard({ day, index }: { day: WeekDay; index: number }) {
             <CalendarPlus className="h-4 w-4 mr-1" />
             {t('putSavedLook')}
           </Button>
+          {canMatch && (
+            <Button variant="outline" size="sm" onClick={() => setMatching(true)}>
+              <Users className="h-4 w-4 mr-1" />
+              {t('matchFamily')}
+            </Button>
+          )}
         </div>
       </CardContent>
+      {matching && (
+        <MatchDialog
+          day={day.day}
+          dayTitle={title}
+          occasion={occasion}
+          onClose={() => setMatching(false)}
+        />
+      )}
       {/* Mounted only while open, so the saved looks load only when asked for. */}
       {picking && (
         <SavedLookPicker day={day.day} title={title} open onClose={() => setPicking(false)} />
