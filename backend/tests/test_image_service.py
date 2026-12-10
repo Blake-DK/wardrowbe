@@ -68,9 +68,9 @@ class TestRotateImage:
             user_id=test_user.id, image_data=buf.getvalue(), original_filename="half.jpg"
         )
 
-        svc.rotate_image(paths["image_path"], direction)
+        rotated = svc.rotate_image(paths["image_path"], direction)
 
-        stored = Image.open(svc.get_image_path(paths["image_path"])).convert("RGB")
+        stored = Image.open(svc.get_image_path(rotated["image_path"])).convert("RGB")
         assert stored.size == size
         red, _, blue = stored.getpixel(red_at)
         assert red > 200 and blue < 50

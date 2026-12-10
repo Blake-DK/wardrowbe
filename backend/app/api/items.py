@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -85,13 +86,15 @@ from app.services.item_service import (
     ImageJobClaim,
     ItemService,
     TagVocabularyError,
+    delete_unshared_images,
+    files_shown_by_suggestions,
     stamp_manual_tag_writeback,
 )
 from app.services.outfit_service import OutfitService
 from app.services.photo_suggestion_service import searches_running
 from app.services.user_service import UserService
 from app.utils.auth import can_include_signed_image_urls, get_current_user
-from app.utils.errors import CodedHTTPException, http_error
+from app.utils.errors import CodedHTTPException, CodedValueError, http_error
 from app.utils.item_revision import if_match_accepts, item_revision
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
@@ -614,7 +617,6 @@ async def bulk_delete_items(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> BulkDeleteResponse:
     item_service = ItemService(db)
-    image_service = ImageService()
     deleted = 0
     failed = 0
     errors: list[str] = []
@@ -632,13 +634,14 @@ async def bulk_delete_items(
                 failed += 1
                 continue
 
-            image_service.delete_images(
+            await delete_unshared_images(
+                db,
                 {
                     "image_path": item.image_path,
                     "medium_path": item.medium_path,
                     "thumbnail_path": item.thumbnail_path,
                     "original_backup_path": item.original_image_path,
-                }
+                },
             )
 
             await item_service.delete(item)
@@ -1446,14 +1449,14 @@ async def delete_item(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    image_service = ImageService()
-    image_service.delete_images(
+    await delete_unshared_images(
+        db,
         {
             "image_path": item.image_path,
             "medium_path": item.medium_path,
             "thumbnail_path": item.thumbnail_path,
             "original_backup_path": item.original_image_path,
-        }
+        },
     )
 
     await item_service.delete(item)
@@ -1883,6 +1886,30 @@ async def cancel_item_analysis(
     return ItemResponse.model_validate(item)
 
 
+async def _rewrite_item_image(
+    db: AsyncSession,
+    item: ClothingItem,
+    rewrite: Callable[[dict[str, str | None]], dict[str, str | None]],
+) -> None:
+    """Swap the item's photo for files `rewrite` writes under new names, under the row lock.
+
+    `rewrite` runs in a thread because decoding and encoding a large photo would
+    stall the event loop for seconds. The files it replaced are deleted only
+    once the new names are committed.
+    """
+    current = await ItemService(db).lock_image_paths(item.id)
+    if current is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    written = await asyncio.to_thread(rewrite, current)
+    await db.execute(update(ClothingItem).where(ClothingItem.id == item.id).values(**written))
+    await db.commit()
+    shared = await files_shown_by_suggestions(db, current.values())
+    ImageService().delete_superseded(current, written, shared)
+    await db.refresh(item, attribute_names=[*written, "updated_at"])
+
+
 @router.post("/{item_id}/rotate", response_model=ItemResponse)
 async def rotate_item_image(
     item_id: UUID,
@@ -1907,14 +1934,12 @@ async def rotate_item_image(
         )
 
     try:
-        image_service = ImageService()
-        # to_thread because rotate_image is a blocking decode/resize/encode
-        # cycle; calling it directly stalls the whole event loop for its
-        # duration, which on a large image is seconds of dead API.
-        await asyncio.to_thread(image_service.rotate_image, item.image_path, direction)
-        await db.commit()
-        await db.refresh(item)
+        await _rewrite_item_image(
+            db, item, lambda paths: ImageService().rotate_image(paths["image_path"], direction)
+        )
         return ItemResponse.model_validate(item)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_ROTATE_FAILED") from None
     except Exception as e:
@@ -1995,16 +2020,16 @@ async def restore_item_original(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
     _refuse_archived(item)
 
-    if not item.original_image_path:
-        raise CodedHTTPException(
-            status.HTTP_400_BAD_REQUEST, "NO_ORIGINAL_IMAGE", "No original image to restore"
-        )
+    def restore(paths: dict[str, str | None]) -> dict[str, str | None]:
+        if not paths["original_image_path"]:
+            raise CodedValueError("No original image to restore", code="NO_ORIGINAL_IMAGE")
+        restored = ImageService().restore_original(paths["original_image_path"])
+        return {**restored, "original_image_path": None}
 
     try:
-        image_service = ImageService()
-        await asyncio.to_thread(
-            image_service.restore_original, item.image_path, item.original_image_path
-        )
+        await _rewrite_item_image(db, item, restore)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_RESTORE_FAILED") from None
     except Exception as e:
@@ -2015,9 +2040,6 @@ async def restore_item_original(
             "Failed to restore original image",
         ) from None
 
-    item.original_image_path = None
-    await db.commit()
-    await db.refresh(item, attribute_names=["original_image_path", "updated_at"])
     return ItemResponse.model_validate(item)
 
 
@@ -2045,6 +2067,12 @@ async def replace_item_image(
             "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
         )
 
+    old_paths = await item_service.lock_image_paths(item.id)
+    if old_paths is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+
     try:
         image_paths = await image_service.process_and_store(
             user_id=current_user.id,
@@ -2053,13 +2081,6 @@ async def replace_item_image(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    old_paths = {
-        "image_path": item.image_path,
-        "medium_path": item.medium_path,
-        "thumbnail_path": item.thumbnail_path,
-        "original_backup_path": item.original_image_path,
-    }
 
     item.image_path = image_paths["image_path"]
     item.medium_path = image_paths["medium_path"]
@@ -2274,5 +2295,5 @@ async def set_primary_image(
     await db.refresh(item)
     await db.refresh(item, ["additional_images"])
     if old_backup:
-        ImageService().delete_images({"original_backup_path": old_backup})
+        await delete_unshared_images(db, {"original_backup_path": old_backup})
     return ItemResponse.model_validate(item)

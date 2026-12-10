@@ -26,6 +26,7 @@ from app.models.photo_suggestion import (
     PhotoSuggestionStatus,
 )
 from app.services.image_service import ImageService
+from app.services.item_service import delete_unshared_images
 from app.services.photo_search import arrange
 from app.workers.queues import TAGGING_QUEUE
 from app.workers.settings import get_redis_settings
@@ -178,7 +179,7 @@ async def apply_suggestion(
 
     image_service = ImageService()
     if old_backup:
-        image_service.delete_images({"original_backup_path": old_backup})
+        await delete_unshared_images(db, {"original_backup_path": old_backup})
     if tag_only:
         image_service.delete_images(
             {
@@ -311,7 +312,7 @@ async def undo_suggestion(
     )
     image_service = ImageService()
     if found_backup:
-        image_service.delete_images({"original_backup_path": found_backup})
+        await delete_unshared_images(db, {"original_backup_path": found_backup})
     for files in found_files:
         image_service.delete_images(files)
     await _tag_again(db, item, "")
