@@ -33,6 +33,8 @@ export interface OutfitListResponse {
   has_more: boolean;
 }
 
+export type OutfitSort = 'least_worn' | 'worn_longest_ago';
+
 export interface OutfitFilters {
   // One status, or several joined with commas.
   status?: OutfitStatus | `${OutfitStatus},${string}`;
@@ -44,9 +46,13 @@ export interface OutfitFilters {
   is_replacement?: boolean;
   has_source_item?: boolean;
   worn?: boolean;
+  not_worn?: boolean;
+  sort_by?: OutfitSort;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
+  item_id?: string;
+  is_pairing?: boolean;
 }
 
 export interface FeedbackData {
@@ -95,10 +101,14 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.has_source_item !== undefined)
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
+  if (filters.not_worn !== undefined) params.not_worn = String(filters.not_worn);
+  if (filters.sort_by) params.sort_by = filters.sort_by;
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
+  if (filters.item_id) params.item_id = filters.item_id;
+  if (filters.is_pairing !== undefined) params.is_pairing = String(filters.is_pairing);
 
   return params;
 }
