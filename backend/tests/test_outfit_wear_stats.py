@@ -193,19 +193,20 @@ async def test_not_worn_filter_hides_lookbook_outfits_that_were_worn(
 
 
 @pytest.mark.asyncio
-async def test_not_worn_filter_counts_a_denied_wear_as_not_worn(
+async def test_not_worn_filter_counts_a_wear_taken_back_as_not_worn(
     client: AsyncClient, db_session, test_user, auth_headers
 ):
     item_ids = await _items(db_session, test_user.id)
     template = await _template(client, auth_headers, item_ids, "Look")
     worn = await _template(client, auth_headers, item_ids, "Worn")
     await _wear(client, auth_headers, worn, "2026-10-02")
-    denied = await _wear(client, auth_headers, template, "2026-10-01")
-    await client.post(
-        f"/api/v1/outfits/{denied}/feedback",
-        json={"actually_worn": False},
+    await _wear(client, auth_headers, template, "2026-10-01")
+    wears = await client.get(f"/api/v1/outfits/{template}/wears", headers=auth_headers)
+    taken_back = await client.delete(
+        f"/api/v1/outfits/{template}/wears/{wears.json()['wears'][0]['id']}",
         headers=auth_headers,
     )
+    assert taken_back.status_code == 204
 
     assert list(await _lookbook(client, auth_headers, not_worn=True)) == [template]
 

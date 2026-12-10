@@ -41,7 +41,12 @@ import {
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
 import { useSplitItem } from '@/lib/hooks/use-split'
-import { useCreateStudioOutfit, usePatchOutfit, useWearToday } from '@/lib/hooks/use-studio'
+import {
+  useCreateStudioOutfit,
+  usePatchOutfit,
+  useRemoveOutfitWear,
+  useWearToday,
+} from '@/lib/hooks/use-studio'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -226,7 +231,12 @@ describe('mutation cache invalidation', () => {
     [
       'useWearToday',
       () => invalidatedKeys(() => useWearToday('o1'), {}),
-      [['outfits'], ['calendarOutfits'], ...EVERY_ITEM_WEAR],
+      [['outfits'], ['calendarOutfits'], ['outfit', 'o1'], ...EVERY_ITEM_WEAR],
+    ],
+    [
+      'useRemoveOutfitWear',
+      () => invalidatedKeys(() => useRemoveOutfitWear('o1'), 'w1'),
+      [['outfit', 'o1'], ['outfits'], ['calendarOutfits'], ...EVERY_ITEM_WEAR],
     ],
     [
       'usePatchOutfit',

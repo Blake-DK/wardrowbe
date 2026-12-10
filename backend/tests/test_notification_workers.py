@@ -1159,5 +1159,6 @@ class TestWorkerFunctionRegistry:
             "update_learning_profiles",
             "check_achievements",
             "purge_deleted_items",
+            "expire_unanswered_outfits",
         }
         assert func_names == expected
