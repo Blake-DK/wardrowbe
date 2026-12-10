@@ -261,7 +261,7 @@
     "startFailed": "Couldn't start the matching set. Try again in a moment.",
     "formality": "Formality",
     "palette": "Colours",
-    "colour": "Colour {number}",
+    "colour": "Colour number {number}",
     "any": "Any",
     "styleWord": "Style word",
     "styleWordPlaceholder": "For example relaxed, smart or festive",
