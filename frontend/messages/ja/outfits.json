@@ -61,9 +61,7 @@
     "lookbookTemplate": "ルックブック",
     "notWornYet": "このコーデはまだ着用していません。「今日着る」をクリックして記録しましょう。",
     "saveToLookbook": "ルックブックに保存",
-    "seeAll": "すべて見る",
     "stylingTip": "ヒント：",
-    "undated": "日付なし",
     "wearToday": "今日着る",
     "wearTodayError": "着用の記録に失敗しました",
     "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "着こなしのメモ（例：ハーフウィンザーノット、袖を一回まくる）",
     "notesSaved": "メモを保存しました",
     "notesSaveError": "メモを保存できませんでした",
-    "notFound": "このコーデは見つかりません。削除されたか、他の人のコーデです。"
+    "notFound": "このコーデは見つかりません。削除されたか、他の人のコーデです。",
+    "removeWear": "削除",
+    "wearRemoved": "着用記録を削除しました",
+    "wearRemoveError": "着用記録を削除できませんでした。少し待ってからもう一度お試しください。"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",

@@ -18,6 +18,7 @@ from app.config import get_settings
 from app.models.learning import StyleInsight
 from app.models.outfit import Outfit, OutfitItem, UserFeedback
 from app.models.user import User
+from app.services.outfit_model import answered_clause, outfit_accepted
 from app.services.photo_search import (
     _final_json,
     _json_format,
@@ -123,8 +124,9 @@ def outfit_line(outfit: Outfit) -> dict:
         )
         for oi in sorted(outfit.items, key=lambda oi: oi.position)
     ]
-    if feedback.accepted is not None:
-        line["accepted"] = feedback.accepted
+    accepted = outfit_accepted(outfit)
+    if accepted is not None:
+        line["accepted"] = accepted
     line["worn"] = feedback.worn_at is not None and feedback.actually_worn is not False
     for name in ("rating", "comfort_rating", "style_rating"):
         if getattr(feedback, name) is not None:
@@ -141,11 +143,7 @@ async def outfit_summary(db: AsyncSession, user_id: UUID) -> list[dict]:
         .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
         .where(
             Outfit.user_id == user_id,
-            or_(
-                UserFeedback.accepted.is_not(None),
-                UserFeedback.rating.is_not(None),
-                UserFeedback.worn_at.is_not(None),
-            ),
+            or_(answered_clause(), UserFeedback.rating.is_not(None)),
         )
         .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
         .options(selectinload(Outfit.feedback))

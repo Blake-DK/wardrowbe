@@ -44,6 +44,7 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.services.outfit_check_service import OutfitCheck, OutfitCheckService
+from app.services.outfit_model import outfit_warnings, set_status
 from app.services.outfit_service import OutfitListFilters, OutfitService, OutfitSort, parse_enum_csv
 from app.services.recommendation_service import (
     AIRecommendationError,
@@ -225,7 +226,16 @@ class OutfitResponse(BaseModel):
     is_starter_suggestion: bool = False
     wear_count: int | None = None
     last_worn_at: date | None = None
+    # suggestion, saved, worn or replacement; None on rows from before it was recorded.
+    kind: str | None = None
+    # What the outfit rules say about a hand-built or authored outfit; it is saved regardless.
+    warnings: list[str] = []
     created_at: datetime
+
+
+class WornSavedLook(BaseModel):
+    worn_on: date
+    outfit: OutfitResponse
 
 
 class OutfitListResponse(BaseModel):
@@ -234,6 +244,20 @@ class OutfitListResponse(BaseModel):
     page: int
     page_size: int
     has_more: bool
+    # Saved looks worn in the date range through "Wear today", for the calendar; only with dates.
+    worn_saved_looks: list[WornSavedLook] = []
+
+
+class OutfitWearEntry(BaseModel):
+    id: UUID
+    worn_on: date
+    # Set on a wear recorded as a worn copy of the look (before outfit_wears); its page has it.
+    copy_outfit_id: UUID | None = None
+    rating: int | None = None
+
+
+class OutfitWearsResponse(BaseModel):
+    wears: list[OutfitWearEntry]
 
 
 class BulkOutfitFilters(BaseModel):
@@ -509,6 +533,7 @@ def outfit_to_response(
         replaces_outfit_id=outfit.replaces_outfit_id,
         cloned_from_outfit_id=outfit.cloned_from_outfit_id,
         source=outfit.source.value,
+        kind=outfit.kind,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
         season=outfit.season,
@@ -682,7 +707,7 @@ async def create_external_suggestion(
     await clear_suggestions(current_user.id, request.occasion)
 
     full = await service.get_full_outfit(outfit.id)
-    return outfit_to_response(full)
+    return outfit_to_response(full).model_copy(update={"warnings": await outfit_warnings(db, full)})
 
 
 @router.get("", response_model=OutfitListResponse)
@@ -766,12 +791,21 @@ async def list_outfits(
         for o in outfits
     ]
 
+    worn_saved_looks = []
+    if (date_from or date_to) and not status_filter:
+        worn_saved_looks = [
+            WornSavedLook(worn_on=worn_on, outfit=outfit_to_response(look))
+            for worn_on, look in await service.worn_saved_looks(target_user_id, date_from, date_to)
+            if not occasion or look.occasion == occasion
+        ]
+
     return OutfitListResponse(
         outfits=outfit_responses,
         total=total,
         page=pagination.page,
         page_size=pagination.page_size,
         has_more=pagination.has_more(total),
+        worn_saved_looks=worn_saved_looks,
     )
 
 
@@ -894,8 +928,7 @@ async def accept_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
-    outfit.status = OutfitStatus.accepted
-    outfit.responded_at = datetime.utcnow()
+    set_status(outfit, OutfitStatus.accepted)
     await db.commit()
     await db.refresh(outfit)
 
@@ -926,8 +959,7 @@ async def reject_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
-    outfit.status = OutfitStatus.rejected
-    outfit.responded_at = datetime.utcnow()
+    set_status(outfit, OutfitStatus.rejected)
     await db.commit()
     await db.refresh(outfit)
 
@@ -1274,7 +1306,7 @@ async def create_studio_outfit(
     await clear_suggestions(current_user.id, outfit.occasion)
 
     full = await service.get_full_outfit(outfit.id)
-    return outfit_to_response(full)
+    return outfit_to_response(full).model_copy(update={"warnings": await outfit_warnings(db, full)})
 
 
 class OutfitCheckRequest(BaseModel):
@@ -1492,6 +1524,37 @@ async def wear_outfit_today(
 
     full = await service.get_full_outfit(wear.id)
     return outfit_to_response(full)
+
+
+@router.get("/{outfit_id}/wears", response_model=OutfitWearsResponse)
+async def list_outfit_wears(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitWearsResponse:
+    owned = await db.scalar(
+        select(Outfit.id).where(Outfit.id == outfit_id, Outfit.user_id == current_user.id)
+    )
+    if owned is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+    wears = await OutfitService(db).list_wears(outfit_id)
+    return OutfitWearsResponse(wears=[OutfitWearEntry(**w) for w in wears])
+
+
+@router.delete("/{outfit_id}/wears/{wear_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_outfit_wear(
+    outfit_id: UUID,
+    wear_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    try:
+        await StudioService(db).remove_wear(current_user, outfit_id, wear_id)
+    except LookupError:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_WEAR_NOT_FOUND", "Wear not found"
+        ) from None
+    await db.commit()
 
 
 @router.patch("/{outfit_id}", response_model=OutfitResponse)

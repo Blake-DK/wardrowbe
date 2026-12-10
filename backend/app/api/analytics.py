@@ -10,8 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import DbSession
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitStatus, UserFeedback
+from app.models.outfit import Outfit, OutfitSource
 from app.models.user import User
+from app.services.outfit_model import (
+    accepted_clause,
+    average_rating_query,
+    rejected_clause,
+)
 from app.utils.auth import get_current_user
 from app.utils.clothing import WardrobeComposition, count_composition
 from app.utils.signed_urls import sign_optional
@@ -167,6 +172,11 @@ def composition_insights(c: WardrobeComposition) -> list[Insight]:
     return []
 
 
+def answered_by_suggestion(clause):
+    # The acceptance rate is about suggestions: a look built by hand is always "accepted".
+    return and_(Outfit.source != OutfitSource.manual, clause)
+
+
 @router.get("", response_model=AnalyticsResponse)
 async def get_analytics(
     db: DbSession,
@@ -209,8 +219,8 @@ async def get_analytics(
         func.count(Outfit.id).label("total"),
         func.sum(case((Outfit.created_at >= week_ago, 1), else_=0)).label("this_week"),
         func.sum(case((Outfit.created_at >= month_ago, 1), else_=0)).label("this_month"),
-        func.sum(case((Outfit.status == OutfitStatus.accepted, 1), else_=0)).label("accepted"),
-        func.sum(case((Outfit.status == OutfitStatus.rejected, 1), else_=0)).label("rejected"),
+        func.sum(case((answered_by_suggestion(accepted_clause()), 1), else_=0)).label("accepted"),
+        func.sum(case((answered_by_suggestion(rejected_clause()), 1), else_=0)).label("rejected"),
     ).where(Outfit.user_id == current_user.id)
 
     outfits_result = await db.execute(outfits_query)
@@ -226,12 +236,7 @@ async def get_analytics(
     acceptance_rate = (accepted / responded * 100) if responded > 0 else None
 
     # Average rating from feedback table
-    rating_query = (
-        select(func.avg(UserFeedback.rating))
-        .join(Outfit)
-        .where(and_(Outfit.user_id == current_user.id, UserFeedback.rating.isnot(None)))
-    )
-    rating_result = await db.execute(rating_query)
+    rating_result = await db.execute(average_rating_query(current_user.id))
     avg_rating_raw = rating_result.scalar()
     average_rating = round(float(avg_rating_raw), 2) if avg_rating_raw is not None else None
 
@@ -386,8 +391,12 @@ async def get_analytics(
 
         week_query = select(
             func.count(Outfit.id).label("total"),
-            func.sum(case((Outfit.status == OutfitStatus.accepted, 1), else_=0)).label("accepted"),
-            func.sum(case((Outfit.status == OutfitStatus.rejected, 1), else_=0)).label("rejected"),
+            func.sum(case((answered_by_suggestion(accepted_clause()), 1), else_=0)).label(
+                "accepted"
+            ),
+            func.sum(case((answered_by_suggestion(rejected_clause()), 1), else_=0)).label(
+                "rejected"
+            ),
         ).where(
             and_(
                 Outfit.user_id == current_user.id,

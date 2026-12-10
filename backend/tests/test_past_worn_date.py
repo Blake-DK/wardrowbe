@@ -297,7 +297,8 @@ class TestOutfitWornOnAPastDate:
         )
 
         assert response.status_code == 200, response.text
-        assert response.json()["scheduled_for"] == last_week.isoformat()
+        wears = await client.get(f"/api/v1/outfits/{template_id}/wears", headers=auth_headers)
+        assert [w["worn_on"] for w in wears.json()["wears"]] == [last_week.isoformat()]
         for item in items:
             await db_session.refresh(item)
             assert item.last_worn_at == last_week

@@ -31,6 +31,17 @@ export interface OutfitListResponse {
   page: number;
   page_size: number;
   has_more: boolean;
+  // Saved looks worn in the asked date range through "Wear today"; only with date_from/date_to.
+  worn_saved_looks?: { worn_on: string; outfit: Outfit }[];
+}
+
+// A saved look worn through "Wear today" shows on each day it was worn.
+export function withWornSavedLooks(data: OutfitListResponse): OutfitListResponse {
+  const worn = (data.worn_saved_looks ?? []).map(({ worn_on, outfit }) => ({
+    ...outfit,
+    scheduled_for: worn_on,
+  }));
+  return worn.length ? { ...data, outfits: [...data.outfits, ...worn] } : data;
 }
 
 export type OutfitSort = 'least_worn' | 'worn_longest_ago';
@@ -302,6 +313,7 @@ export function useCalendarOutfits(year: number, month: number, filters: OutfitF
   return useQuery({
     queryKey: queryKeys.calendarOutfits.month(year, month, filters),
     queryFn: () => api.get<OutfitListResponse>('/outfits', { params }),
+    select: withWornSavedLooks,
     enabled: status !== 'loading',
   });
 }

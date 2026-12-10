@@ -61,9 +61,7 @@
     "lookbookTemplate": "Lookbook-Vorlage",
     "notWornYet": "Dieser Look wurde noch nicht getragen. Klicke auf „Heute tragen“, um ihn zu erfassen.",
     "saveToLookbook": "Im Lookbook speichern",
-    "seeAll": "Alle anzeigen",
     "stylingTip": "Tipp:",
-    "undated": "Ohne Datum",
     "wearToday": "Heute tragen",
     "wearTodayError": "Konnte nicht als heute getragen markiert werden",
     "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "Wie man es trägt, z. B. halber Windsorknoten, Ärmel einmal hochgekrempelt",
     "notesSaved": "Notizen gespeichert",
     "notesSaveError": "Notizen konnten nicht gespeichert werden",
-    "notFound": "Dieses Outfit wurde nicht gefunden. Vielleicht wurde es gelöscht oder es gehört jemand anderem."
+    "notFound": "Dieses Outfit wurde nicht gefunden. Vielleicht wurde es gelöscht oder es gehört jemand anderem.",
+    "removeWear": "Entfernen",
+    "wearRemoved": "Tragen entfernt",
+    "wearRemoveError": "Das Tragen konnte nicht entfernt werden. Versuch es gleich noch einmal."
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",

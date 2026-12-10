@@ -4,9 +4,10 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import func, select
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import OutfitSource, OutfitStatus
+from app.models.outfit import Outfit, OutfitSource, OutfitStatus, OutfitWear
 from app.models.user import User
 from app.services.studio_service import (
     ItemOwnershipError,
@@ -289,9 +290,24 @@ async def test_wear_today(db_session, studio_user, wardrobe_items):
     wear = await service.wear_today(user=studio_user, template_id=template.id, scheduled_for=today)
     await db_session.commit()
 
-    assert wear.scheduled_for == today
-    assert wear.cloned_from_outfit_id == template.id
-    assert len(wear.items) == 3
+    # The look is not copied: the wear is a row of its own, and a second tap the same day adds
+    # nothing.
+    assert wear.id == template.id
+    assert wear.scheduled_for is None
+    again = await service.wear_today(user=studio_user, template_id=template.id, scheduled_for=today)
+    await db_session.commit()
+    assert again.id == template.id
+    wears = (
+        (await db_session.execute(select(OutfitWear).where(OutfitWear.outfit_id == template.id)))
+        .scalars()
+        .all()
+    )
+    assert [w.worn_on for w in wears] == [today]
+    assert (
+        await db_session.scalar(
+            select(func.count()).select_from(Outfit).where(Outfit.user_id == studio_user.id)
+        )
+    ) == 1
 
     await db_session.refresh(shirt)
     assert shirt.wear_count == 1
@@ -322,7 +338,10 @@ async def test_wear_today_defaults_to_the_users_local_day(db_session, studio_use
         )
     await db_session.commit()
 
-    assert wear.scheduled_for == date(2019, 12, 31)
+    worn_on = await db_session.scalar(
+        select(OutfitWear.worn_on).where(OutfitWear.outfit_id == wear.id)
+    )
+    assert worn_on == date(2019, 12, 31)
     await db_session.refresh(shirt)
     assert shirt.last_worn_at == date(2019, 12, 31)
 

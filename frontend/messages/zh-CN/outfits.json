@@ -61,9 +61,7 @@
     "lookbookTemplate": "造型册模板",
     "notWornYet": "这套造型还没有穿过。点击“今天穿”来记录。",
     "saveToLookbook": "保存到造型册",
-    "seeAll": "查看全部",
     "stylingTip": "小贴士：",
-    "undated": "未设日期",
     "wearToday": "今天穿",
     "wearTodayError": "记录今天穿着失败",
     "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "穿法，例如：半温莎结、袖子卷一折",
     "notesSaved": "备注已保存",
     "notesSaveError": "保存备注失败",
-    "notFound": "找不到这套穿搭。它可能已被删除，或属于其他人。"
+    "notFound": "找不到这套穿搭。它可能已被删除，或属于其他人。",
+    "removeWear": "移除",
+    "wearRemoved": "已移除这次穿着",
+    "wearRemoveError": "无法移除这次穿着，请稍后再试。"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",

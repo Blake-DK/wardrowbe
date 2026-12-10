@@ -5,6 +5,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.models.item import ClothingItem, ItemStatus
+from app.models.outfit import Outfit, OutfitSource, OutfitStatus, UserFeedback
 from app.services.outfit_service import OutfitService
 
 
@@ -72,40 +73,99 @@ async def test_lookbook_cards_carry_wear_count_and_last_worn_date(
 
 
 @pytest.mark.asyncio
-async def test_a_wear_the_user_said_did_not_happen_is_not_counted(
+async def test_a_wear_taken_back_is_not_counted(
     client: AsyncClient, db_session, test_user, auth_headers
 ):
     item_ids = await _items(db_session, test_user.id)
     template = await _template(client, auth_headers, item_ids, "Look")
     await _wear(client, auth_headers, template, "2026-10-01")
-    denied = await _wear(client, auth_headers, template, "2026-10-08")
-    response = await client.post(
-        f"/api/v1/outfits/{denied}/feedback",
-        json={"actually_worn": False},
-        headers=auth_headers,
+    await _wear(client, auth_headers, template, "2026-10-08")
+    wears = await client.get(f"/api/v1/outfits/{template}/wears", headers=auth_headers)
+    latest = wears.json()["wears"][0]
+    assert latest["worn_on"] == "2026-10-08"
+
+    response = await client.delete(
+        f"/api/v1/outfits/{template}/wears/{latest['id']}", headers=auth_headers
     )
-    assert response.status_code == 200
+    assert response.status_code == 204
 
     listed = await _lookbook(client, auth_headers)
-
     assert listed[template]["wear_count"] == 1
     assert listed[template]["last_worn_at"] == "2026-10-01"
+    # Only that day's item wears go: each item keeps the 1 October wear.
+    for item_id in item_ids:
+        item = await db_session.get(ClothingItem, UUID(item_id))
+        await db_session.refresh(item)
+        assert item.last_worn_at == date(2026, 10, 1)
 
 
 @pytest.mark.asyncio
-async def test_a_template_and_its_wear_on_one_page_each_count_their_own_wear(
+async def test_worn_copies_from_before_and_logged_wears_both_count(
     client: AsyncClient, db_session, test_user, auth_headers
 ):
     item_ids = await _items(db_session, test_user.id)
     template = await _template(client, auth_headers, item_ids, "Look")
-    wear = await _wear(client, auth_headers, template, "2026-10-01")
+    # A worn copy, as "Wear today" made them before outfit_wears existed.
+    copy = Outfit(
+        user_id=test_user.id,
+        occasion="casual",
+        scheduled_for=date(2026, 9, 20),
+        source=OutfitSource.manual,
+        status=OutfitStatus.pending,
+        cloned_from_outfit_id=UUID(template),
+    )
+    db_session.add(copy)
+    await db_session.flush()
+    db_session.add(UserFeedback(outfit_id=copy.id, accepted=True, worn_at=date(2026, 9, 20)))
+    await db_session.commit()
+    await _wear(client, auth_headers, template, "2026-10-01")
 
-    response = await client.get("/api/v1/outfits", headers=auth_headers)
-    listed = {outfit["id"]: outfit for outfit in response.json()["outfits"]}
+    listed = await _lookbook(client, auth_headers)
+    assert listed[template]["wear_count"] == 2
+    assert listed[template]["last_worn_at"] == "2026-10-01"
 
-    assert listed[template]["wear_count"] == 1
-    assert listed[wear]["wear_count"] == 1
-    assert listed[wear]["last_worn_at"] == "2026-10-01"
+    wears = await client.get(f"/api/v1/outfits/{template}/wears", headers=auth_headers)
+    assert [(w["worn_on"], w["copy_outfit_id"]) for w in wears.json()["wears"]] == [
+        ("2026-10-01", None),
+        ("2026-09-20", str(copy.id)),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_the_calendar_shows_a_saved_look_on_the_days_it_was_worn(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    template = await _template(client, auth_headers, item_ids, "Look")
+    await _wear(client, auth_headers, template, "2026-10-05")
+    await _wear(client, auth_headers, template, "2026-11-02")
+
+    october = await client.get(
+        "/api/v1/outfits",
+        params={"date_from": "2026-10-01", "date_to": "2026-10-31"},
+        headers=auth_headers,
+    )
+
+    looks = october.json()["worn_saved_looks"]
+    assert [(look["worn_on"], look["outfit"]["id"]) for look in looks] == [("2026-10-05", template)]
+
+
+@pytest.mark.asyncio
+async def test_someone_elses_wears_are_not_shown_or_removed(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    template = await _template(client, auth_headers, item_ids, "Look")
+    await _wear(client, auth_headers, template, "2026-10-05")
+
+    assert (
+        await client.get(f"/api/v1/outfits/{uuid4()}/wears", headers=auth_headers)
+    ).status_code == 404
+    response = await client.delete(
+        f"/api/v1/outfits/{template}/wears/{uuid4()}", headers=auth_headers
+    )
+    assert response.status_code == 404
+    assert response.json()["error_code"] == "OUTFIT_WEAR_NOT_FOUND"
 
 
 @pytest.mark.asyncio

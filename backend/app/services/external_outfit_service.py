@@ -1,6 +1,8 @@
 """Write surface for externally-authored outfits (suggestions and pairings).
 
-Authored rows are regular outfits with source='external'; no separate table.
+Authored rows are regular outfits with source='external'; no separate table. Their formality and
+season are filled from the items unless the author set them, and the rules' problems come back
+as warnings (outfit_model.outfit_warnings), not refusals.
 """
 
 from datetime import date
@@ -8,8 +10,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.outfit import PAIRING_OCCASION, Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import PAIRING_OCCASION, Outfit, OutfitKind, OutfitSource
 from app.models.user import User
+from app.services.outfit_model import create_outfit
 from app.services.studio_service import load_full_outfit, validate_item_ownership
 from app.utils.errors import CodedValueError
 from app.utils.timezone import get_user_today
@@ -39,14 +42,16 @@ class ExternalOutfitService:
         notes: str | None,
         vibe: str | None = None,
     ) -> Outfit:
-        await validate_item_ownership(self.db, user.id, ordered_item_ids)
-
-        outfit = Outfit(
+        items = await validate_item_ownership(self.db, user.id, ordered_item_ids)
+        return await create_outfit(
+            self.db,
             user_id=user.id,
+            item_ids=ordered_item_ids,
+            items=items,
             occasion=occasion,
-            scheduled_for=scheduled_for or get_user_today(user),
             source=OutfitSource.external,
-            status=OutfitStatus.pending,
+            kind=OutfitKind.suggestion,
+            scheduled_for=scheduled_for or get_user_today(user),
             name=name,
             source_item_id=source_item_id,
             reasoning=reasoning,
@@ -57,14 +62,6 @@ class ExternalOutfitService:
             notes=notes,
             vibe=vibe or None,
         )
-        self.db.add(outfit)
-        await self.db.flush()
-
-        for position, item_id in enumerate(ordered_item_ids):
-            self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item_id, position=position))
-
-        await self.db.flush()
-        return outfit
 
     async def create_suggestion(
         self,

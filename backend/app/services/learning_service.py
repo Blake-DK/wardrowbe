@@ -31,6 +31,7 @@ from app.models.learning import (
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
+from app.services.outfit_model import answered_clause, outfit_accepted
 from app.services.style_insights import RUN_KEY as AI_RUN_KEY
 from app.services.style_insights import ai_insights
 from app.utils.clothing import ITEM_ROLE
@@ -64,17 +65,13 @@ def _top_occasion_colors(counts: dict[str, int]) -> list[str]:
     return [color for color, _ in ranked[:3]]
 
 
-# Studio outfits stay pending with feedback.accepted set, so they must match on feedback too.
-_HAS_PROFILE_SIGNAL = or_(
-    Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
-    Outfit.feedback.has(UserFeedback.accepted.is_not(None)),
-)
+# Accepted and rejected are defined once, in outfit_model; studio outfits stay pending with
+# feedback.accepted set, and a worn outfit counts as accepted.
+_HAS_PROFILE_SIGNAL = answered_clause()
 
 
 def _outfit_accepted(outfit: Outfit) -> bool:
-    if outfit.status in (OutfitStatus.accepted, OutfitStatus.rejected):
-        return outfit.status == OutfitStatus.accepted
-    return bool(outfit.feedback and outfit.feedback.accepted)
+    return outfit_accepted(outfit) is True
 
 
 _HAS_PAIR_SIGNAL = or_(

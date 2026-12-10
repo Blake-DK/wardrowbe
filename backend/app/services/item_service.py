@@ -885,11 +885,15 @@ class ItemService:
         await self.db.flush()
         return histories
 
-    async def undo_outfit_wears(self, user_id: UUID, outfit_id: UUID) -> None:
+    async def undo_outfit_wears(
+        self, user_id: UUID, outfit_id: UUID, *, worn_on: date | None = None
+    ) -> None:
+        """Take back the item wears logged with an outfit; only those of `worn_on` when given."""
+        on_day = [ItemHistory.worn_at == worn_on] if worn_on is not None else []
         result = await self.db.execute(
             select(ItemHistory, ClothingItem)
             .join(ClothingItem, ClothingItem.id == ItemHistory.item_id)
-            .where(ItemHistory.outfit_id == outfit_id, ClothingItem.user_id == user_id)
+            .where(ItemHistory.outfit_id == outfit_id, ClothingItem.user_id == user_id, *on_day)
             .with_for_update(of=ClothingItem)
             .execution_options(populate_existing=True)
         )
