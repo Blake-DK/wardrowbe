@@ -292,7 +292,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                       type="button"
                       onClick={() => toggleItemSelection(item.id)}
                       className={cn(
-                        'relative aspect-square rounded-lg overflow-hidden border-2 transition-all',
+                        'relative aspect-square rounded-lg overflow-hidden border-2 bg-tile transition-all',
                         selectedItems.includes(item.id)
                           ? 'border-primary ring-2 ring-primary/20'
                           : 'border-border hover:border-muted-foreground/50'
@@ -302,7 +302,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                         src={item.thumbnail_url || item.image_url || item.image_path}
                         alt={item.name || typeLabel(item.type)}
                         fill
-                        className="object-cover"
+                        className="object-contain"
                         sizes="(max-width: 640px) 33vw, 25vw"
                         loading="lazy"
                       />
@@ -358,7 +358,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 {tc('back')}
               </Button>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={handleSkipWoreInstead}>
+                <Button variant="outline" onClick={handleSkipWoreInstead} disabled={submitFeedback.isPending}>
                   {tc('skip')}
                 </Button>
                 <Button

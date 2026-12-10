@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.schemas.color import ColorList
 from app.utils.garment_vocabulary import OCCASIONS
@@ -96,3 +96,9 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+
+    @model_validator(mode="after")
+    def _worn_answers_agree(self) -> "FeedbackRequest":
+        if self.worn and self.actually_worn is False:
+            raise ValueError("worn and actually_worn=false contradict each other")
+        return self

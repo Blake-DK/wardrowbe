@@ -48,14 +48,14 @@ export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
             >
               <X className="h-3 w-3" />
             </button>
-            <div className="aspect-square rounded-lg overflow-hidden border-2 border-primary/50 bg-background">
+            <div className="aspect-square rounded-lg overflow-hidden border-2 border-primary/50 bg-tile">
               {item.thumbnail_url || item.image_url ? (
                 <Image
                   src={(item.thumbnail_url || item.image_url)!}
                   alt={item.name || typeLabel(item.type)}
                   width={96}
                   height={96}
-                  className="object-cover w-full h-full"
+                  className="object-contain w-full h-full"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">

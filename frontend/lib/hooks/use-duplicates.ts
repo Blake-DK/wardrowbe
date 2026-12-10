@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
+import { invalidateItemListCaches } from '@/lib/hooks/cache-invalidation';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import type { Item } from '@/lib/types';
 
@@ -39,7 +40,7 @@ export function useKeepOne() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.duplicates });
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }

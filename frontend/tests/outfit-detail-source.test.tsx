@@ -209,6 +209,33 @@ describe('outfit detail source label', () => {
     outfit.items = []
   })
 
+  it('shows the whole photo of each outfit item instead of cropping it', () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
+    }
+    outfit.items = [
+      {
+        id: 'i1', type: 'dress', subtype: null, name: 'Maxi dress', primary_color: null,
+        colors: [], image_path: null, thumbnail_path: null, image_url: '/dress.jpg',
+        thumbnail_url: '/dress-thumb.jpg', layer_type: null, position: 1,
+      },
+    ]
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    const photo = screen.getByAltText('Maxi dress')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
+    expect(photo).not.toHaveClass('group-hover:scale-105')
+    outfit.items = []
+  })
+
   it('says the outfit cannot be found instead of loading forever', () => {
     outfitQuery.current = { data: undefined, isLoading: false, isError: true }
     render(

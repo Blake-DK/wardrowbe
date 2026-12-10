@@ -1,11 +1,30 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/hooks/query-keys';
 
-export function invalidateItemCaches(queryClient: QueryClient, itemId: string) {
+// Analytics counts items by status, type, colour and wears and lists them with name and
+// thumbnail, so any item change makes it stale.
+export function invalidateItemListCaches(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+}
+
+export function invalidateItemCaches(queryClient: QueryClient, itemId: string) {
+  invalidateItemListCaches(queryClient);
   queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId) });
   // The Duplicates page holds its own copies of items (photos, names).
   queryClient.invalidateQueries({ queryKey: queryKeys.duplicates });
+}
+
+// A deleted item is removed from every outfit that held it and from its learned pair scores
+// (both cascade). Pairings are outfits here, so the outfit keys cover them.
+export function invalidateDeletedItemCaches(queryClient: QueryClient) {
+  invalidateItemListCaches(queryClient);
+  queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+  queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.everyOutfit });
+  queryClient.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.learning.all });
 }
 
 export function invalidateItemWearCaches(queryClient: QueryClient, itemId: string) {
@@ -21,6 +40,7 @@ export function invalidateEveryItemWearCache(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.everyItem });
   queryClient.invalidateQueries({ queryKey: queryKeys.wearStats.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.wearHistory.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
 }
 
 // Outfit and calendar payloads embed each item's primary image, so they go

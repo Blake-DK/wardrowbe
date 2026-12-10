@@ -256,6 +256,11 @@ class OutfitService:
             feedback.style_rating = request.style_rating
         if request.comment is not None:
             feedback.comment = request.comment
+        if request.actually_worn is False and feedback.worn_at:
+            await ItemService(self.db).undo_outfit_wears(user.id, outfit.id)
+            feedback.worn_at = None
+        if request.worn and feedback.actually_worn is False and request.actually_worn is None:
+            feedback.actually_worn = None
         if request.worn and not feedback.worn_at:
             user_today = get_user_today(user)
             feedback.worn_at = user_today

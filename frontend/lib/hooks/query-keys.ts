@@ -14,6 +14,7 @@ const FAMILY_ITEMS = ['familyItems'] as const;
 const ANALYTICS = ['analytics'] as const;
 const LEARNING = ['learning'] as const;
 const ITEM = ['item'] as const;
+const OUTFIT = ['outfit'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
 const WEAR_HISTORY = ['wear-history'] as const;
 const PHOTO_MATCHING = ['photo-matching'] as const;
@@ -75,7 +76,8 @@ export const queryKeys = {
     infinite: (filters: OutfitFilters, pageSize: number) =>
       [...OUTFITS, 'infinite', filters, pageSize] as const,
   },
-  outfit: (outfitId: string) => ['outfit', outfitId] as const,
+  outfit: (outfitId: string) => [...OUTFIT, outfitId] as const,
+  everyOutfit: OUTFIT,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,
     month: (year: number, month: number, filters: OutfitFilters) =>
