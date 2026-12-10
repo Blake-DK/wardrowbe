@@ -399,7 +399,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       toast.success(t('actions.wearLogged'));
     } catch (error) {
       console.error('Failed to log wear:', error);
-      toast.error(t('actions.wearLogError'));
+      toast.error(describeError(error, t('actions.wearLogError')));
     }
   };
 
@@ -409,7 +409,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       toast.success(t('actions.washed'));
     } catch (error) {
       console.error('Failed to log wash:', error);
-      toast.error(t('actions.washError'));
+      toast.error(describeError(error, t('actions.washError')));
     }
   };
 
@@ -1298,7 +1298,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           size="sm"
                           className="h-7 text-xs"
                           onClick={handleLogWear}
-                          disabled={logWear.isPending || (wornOn !== null && wornOn > today)}
+                          disabled={logWear.isPending}
                         >
                           {logWear.isPending ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />

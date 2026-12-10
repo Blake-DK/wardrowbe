@@ -25,6 +25,7 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useLocale, useTranslations, type createTranslator } from 'next-intl';
 import type outfitsMessages from '@/messages/en/outfits.json';
+import { PHOTO_BACKGROUND } from '@/lib/colors';
 
 interface OutfitCardProps {
   outfit: Outfit;
@@ -170,13 +171,14 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               <div
                 key={`${item.id}-${idx}`}
                 className="relative rounded overflow-hidden bg-background"
+                style={item.thumbnail_url || item.image_url ? { backgroundColor: PHOTO_BACKGROUND } : undefined}
               >
                 {item.thumbnail_url || item.image_url ? (
                   <Image
                     src={(item.thumbnail_url || item.image_url)!}
                     alt={item.name || typeLabel(item.type)}
                     fill
-                    className="object-cover"
+                    className="object-contain"
                     sizes="(max-width: 640px) 25vw, 15vw"
                     loading="lazy"
                   />

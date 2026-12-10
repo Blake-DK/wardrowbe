@@ -145,3 +145,16 @@ describe('purchase details', () => {
     expect(api.patch).not.toHaveBeenCalled()
   })
 })
+
+describe('a refused wear or wash', () => {
+  it('says why, from the server error code', async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(new ApiError('x', 400, { error_code: 'WORN_DATE_IN_FUTURE' }))
+    renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: labels.actions.logWear }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(errorLabels.WORN_DATE_IN_FUTURE))
+
+    vi.mocked(api.post).mockRejectedValueOnce(new ApiError('x', 400, { error_code: 'ITEM_ALREADY_CLEAN' }))
+    fireEvent.click(screen.getByRole('button', { name: labels.actions.markWashed }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(errorLabels.ITEM_ALREADY_CLEAN))
+  })
+})
