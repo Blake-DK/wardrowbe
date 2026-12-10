@@ -496,11 +496,10 @@ class TestOrientExtraPhoto:
         assert result["status"] == "rotated"
         detect.assert_awaited_once()
         await db_session.refresh(extra)
-        assert (extra.image_path, extra.thumbnail_path, extra.medium_path) == (
-            paths["image_path"],
-            paths["thumbnail_path"],
-            paths["medium_path"],
-        )
+        # A turned photo gets new file names, and the replaced files are deleted.
+        for key in ("image_path", "thumbnail_path", "medium_path"):
+            assert getattr(extra, key) != paths[key]
+            assert not (tmp_path / paths[key]).exists()
         stored = Image.open(tmp_path / extra.image_path).convert("RGB")
         assert stored.size == size
         red, _, blue = stored.getpixel(red_at)
