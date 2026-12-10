@@ -228,7 +228,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
-  const [imageKey, setImageKey] = useState(0);
   // Where the photo is zoomed in, as percentages of its box; null when not zoomed.
   const [zoomAt, setZoomAt] = useState<{ x: number; y: number } | null>(null);
   const [editForm, setEditForm] = useState<EditForm>({
@@ -308,7 +307,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     if (!removal.running) return;
     removalStartedFor.current = null;
     invalidatePrimaryImageQueries(queryClient, itemId);
-    setImageKey((k) => k + 1);
     if (itemStatus === 'error' && itemKind === 'background_removal') {
       toast.error(t('actions.backgroundRemoveError'));
     }
@@ -316,7 +314,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
   useEffect(() => {
     setZoomAt(null);
-  }, [activeImageIndex, item?.id, imageKey]);
+  }, [activeImageIndex, item?.id, item?.image_url]);
 
   useEffect(() => {
     if (item) {
@@ -481,7 +479,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRotate = async (direction: 'cw' | 'ccw') => {
     try {
       await rotateImage.mutateAsync({ id: item.id, direction });
-      setImageKey((k) => k + 1);
       toast.success(t('actions.imageRotated'));
     } catch (error) {
       console.error('Failed to rotate image:', error);
@@ -504,7 +501,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRestoreOriginal = async () => {
     try {
       await restoreOriginal.mutateAsync(item.id);
-      setImageKey((k) => k + 1);
       toast.success(t('actions.originalRestored'));
     } catch (error) {
       console.error('Failed to restore original image:', error);
@@ -515,12 +511,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleReplaceImage = async (file: File) => {
     try {
       await replaceImage.mutateAsync({ itemId: item.id, file });
-      setImageKey((k) => k + 1);
       setActiveImageIndex(0);
       toast.success(t('actions.imageReplaced'));
     } catch (error) {
       console.error('Failed to replace image:', error);
-      toast.error(t('actions.imageReplaceError'));
+      toast.error(describeError(error, t('actions.imageReplaceError')));
     }
   };
 
@@ -774,14 +769,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               <div className="relative aspect-square sm:aspect-auto sm:h-96 bg-tile rounded-lg overflow-hidden" style={{ backgroundColor: PHOTO_BACKGROUND }}>
                 {(() => {
                   const allImages = [
-                    { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
+                    { url: imageUrl, id: 'primary' },
                     ...(item.additional_images || []).map((img) => ({ url: img.image_url, id: img.id })),
                   ];
                   const currentImage = allImages[activeImageIndex] || allImages[0];
                   return (
                     <>
                       <Image
-                        key={`${currentImage.id}-${imageKey}`}
+                        key={currentImage.id}
                         src={currentImage.url}
                         alt={item.name || typeLabel(item.type)}
                         fill
@@ -931,7 +926,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   enabled={!!features?.photo_search}
                   onAccepted={() => {
                     setActiveImageIndex(0);
-                    setImageKey((k) => k + 1);
                   }}
                 />
               )}

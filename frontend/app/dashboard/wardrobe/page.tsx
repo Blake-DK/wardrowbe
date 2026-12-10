@@ -31,7 +31,7 @@ import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { NoPhotoYet } from '@/components/shared/no-photo-yet';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useItemPages, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useBulkMoveItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserProfile, useUserTimezone } from '@/lib/hooks/use-user';
 import { useFamily } from '@/lib/hooks/use-family';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -495,6 +495,8 @@ function WardrobePageContent() {
   const moveTargets = (family?.members ?? []).filter((m) => m.id !== profile?.id);
   const removeBackground = useRemoveBackground();
   const aiUiEnabled = useAiUiEnabled();
+
+  usePhotoJobRefresh(items);
 
   // Get selected item: try from list first, then fetch individually (for deep-link from outfit pages)
   const listItem = detailItemId ? items.find((i) => i.id === detailItemId) || null : null;
