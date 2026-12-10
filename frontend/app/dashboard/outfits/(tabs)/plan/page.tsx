@@ -341,7 +341,7 @@ function OutfitCard({
                   isBase && 'border-primary/60 ring-2 ring-primary/20'
                 )}
               >
-                <div className="aspect-square relative">
+                <div className="aspect-square relative bg-tile">
                   {isBase && (
                     <Badge className="absolute top-2 left-2 z-10 bg-primary/95 text-primary-foreground text-[10px] px-2 py-0.5 shadow-sm">
                       {t('baseItem.basePiece')}
@@ -352,7 +352,7 @@ function OutfitCard({
                       src={item.thumbnail_url}
                       alt={item.name || typeLabel(item.type)}
                       fill
-                      className="object-cover group-hover:scale-105 transition-transform"
+                      className="object-contain"
                       sizes="(max-width: 640px) 50vw, 33vw"
                     />
                   ) : (
