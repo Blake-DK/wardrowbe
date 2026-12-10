@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FeedbackDialog } from '@/components/feedback-dialog';
 import { OutfitVoting } from '@/components/outfit-voting';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
-import { cn, formatRelativeDate } from '@/lib/utils';
+import { cn, formatDate, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -91,8 +91,30 @@ function getSourceBadge(outfit: Outfit, t: OutfitCardTranslator): {
   };
 }
 
+function getWearSummary(
+  outfit: Outfit,
+  t: OutfitCardTranslator,
+  locale: string,
+  today: string,
+): string {
+  const count = outfit.wear_count ?? 0;
+  const lastWorn = outfit.last_worn_at;
+  const sameYear = lastWorn?.slice(0, 4) === today.slice(0, 4);
+  const date = lastWorn
+    ? formatDate(lastWorn, locale, {
+        month: 'short',
+        day: 'numeric',
+        ...(sameYear ? {} : { year: 'numeric' }),
+      })
+    : '';
+  return t('wearSummary', { count, date });
+}
+
 function getMetaLabel(outfit: Outfit, t: OutfitCardTranslator, locale: string, today: string): string {
-  if (!outfit.scheduled_for) return t('lookbookTemplate');
+  if (!outfit.scheduled_for) {
+    if (outfit.wear_count == null) return t('lookbookTemplate');
+    return getWearSummary(outfit, t, locale, today);
+  }
   try {
     return formatRelativeDate(outfit.scheduled_for, locale, today);
   } catch {

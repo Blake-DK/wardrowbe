@@ -38,7 +38,8 @@
     "replacement": "대체",
     "studio": "스튜디오",
     "woreInsteadFallback": "{occasion} (대신 착용)",
-    "worn": "착용함"
+    "worn": "착용함",
+    "wearSummary": "{count, plural, =0 {아직 안 입음} other {# 번 입음, 최근 {date}}}"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -111,7 +112,8 @@
     "worn": "아직 착용한 코디가 없어요.",
     "saved": "아직 저장된 게 없어요. 만들거나 수락한 코디가 여기에 표시돼요.",
     "unanswered": "답을 기다리는 제안이 없어요.",
-    "dismissed": "거절한 제안이 없어요."
+    "dismissed": "거절한 제안이 없어요.",
+    "notWorn": "안 입은 룩북 룩이 없어요."
   },
   "filters": {
     "all": "전체",
@@ -121,7 +123,8 @@
     "worn": "착용함",
     "saved": "저장됨",
     "unanswered": "답하지 않은 제안",
-    "dismissed": "거절됨"
+    "dismissed": "거절됨",
+    "notWorn": "안 입은 룩"
   },
   "itemPicker": {
     "loadingMore": "더 불러오는 중...",
@@ -209,5 +212,11 @@
   },
   "search": "룩북 검색...",
   "title": "코디",
-  "totalCount": "총 {count}개"
+  "totalCount": "총 {count}개",
+  "sort": {
+    "label": "룩북 정렬",
+    "leastWorn": "가장 적게 입은 순",
+    "newest": "최신순",
+    "wornLongestAgo": "가장 오래 전에 입은 순"
+  }
 }
