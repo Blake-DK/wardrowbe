@@ -11,7 +11,7 @@ import {
 } from '@/lib/api';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
-import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
+import { invalidateItemListCaches, invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
 import type {
   Item,
   MatchingItem,
@@ -204,7 +204,7 @@ export function useRematchFromLink() {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });
@@ -286,7 +286,7 @@ export function useAddFromLabel() {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });
@@ -372,7 +372,7 @@ export function useApplyReceipt() {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.photoMatching.all });
     },
   });
