@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
-import { WardrobeGapsView } from '@/components/wardrobe-gaps'
+import { ShoppingListView, WardrobeGapsView } from '@/components/wardrobe-gaps'
 
 function renderWithClient(node: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -100,15 +100,34 @@ describe('WardrobeGapsView', () => {
   it('hides ideas and shop search when they are off', async () => {
     mockApi({ ai_text: false, photo_search: false })
     renderWithClient(<WardrobeGapsView />)
-
-    expect(await screen.findByText('Navy chinos')).toBeInTheDocument()
+    expect(await screen.findByText('staplesTitle')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /get/ })).not.toBeInTheDocument()
+    cleanup()
+
+    renderWithClient(<ShoppingListView />)
+    expect(await screen.findByText('Navy chinos')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /shop.find/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the shopping list on its own page, linked from Wardrobe gaps', async () => {
+    mockApi({ ai_text: false, photo_search: false })
+    renderWithClient(<WardrobeGapsView />)
+    expect(await screen.findByText('staplesTitle')).toBeInTheDocument()
+    expect(screen.queryByText('Navy chinos')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('addPlaceholder')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /openList/ })).toHaveAttribute('href', '/dashboard/shopping-list')
+    cleanup()
+
+    renderWithClient(<ShoppingListView />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'listTitle' })).toBeInTheDocument()
+    expect(screen.getByText('Navy chinos')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('addPlaceholder')).toBeInTheDocument()
+    expect(screen.queryByText('staplesTitle')).not.toBeInTheDocument()
   })
 
   it('lets the owner choose one of the products found', async () => {
     mockApi({ ai_text: false, photo_search: true })
-    renderWithClient(<WardrobeGapsView />)
+    renderWithClient(<ShoppingListView />)
 
     expect(await screen.findByText('Slim chinos')).toBeInTheDocument()
     const choices = screen.getAllByRole('button', { name: /choose/ })
@@ -148,7 +167,7 @@ describe('WardrobeGapsView', () => {
         })
       return json({ ...want, id: 'w2', title: 'Acme Relaxed Shirt' })
     })
-    renderWithClient(<WardrobeGapsView />)
+    renderWithClient(<ShoppingListView />)
 
     const input = await screen.findByLabelText('scanTag')
     fireEvent.change(input, { target: { files: [new File(['x'], 'tag.jpg', { type: 'image/jpeg' })] } })
@@ -185,7 +204,7 @@ describe('WardrobeGapsView', () => {
         })
       return json(want)
     })
-    renderWithClient(<WardrobeGapsView />)
+    renderWithClient(<ShoppingListView />)
 
     const entry = (await screen.findByText('Navy chinos')).closest('li') as HTMLElement
     expect(within(entry).getAllByText('£30').length).toBeGreaterThan(0)
