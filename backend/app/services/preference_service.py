@@ -15,11 +15,7 @@ from app.utils.preference_defaults import (
     DEFAULT_TEMPERATURE_UNIT,
     DEFAULT_VARIETY_LEVEL,
 )
-from app.utils.scales import (
-    DEFAULT_AVOID_REPEAT_DAYS,
-    DEFAULT_COLD_THRESHOLD,
-    DEFAULT_HOT_THRESHOLD,
-)
+from app.utils.scales import DEFAULT_AVOID_REPEAT_DAYS
 
 
 class PreferenceService:
@@ -46,8 +42,8 @@ class PreferenceService:
             default_occasion=DEFAULT_OCCASION,
             temperature_unit=DEFAULT_TEMPERATURE_UNIT,
             temperature_sensitivity=DEFAULT_TEMPERATURE_SENSITIVITY,
-            cold_threshold=DEFAULT_COLD_THRESHOLD,
-            hot_threshold=DEFAULT_HOT_THRESHOLD,
+            cold_threshold=None,
+            hot_threshold=None,
             layering_preference=DEFAULT_LAYERING_PREFERENCE,
             avoid_repeat_days=DEFAULT_AVOID_REPEAT_DAYS,
             prefer_underused_items=DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -67,6 +63,10 @@ class PreferenceService:
 
         update_data = data.model_dump(exclude_unset=True)
         update_data = self._strip_color_overlaps(update_data, preferences)
+        # Back to the location's own cold and hot temperatures: forget the person's own.
+        if update_data.pop("use_location_temperatures", None):
+            update_data["cold_threshold"] = None
+            update_data["hot_threshold"] = None
 
         for field, value in update_data.items():
             if field == "style_profile" and value is not None:

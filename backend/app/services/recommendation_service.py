@@ -24,6 +24,7 @@ from app.models.outfit import (
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.climate_service import with_climate_thresholds
 from app.services.item_scorer import (
     RECENTLY_SUGGESTED_DAYS,
     REMOVABLE_LAYER_TYPES,
@@ -969,7 +970,8 @@ class RecommendationService:
                     code="WEATHER_UNAVAILABLE",
                 ) from e
 
-        preferences = user.preferences
+        # Cold and hot are the person's own, or else their location's (20C is cold in Dubai).
+        preferences = await with_climate_thresholds(user, user.preferences)
         drop_legwear = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
             weather,

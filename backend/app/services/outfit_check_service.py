@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
 from app.services.ai_service import AIService, require_internal_ai
+from app.services.climate_service import with_climate_thresholds
 from app.services.item_scorer import get_season, rank_by_fit
 from app.services.studio_service import validate_item_ownership
 from app.services.weather_service import WeatherData, WeatherService, WeatherServiceError
@@ -271,7 +272,8 @@ class OutfitCheckService:
         items = list(result.scalars().all())
         if weather is not None:
             season = get_season(get_user_today(user).month, latitude)
-            order = rank_by_fit(items, weather, occasion, season, user.preferences, None)
+            prefs = await with_climate_thresholds(user, user.preferences)
+            order = rank_by_fit(items, weather, occasion, season, prefs, None)
             by_id = {item.id: item for item in items}
             items = [by_id[item_id] for item_id in order]
         else:

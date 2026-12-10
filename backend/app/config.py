@@ -242,6 +242,8 @@ class Settings(BaseSettings):
 
     # Weather
     openmeteo_url: str = Field(default="https://api.open-meteo.com/v1")
+    # Past weather, for what counts as cold and hot where each person lives.
+    openmeteo_archive_url: str = Field(default="https://archive-api.open-meteo.com/v1")
     geocoding_user_agent: str | None = Field(default=None)
 
     # Notifications - default ntfy channel (used when user has none configured)

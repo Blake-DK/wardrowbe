@@ -234,7 +234,13 @@
       "normal": "Normal"
     },
     "title": "Temperatur & Komfort",
-    "unit": "Temperatureinheit"
+    "unit": "Temperatureinheit",
+    "source": {
+      "own": "Deine eigenen Temperaturen.",
+      "location": "Aus dem Wetter des letzten Jahres an deinem Standort ermittelt. Ändere einen Wert, um eigene festzulegen.",
+      "default": "Die üblichen Standardwerte. Speichere oben deinen Standort, um Temperaturen für deinen Wohnort zu erhalten."
+    },
+    "useLocation": "Temperaturen meines Standorts verwenden"
   },
   "title": "Einstellungen",
   "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?",

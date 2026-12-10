@@ -16,6 +16,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "temperature_sensitivity": "normal",
     "cold_threshold": 10,
     "hot_threshold": 25,
+    "temperature_source": "default",
     "layering_preference": "moderate",
     "avoid_repeat_days": 7,
     "prefer_underused_items": True,
@@ -209,8 +210,11 @@ class TestPreferenceDefaults:
         assert response.status_code == 200
         assert response.json() == DEFAULT_PREFERENCES_RESPONSE
 
-    def test_null_columns_fall_back_to_defaults(self):
+    @pytest.mark.asyncio
+    async def test_null_columns_fall_back_to_defaults(self):
         fields = DEFAULT_PREFERENCES_RESPONSE.keys()
-        response = _build_preference_response(SimpleNamespace(**dict.fromkeys(fields)))
+        response = await _build_preference_response(
+            SimpleNamespace(**dict.fromkeys(fields)), SimpleNamespace()
+        )
 
         assert response.model_dump() == DEFAULT_PREFERENCES_RESPONSE

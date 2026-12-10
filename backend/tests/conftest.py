@@ -130,6 +130,13 @@ def _restore_app_logger():
 
 
 @pytest.fixture(autouse=True)
+def no_climate_lookups(monkeypatch):
+    """No test reaches the weather archive: a location's cold and hot fall back to the defaults
+    unless a test sets them."""
+    monkeypatch.setattr("app.services.climate_service._fetch", AsyncMock(return_value=None))
+
+
+@pytest.fixture(autouse=True)
 def tag_again_queue(monkeypatch):
     """The tagging queue a used or undone photo match sends the item to, mocked for every test."""
     redis = MagicMock(

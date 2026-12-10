@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { Loader2, Save, RotateCcw, Check, Plus, Trash2, ChevronUp, ChevronDown, Server, MapPin, Navigation, Ruler } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { TemperatureSource } from '@/components/settings/temperature-source';
+import { preferencesToSave } from '@/lib/temperature-source';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -562,7 +564,7 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     try {
-      await updatePreferences.mutateAsync(formData);
+      await updatePreferences.mutateAsync(preferencesToSave(formData, preferences));
       setHasChanges(false);
     } catch (error) {
       console.error('Failed to save preferences:', error);
@@ -983,6 +985,11 @@ export default function SettingsPage() {
                 );
               })()}
             </div>
+            <TemperatureSource
+              source={preferences?.temperature_source}
+              onUseLocation={() => updatePreferences.mutate({ use_location_temperatures: true })}
+              disabled={updatePreferences.isPending}
+            />
           </CardContent>
         </Card>
 

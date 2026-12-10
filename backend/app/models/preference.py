@@ -18,8 +18,6 @@ from app.utils.preference_defaults import (
 )
 from app.utils.scales import (
     DEFAULT_AVOID_REPEAT_DAYS,
-    DEFAULT_COLD_THRESHOLD,
-    DEFAULT_HOT_THRESHOLD,
 )
 
 if TYPE_CHECKING:
@@ -51,8 +49,9 @@ class UserPreference(Base):
     temperature_sensitivity: Mapped[str] = mapped_column(
         String(20), default=DEFAULT_TEMPERATURE_SENSITIVITY
     )
-    cold_threshold: Mapped[int] = mapped_column(Integer, default=DEFAULT_COLD_THRESHOLD)
-    hot_threshold: Mapped[int] = mapped_column(Integer, default=DEFAULT_HOT_THRESHOLD)
+    # None: worked out from the person's location (services/climate_service.py), else the default.
+    cold_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hot_threshold: Mapped[int | None] = mapped_column(Integer, nullable=True)
     layering_preference: Mapped[str] = mapped_column(
         String(20), default=DEFAULT_LAYERING_PREFERENCE
     )

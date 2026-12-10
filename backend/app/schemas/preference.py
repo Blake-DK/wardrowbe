@@ -182,6 +182,8 @@ class PreferenceUpdate(BaseModel):
     temperature_sensitivity: str | None = Field(default=None, pattern="^(low|normal|high)$")
     cold_threshold: int | None = Field(default=None, ge=COLD_THRESHOLD_MIN, le=COLD_THRESHOLD_MAX)
     hot_threshold: int | None = Field(default=None, ge=HOT_THRESHOLD_MIN, le=HOT_THRESHOLD_MAX)
+    # True clears the person's own cold and hot temperatures, so their location's apply again.
+    use_location_temperatures: bool | None = None
     layering_preference: str | None = Field(default=None, pattern="^(minimal|moderate|heavy)$")
     avoid_repeat_days: int | None = Field(
         default=None, ge=AVOID_REPEAT_DAYS_MIN, le=AVOID_REPEAT_DAYS_MAX
@@ -194,6 +196,9 @@ class PreferenceUpdate(BaseModel):
 
 
 class PreferenceResponse(PreferenceBase):
+    # Where cold_threshold and hot_threshold come from: the person's own values, their location's
+    # last year of weather, or the built-in defaults (no location, or the lookup failed).
+    temperature_source: Literal["own", "location", "default"] = "default"
     ai_endpoints: list[AIEndpointPublic] = Field(default_factory=list)
     shop_country: str | None = None
     excluded_item_ids: list[UUID] = Field(
