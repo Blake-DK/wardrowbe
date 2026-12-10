@@ -15,6 +15,7 @@ from app.schemas.auth import IDENTITY_TOKEN, TokenPayload
 from app.schemas.email import normalise_email
 from app.schemas.user import UserSyncRequest
 from app.utils.errors import Coded
+from app.utils.locale import NEW_USER_LOCALE
 
 # Reserved by RFC 2606, so a detached address can never be delivered to or claimed by a sign-in.
 DETACHED_EMAIL_DOMAIN = "detached.invalid"
@@ -455,6 +456,7 @@ class UserService:
             email_verified=email_verified,
             display_name=sync_data.display_name,
             avatar_url=sync_data.avatar_url,
+            locale=NEW_USER_LOCALE,
             last_login_at=datetime.now(UTC),
         )
         async with self._attempt_savepoint():

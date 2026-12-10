@@ -215,6 +215,7 @@ class TestAuthSync:
         assert data["is_new_user"] is True
         user = await user_of_subject(db_session, "new-user-123")
         assert user.avatar_url == stored_avatar
+        assert user.locale == "en-GB"
 
     @pytest.mark.asyncio
     async def test_sync_existing_user(self, client: AsyncClient, test_user):
