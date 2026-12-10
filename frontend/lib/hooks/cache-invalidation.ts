@@ -16,7 +16,7 @@ export function invalidateItemCaches(queryClient: QueryClient, itemId: string) {
 }
 
 // A deleted item is removed from every outfit that held it and from its learned pair scores
-// (both cascade), and pairings are outfits.
+// (both cascade). Pairings are outfits here, so the outfit keys cover them.
 export function invalidateDeletedItemCaches(queryClient: QueryClient) {
   invalidateItemListCaches(queryClient);
   queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
@@ -24,7 +24,6 @@ export function invalidateDeletedItemCaches(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.everyOutfit });
   queryClient.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.learning.all });
 }
 
