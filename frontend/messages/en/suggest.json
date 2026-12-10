@@ -87,7 +87,8 @@
     "feelsLike": "Feels {temp}°",
     "feelsLikeInline": "(feels {temp}°)",
     "rainChance": "{chance}% rain",
-    "windSpeed": "{speed} km/h"
+    "windSpeed": "{speed} km/h",
+    "whenSuggested": "Weather when suggested, {time}"
   },
   "weatherHints": {
     "cold": "Layer up - it's quite cold",

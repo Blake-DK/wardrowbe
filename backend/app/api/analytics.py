@@ -53,7 +53,8 @@ class AcceptanceRateTrend(BaseModel):
     total: int
     accepted: int
     rejected: int
-    rate: float
+    # None for a week with no accepted or dismissed outfit: there is no rate to show.
+    rate: float | None
 
 
 class WardrobeStats(BaseModel):
@@ -179,8 +180,9 @@ async def get_analytics(
 
     # === Wardrobe Stats ===
     # Total items and status breakdown
+    # The total counts what the Wardrobe page lists, so archived items are left out of it.
     items_query = select(
-        func.count(ClothingItem.id).label("total"),
+        func.sum(case((ClothingItem.is_archived.is_(False), 1), else_=0)).label("total"),
         func.sum(case((ClothingItem.status == ItemStatus.ready, 1), else_=0)).label("ready"),
         func.sum(case((ClothingItem.status == ItemStatus.processing, 1), else_=0)).label(
             "processing"
@@ -409,7 +411,7 @@ async def get_analytics(
                 total=week_total,
                 accepted=week_accepted,
                 rejected=week_rejected,
-                rate=round(week_accepted / week_responded * 100, 1) if week_responded > 0 else 0,
+                rate=round(week_accepted / week_responded * 100, 1) if week_responded > 0 else None,
             )
         )
 
@@ -525,5 +527,7 @@ async def spending_stats(db: AsyncSession, user_id: UUID) -> SpendingStats:
         by_type=[
             SpendingByType(type=t, total=_money(amount), count=count)
             for t, (amount, count) in sorted(types.items(), key=lambda kv: (-kv[1][0], kv[0]))
+            # Items bought for nothing (gifts) still count above, but a 0.00 row says nothing.
+            if _money(amount) > 0
         ],
     )

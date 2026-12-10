@@ -87,7 +87,8 @@
     "feelsLike": "Percepita {temp}°",
     "feelsLikeInline": "(percepita {temp}°)",
     "rainChance": "{chance}% pioggia",
-    "windSpeed": "{speed} km/h"
+    "windSpeed": "{speed} km/h",
+    "whenSuggested": "Meteo al momento del suggerimento, {time}"
   },
   "weatherHints": {
     "cold": "Vestiti a strati - fa piuttosto freddo",
