@@ -90,7 +90,10 @@ class User(Base):
         "Schedule", back_populates="user", cascade="all, delete-orphan"
     )
     clothing_items: Mapped[list["ClothingItem"]] = relationship(
-        "ClothingItem", back_populates="user", cascade="all, delete-orphan"
+        "ClothingItem",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        foreign_keys="ClothingItem.user_id",
     )
     outfits: Mapped[list["Outfit"]] = relationship(
         "Outfit", back_populates="user", cascade="all, delete-orphan"

@@ -208,6 +208,7 @@ def _swapped_query(user_id: UUID):
         .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
         .where(
             ClothingItem.user_id == user_id,
+            ClothingItem.deleted_at.is_(None),
             PhotoSuggestion.status == PhotoSuggestionStatus.accepted,
             PhotoSuggestion.reviewed_at.is_(None),
         )
@@ -220,6 +221,7 @@ def _waiting_query(user_id: UUID):
         .join(ClothingItem, ClothingItem.id == PhotoSuggestion.item_id)
         .where(
             ClothingItem.user_id == user_id,
+            ClothingItem.deleted_at.is_(None),
             PhotoSuggestion.status.in_(
                 [PhotoSuggestionStatus.pending, PhotoSuggestionStatus.options]
             ),
@@ -248,6 +250,7 @@ def _not_found_query(user_id: UUID):
         )
         .where(
             ClothingItem.user_id == user_id,
+            ClothingItem.deleted_at.is_(None),
             ClothingItem.is_archived.is_(False),
             ~swapped_in,
             or_(
@@ -262,6 +265,8 @@ def _running_hint_filter():
     return running_search_filter()
 
 
+# The page queries state deleted_at themselves (besides the filter in soft_delete.py) because
+# these counts run them as subqueries.
 async def _count(db: AsyncSession, query) -> int:
     return await db.scalar(select(func.count()).select_from(query.subquery())) or 0
 

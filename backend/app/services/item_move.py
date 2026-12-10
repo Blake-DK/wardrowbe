@@ -21,6 +21,7 @@ from app.models.learning import ItemPairScore
 from app.models.outfit import Outfit, OutfitItem
 from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion, PhotoSuggestionImage
 from app.models.preference import UserPreference
+from app.models.soft_delete import INCLUDE_DELETED
 from app.models.user import User
 from app.services.image_service import ImageService
 
@@ -70,7 +71,10 @@ async def _still_named(db: AsyncSession, paths: set[str]) -> set[str]:
     named = union_all(
         *(select(column.label("path")).where(column.in_(paths)) for column in FILE_COLUMNS)
     ).subquery()
-    return set((await db.scalars(select(named.c.path))).all())
+    # Items in Recently deleted still use their files.
+    return set(
+        (await db.scalars(select(named.c.path).execution_options(**{INCLUDE_DELETED: True}))).all()
+    )
 
 
 def _copy(root: Path, paths: list[str], old: str, new: str) -> list[Path]:

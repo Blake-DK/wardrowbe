@@ -154,10 +154,14 @@
     "rotateError": "Failed to queue rotation",
     "rotatePartialFailed": "{count, plural, one {Failed to queue # item for rotation} other {Failed to queue # items for rotation}}",
     "rotateQueued": "{count, plural, one {Queued # item for rotation} other {Queued # items for rotation}}",
-    "rotateSkipped": "{count, plural, one {# item skipped (already processing)} other {# items skipped (already processing)}}"
+    "rotateSkipped": "{count, plural, one {# item skipped (already processing)} other {# items skipped (already processing)}}",
+    "deleteSuccessDescription": "They are in Recently deleted.",
+    "undo": "Undo",
+    "undone": "{count, plural, one {# item restored} other {# items restored}}",
+    "undoError": "Couldn't restore the items."
   },
   "bulkDelete": {
-    "confirmDescription": "This will permanently delete the selected items and their images. This action cannot be undone.",
+    "confirmDescription": "They go to Recently deleted, where you can restore them until they are deleted for good.",
     "confirmTitle": "Delete {count, plural, one {# item} other {# items}}?",
     "confirmTitleAll": "Delete all {count, plural, one {# item} other {# items}}?"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "Failed to remove background",
       "backgroundRemoved": "Background removed",
       "deleteConfirm": "Delete this item?",
-      "deleteDescription": "This will permanently delete \"{name}\" from your wardrobe. This action cannot be undone.",
+      "deleteDescription": "\"{name}\" goes to Recently deleted, where you can restore it until it is deleted for good.",
       "deleteError": "Failed to delete item",
       "deleteErrorDescription": "Something went wrong. Please try again.",
       "deleteItem": "Delete item",
       "deleted": "Item deleted",
-      "deletedFallback": "Item removed from your wardrobe.",
-      "deletedWithName": "\"{name}\" has been removed.",
+      "deletedFallback": "Moved to Recently deleted.",
+      "deletedWithName": "\"{name}\" is in Recently deleted.",
       "editItem": "Edit item",
       "imageReplaceError": "Failed to replace image",
       "imageReplaced": "Image replaced",
@@ -288,7 +292,10 @@
       "moveError": "That didn't work. Please try again.",
       "tryOn": "Try on",
       "makeMainPhoto": "Make main photo",
-      "deletePhoto": "Delete photo"
+      "deletePhoto": "Delete photo",
+      "undo": "Undo",
+      "undone": "Item restored",
+      "undoError": "Couldn't restore the item."
     },
     "brand": "Brand",
     "size": "Size",
@@ -702,5 +709,29 @@
     "dismissError": "Couldn't save that.",
     "open": "Open"
   },
-  "quantityBadge": "{count, plural, other {# of these}}"
+  "quantityBadge": "{count, plural, other {# of these}}",
+  "recentlyDeleted": {
+    "link": "Recently deleted",
+    "title": "Recently deleted",
+    "back": "Wardrobe",
+    "description": "Deleted items stay here for {days} days, then they are deleted for good with their photos. Restoring an item brings it back as it was, in its outfits too.",
+    "empty": "Nothing has been deleted in the last {days} days.",
+    "loadError": "Couldn't load Recently deleted.",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "select": "Select {name}",
+    "restore": "Restore",
+    "restoreSelected": "Restore {count}",
+    "deleteForever": "Delete forever",
+    "deleteForeverSelected": "Delete {count} forever",
+    "deletedByOn": "Deleted by {name} on {date}",
+    "deletedOn": "Deleted on {date}",
+    "daysLeft": "{count, plural, =0 {Deleted for good today} one {# day left} other {# days left}}",
+    "restored": "{count, plural, one {# item restored} other {# items restored}}",
+    "restoreError": "Couldn't restore. Please try again.",
+    "deletedForever": "{count, plural, one {# item deleted for good} other {# items deleted for good}}",
+    "deleteForeverError": "Couldn't delete. Please try again.",
+    "confirmForeverTitle": "{count, plural, one {Delete # item forever?} other {Delete # items forever?}}",
+    "confirmForeverDescription": "This can't be undone: the items and their photos are deleted for good."
+  }
 }

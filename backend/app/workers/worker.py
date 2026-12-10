@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
+from app.services.item_service import ItemService
 from app.services.item_types import refresh_custom_types
 from app.workers.achievements import check_achievements
 from app.workers.db import close_db, get_db_session, init_db
@@ -124,6 +125,16 @@ async def recover_stale_processing_items(ctx: dict) -> None:
         await db.close()
 
 
+async def purge_deleted_items(ctx: dict) -> None:
+    """Delete for good, photo files included, every item that has been in Recently deleted
+    longer than deleted_item_retention_days."""
+    async with get_db_session(ctx) as db:
+        purged = await ItemService(db).purge_expired(get_settings().deleted_item_retention_days)
+        await db.commit()
+    if purged:
+        logger.info("Deleted %d items for good after their time in Recently deleted", purged)
+
+
 async def startup(ctx: dict) -> None:
     configure_logging(get_settings())
     logger.info("Worker starting up...")
@@ -164,6 +175,7 @@ class WorkerSettings:
         check_wash_reminders,
         update_learning_profiles,
         check_achievements,
+        purge_deleted_items,
     ]
 
     cron_jobs = [
@@ -173,6 +185,7 @@ class WorkerSettings:
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(check_achievements, minute=50),
+        cron(purge_deleted_items, hour=3, minute=40),
     ]
 
     on_startup = startup

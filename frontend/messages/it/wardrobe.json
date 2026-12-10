@@ -154,10 +154,14 @@
     "rotateError": "Impossibile mettere in coda la rotazione",
     "rotatePartialFailed": "{count, plural, one {Impossibile mettere in coda # capo per la rotazione} other {Impossibile mettere in coda # capi per la rotazione}}",
     "rotateQueued": "{count, plural, one {# capo messo in coda per la rotazione} other {# capi messi in coda per la rotazione}}",
-    "rotateSkipped": "{count, plural, one {# capo saltato (già in elaborazione)} other {# capi saltati (già in elaborazione)}}"
+    "rotateSkipped": "{count, plural, one {# capo saltato (già in elaborazione)} other {# capi saltati (già in elaborazione)}}",
+    "deleteSuccessDescription": "Sono in \"Eliminati di recente\".",
+    "undo": "Annulla",
+    "undone": "{count, plural, one {# capo ripristinato} other {# capi ripristinati}}",
+    "undoError": "Impossibile ripristinare i capi."
   },
   "bulkDelete": {
-    "confirmDescription": "Questo eliminerà definitivamente i capi selezionati e le relative immagini. Questa azione non può essere annullata.",
+    "confirmDescription": "Finiscono in \"Eliminati di recente\", dove puoi ripristinarli finché non vengono eliminati definitivamente.",
     "confirmTitle": "Eliminare {count, plural, one {# capo} other {# capi}}?",
     "confirmTitleAll": "{count, plural, one {Eliminare # capo?} other {Eliminare tutti i capi (#)?}}"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "Rimozione sfondo fallita",
       "backgroundRemoved": "Sfondo rimosso",
       "deleteConfirm": "Eliminare questo capo?",
-      "deleteDescription": "Questo eliminerà definitivamente \"{name}\" dal tuo guardaroba. Questa azione non può essere annullata.",
+      "deleteDescription": "\"{name}\" finisce in \"Eliminati di recente\", dove puoi ripristinarlo finché non viene eliminato definitivamente.",
       "deleteError": "Eliminazione capo fallita",
       "deleteErrorDescription": "Qualcosa è andato storto. Riprova.",
       "deleteItem": "Elimina capo",
       "deleted": "Capo eliminato",
-      "deletedFallback": "Capo rimosso dal tuo guardaroba.",
-      "deletedWithName": "\"{name}\" è stato rimosso.",
+      "deletedFallback": "Spostato in \"Eliminati di recente\".",
+      "deletedWithName": "\"{name}\" è in \"Eliminati di recente\".",
       "editItem": "Modifica capo",
       "imageReplaceError": "Sostituzione immagine fallita",
       "imageReplaced": "Immagine sostituita",
@@ -288,7 +292,10 @@
       "moveError": "Non ha funzionato. Riprova.",
       "tryOn": "Prova",
       "makeMainPhoto": "Imposta come foto principale",
-      "deletePhoto": "Elimina foto"
+      "deletePhoto": "Elimina foto",
+      "undo": "Annulla",
+      "undone": "Capo ripristinato",
+      "undoError": "Impossibile ripristinare il capo."
     },
     "brand": "Marca",
     "size": "Taglia",
@@ -702,5 +709,29 @@
     "dismissError": "Impossibile salvare.",
     "open": "Apri"
   },
-  "quantityBadge": "{count, plural, other {# pezzi}}"
+  "quantityBadge": "{count, plural, other {# pezzi}}",
+  "recentlyDeleted": {
+    "link": "Eliminati di recente",
+    "title": "Eliminati di recente",
+    "back": "Guardaroba",
+    "description": "I capi eliminati restano qui per {days} giorni, poi vengono eliminati definitivamente con le loro foto. Ripristinare un capo lo riporta com'era, anche nei suoi outfit.",
+    "empty": "Non è stato eliminato nulla negli ultimi {days} giorni.",
+    "loadError": "Impossibile caricare \"Eliminati di recente\".",
+    "selectAll": "Seleziona tutto",
+    "clearSelection": "Annulla selezione",
+    "select": "Seleziona {name}",
+    "restore": "Ripristina",
+    "restoreSelected": "Ripristina {count}",
+    "deleteForever": "Elimina definitivamente",
+    "deleteForeverSelected": "Elimina {count} definitivamente",
+    "deletedByOn": "Eliminato da {name} il {date}",
+    "deletedOn": "Eliminato il {date}",
+    "daysLeft": "{count, plural, =0 {Eliminato definitivamente oggi} one {Ancora # giorno} other {Ancora # giorni}}",
+    "restored": "{count, plural, one {# capo ripristinato} other {# capi ripristinati}}",
+    "restoreError": "Ripristino non riuscito. Riprova.",
+    "deletedForever": "{count, plural, one {# capo eliminato definitivamente} other {# capi eliminati definitivamente}}",
+    "deleteForeverError": "Eliminazione non riuscita. Riprova.",
+    "confirmForeverTitle": "{count, plural, one {Eliminare definitivamente # capo?} other {Eliminare definitivamente # capi?}}",
+    "confirmForeverDescription": "Non si può annullare: i capi e le loro foto vengono eliminati definitivamente."
+  }
 }

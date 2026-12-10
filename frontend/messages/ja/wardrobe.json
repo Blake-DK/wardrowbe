@@ -154,10 +154,14 @@
     "rotateError": "回転のキュー追加に失敗しました",
     "rotatePartialFailed": "{count, plural, one {# 件の回転のキュー追加に失敗しました} other {# 件の回転のキュー追加に失敗しました}}",
     "rotateQueued": "{count, plural, one {# 件を回転のキューに追加しました} other {# 件を回転のキューに追加しました}}",
-    "rotateSkipped": "{count, plural, one {# 件はすでに処理中のためスキップしました} other {# 件はすでに処理中のためスキップしました}}"
+    "rotateSkipped": "{count, plural, one {# 件はすでに処理中のためスキップしました} other {# 件はすでに処理中のためスキップしました}}",
+    "deleteSuccessDescription": "「最近削除した項目」に移動しました。",
+    "undo": "元に戻す",
+    "undone": "{count, plural, other {#件のアイテムを復元しました}}",
+    "undoError": "アイテムを復元できませんでした。"
   },
   "bulkDelete": {
-    "confirmDescription": "選択したアイテムと画像を完全に削除します。この操作は取り消せません。",
+    "confirmDescription": "「最近削除した項目」に移動します。完全に削除されるまで、そこから復元できます。",
     "confirmTitle": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を削除しますか？",
     "confirmTitleAll": "すべての{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を削除しますか？"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "背景の削除に失敗しました",
       "backgroundRemoved": "背景を削除しました",
       "deleteConfirm": "このアイテムを削除しますか？",
-      "deleteDescription": "「{name}」がワードローブから完全に削除されます。この操作は取り消せません。",
+      "deleteDescription": "「{name}」は「最近削除した項目」に移動します。完全に削除されるまで、そこから復元できます。",
       "deleteError": "アイテムの削除に失敗しました",
       "deleteErrorDescription": "エラーが発生しました。もう一度お試しください。",
       "deleteItem": "アイテムを削除",
       "deleted": "アイテムを削除しました",
-      "deletedFallback": "ワードローブから削除しました。",
-      "deletedWithName": "「{name}」を削除しました。",
+      "deletedFallback": "「最近削除した項目」に移動しました。",
+      "deletedWithName": "「{name}」は「最近削除した項目」にあります。",
       "editItem": "アイテムを編集",
       "imageReplaceError": "画像の置き換えに失敗しました",
       "imageReplaced": "画像を置き換えました",
@@ -288,7 +292,10 @@
       "moveError": "うまくいきませんでした。もう一度お試しください。",
       "tryOn": "試着する",
       "makeMainPhoto": "メイン写真にする",
-      "deletePhoto": "写真を削除"
+      "deletePhoto": "写真を削除",
+      "undo": "元に戻す",
+      "undone": "アイテムを復元しました",
+      "undoError": "アイテムを復元できませんでした。"
     },
     "brand": "ブランド",
     "size": "サイズ",
@@ -702,5 +709,29 @@
     "dismissError": "保存できませんでした。",
     "open": "開く"
   },
-  "quantityBadge": "{count, plural, other {#点}}"
+  "quantityBadge": "{count, plural, other {#点}}",
+  "recentlyDeleted": {
+    "link": "最近削除した項目",
+    "title": "最近削除した項目",
+    "back": "ワードローブ",
+    "description": "削除したアイテムはここに{days}日間残り、その後写真とともに完全に削除されます。復元すると、コーディネートも含めて元のとおりに戻ります。",
+    "empty": "過去{days}日間に削除したものはありません。",
+    "loadError": "「最近削除した項目」を読み込めませんでした。",
+    "selectAll": "すべて選択",
+    "clearSelection": "選択を解除",
+    "select": "{name}を選択",
+    "restore": "復元",
+    "restoreSelected": "{count}件を復元",
+    "deleteForever": "完全に削除",
+    "deleteForeverSelected": "{count}件を完全に削除",
+    "deletedByOn": "{date}に{name}が削除",
+    "deletedOn": "{date}に削除",
+    "daysLeft": "{count, plural, =0 {今日完全に削除されます} other {残り#日}}",
+    "restored": "{count, plural, other {#件のアイテムを復元しました}}",
+    "restoreError": "復元できませんでした。もう一度お試しください。",
+    "deletedForever": "{count, plural, other {#件のアイテムを完全に削除しました}}",
+    "deleteForeverError": "削除できませんでした。もう一度お試しください。",
+    "confirmForeverTitle": "{count, plural, other {#件のアイテムを完全に削除しますか？}}",
+    "confirmForeverDescription": "この操作は元に戻せません。アイテムと写真が完全に削除されます。"
+  }
 }

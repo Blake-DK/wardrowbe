@@ -29,6 +29,7 @@ from app.config import PHOTO_BACKGROUND_RGB, get_settings
 from app.mcp.runtime import READ_ONLY, ToolContext, tool_context
 from app.models.item import ClothingItem
 from app.models.photo_suggestion import PhotoSearchHint
+from app.models.soft_delete import INCLUDE_DELETED
 from app.schemas.color import ColorName
 from app.schemas.item import ItemCreate
 from app.services.duplicates import find_duplicate_groups
@@ -96,24 +97,26 @@ def _summary(item: ClothingItem) -> dict:
         "type": item.type,
         "primary_color": item.primary_color,
         "is_archived": item.is_archived,
+        "is_deleted": item.deleted_at is not None,
     }
 
 
 class _Wardrobe:
-    """The user's items, archived ones too, indexed for the duplicate checks."""
+    """The user's items, archived and recently deleted ones too, indexed for the duplicate
+    checks. An item still in the wardrobe wins over a deleted one with the same details."""
 
     def __init__(self, items: list[ClothingItem], hint_urls: dict[UUID, set[str]]) -> None:
         self.by_order: dict[tuple[str, str], ClothingItem] = {}
         self.by_article: dict[str, ClothingItem] = {}
         self.by_url: dict[str, ClothingItem] = {}
         self.by_name: dict[tuple[str, str], ClothingItem] = {}
-        for item in items:
+        for item in sorted(items, key=lambda i: i.deleted_at is not None):
             self.add(item, hint_urls.get(item.id, set()))
 
     def add(self, item: ClothingItem, urls: set[str]) -> None:
         tags = item.tags or {}
         if tags.get("order_ref") and tags.get("order_line"):
-            self.by_order[(tags["order_ref"], tags["order_line"])] = item
+            self.by_order.setdefault((tags["order_ref"], tags["order_line"]), item)
         if _key(tags.get("article_number")):
             self.by_article.setdefault(_key(tags["article_number"]), item)
         for url in {tags.get("source_url"), *urls}:
@@ -124,17 +127,30 @@ class _Wardrobe:
 
     def check(self, order_ref: str | None, line_key: str, line: PurchaseLine) -> dict:
         """already_imported: this order line was added before. owned: an item looks like the
-        same product. new: nothing found."""
+        same product. deleted: the match is in Recently deleted, to restore rather than add
+        again. new: nothing found."""
         if order_ref and (item := self.by_order.get((order_ref, line_key))):
-            return {"status": "already_imported", "item": _summary(item), "matched_on": "order"}
+            return _found(item, "already_imported", "order")
         for matched_on, item in (
             ("article_number", self.by_article.get(_key(line.article_number))),
             ("product_url", self.by_url.get(_url_key(line.product_url))),
             ("brand_and_name", self.by_name.get((_key(line.brand), _key(line.description)[:100]))),
         ):
             if item is not None and (matched_on != "brand_and_name" or _key(line.brand)):
-                return {"status": "owned", "item": _summary(item), "matched_on": matched_on}
+                return _found(item, "owned", matched_on)
         return {"status": "new"}
+
+
+def _found(item: ClothingItem, status: str, matched_on: str) -> dict:
+    if item.deleted_at is not None:
+        return {
+            "status": "deleted",
+            "item": _summary(item),
+            "matched_on": matched_on,
+            "note": "A deleted copy of this item is in Recently deleted: restore it with "
+            "restore_deleted_item instead of adding it again.",
+        }
+    return {"status": status, "item": _summary(item), "matched_on": matched_on}
 
 
 async def _owner(ctx: ToolContext, for_member: str | None) -> UUID:
@@ -149,15 +165,23 @@ async def _owner(ctx: ToolContext, for_member: str | None) -> UUID:
 
 async def _wardrobe(ctx: ToolContext, owner_id: UUID) -> _Wardrobe:
     items = list(
-        (await ctx.db.scalars(select(ClothingItem).where(ClothingItem.user_id == owner_id))).all()
+        (
+            await ctx.db.scalars(
+                select(ClothingItem)
+                .where(ClothingItem.user_id == owner_id)
+                .execution_options(**{INCLUDE_DELETED: True})
+            )
+        ).all()
     )
     hint_urls: dict[UUID, set[str]] = {}
     for item_id, url in (
         await ctx.db.execute(
-            select(PhotoSearchHint.item_id, PhotoSearchHint.product_url).where(
+            select(PhotoSearchHint.item_id, PhotoSearchHint.product_url)
+            .where(
                 PhotoSearchHint.item_id.in_([i.id for i in items]),
                 PhotoSearchHint.product_url.is_not(None),
             )
+            .execution_options(**{INCLUDE_DELETED: True})
         )
     ).all():
         hint_urls.setdefault(item_id, set()).add(url)
@@ -229,8 +253,9 @@ def register(mcp: MCPServer) -> None:
         "zara:12345"). for_member checks a family member's wardrobe instead of the user's
         (first name, display name, email or id): pass the same one you will import into.
         Status already_imported means this order line was added before; owned means an item
-        with the same article number, product link, or brand and name exists; new means
-        nothing found."""
+        with the same article number, product link, or brand and name exists; deleted means
+        that item is in Recently deleted (offer restore_deleted_item rather than a new item);
+        new means nothing found."""
         if not 1 <= len(lines) <= MAX_LINES:
             raise ToolError(f"Send 1 to {MAX_LINES} lines at a time")
         lines = await _with_resolved_links(lines)
@@ -254,7 +279,9 @@ def register(mcp: MCPServer) -> None:
     ) -> dict:
         """Add clothes the user bought, e.g. from order confirmation emails. Never adds a
         line twice: a line already imported or matching an owned item is skipped unless
-        force_new is set, and reported with that item. A line with item_id adds the order's
+        force_new is set, and reported with that item. A line matching an item in Recently
+        deleted is skipped the same way, with status deleted: offer to restore that item with
+        restore_deleted_item. A line with item_id adds the order's
         details to that item instead. New items get a plain stand-in photo and a search for
         the product's own photos when photo search is on. order_ref is the shop's order
         number, prefixed with the shop (e.g. "zara:12345"): pass it so a later import of the
@@ -312,7 +339,7 @@ def register(mcp: MCPServer) -> None:
                     continue
                 found = wardrobe.check(ref, key, line)
                 if found["status"] == "already_imported" or (
-                    found["status"] == "owned" and not line.force_new
+                    found["status"] in ("owned", "deleted") and not line.force_new
                 ):
                     results.append({"description": line.description, **found, "skipped": True})
                     continue

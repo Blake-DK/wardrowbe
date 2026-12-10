@@ -154,10 +154,14 @@
     "rotateError": "Échec de la mise en file d’attente de la rotation",
     "rotatePartialFailed": "{count, plural, one {Échec de la mise en file d’attente de # article pour rotation} other {Échec de la mise en file d’attente de # articles pour rotation}}",
     "rotateQueued": "{count, plural, one {# article mis en file d’attente pour rotation} other {# articles mis en file d’attente pour rotation}}",
-    "rotateSkipped": "{count, plural, one {# article ignoré (déjà en cours de traitement)} other {# articles ignorés (déjà en cours de traitement)}}"
+    "rotateSkipped": "{count, plural, one {# article ignoré (déjà en cours de traitement)} other {# articles ignorés (déjà en cours de traitement)}}",
+    "deleteSuccessDescription": "Ils sont dans « Supprimés récemment ».",
+    "undo": "Annuler",
+    "undone": "{count, plural, one {# article restauré} other {# articles restaurés}}",
+    "undoError": "Impossible de restaurer les articles."
   },
   "bulkDelete": {
-    "confirmDescription": "Cela supprimera définitivement les articles sélectionnés et leurs images. Cette action est irréversible.",
+    "confirmDescription": "Ils vont dans « Supprimés récemment », où vous pouvez les restaurer jusqu'à leur suppression définitive.",
     "confirmTitle": "{count, plural, one {Supprimer # article ?} other {Supprimer # articles ?}}",
     "confirmTitleAll": "{count, plural, one {Supprimer # article ?} other {Supprimer tous les # articles ?}}"
   },
@@ -258,13 +262,13 @@
       "backgroundRemoveError": "Échec de la suppression de l'arrière-plan",
       "backgroundRemoved": "Arrière-plan supprimé",
       "deleteConfirm": "Supprimer cet article ?",
-      "deleteDescription": "Cela supprimera définitivement « {name} » de votre garde-robe. Cette action est irréversible.",
+      "deleteDescription": "« {name} » va dans « Supprimés récemment », où vous pouvez le restaurer jusqu'à sa suppression définitive.",
       "deleteError": "Échec de la suppression de l'article",
       "deleteErrorDescription": "Un problème est survenu. Veuillez réessayer.",
       "deleteItem": "Supprimer l'article",
       "deleted": "Article supprimé",
-      "deletedFallback": "Article retiré de votre garde-robe.",
-      "deletedWithName": "« {name} » a été retiré.",
+      "deletedFallback": "Déplacé dans « Supprimés récemment ».",
+      "deletedWithName": "« {name} » est dans « Supprimés récemment ».",
       "editItem": "Modifier l'article",
       "imageReplaceError": "Échec du remplacement de l'image",
       "imageReplaced": "Image remplacée",
@@ -288,7 +292,10 @@
       "moveError": "Cela n'a pas fonctionné. Veuillez réessayer.",
       "tryOn": "Essayer",
       "makeMainPhoto": "Définir comme photo principale",
-      "deletePhoto": "Supprimer la photo"
+      "deletePhoto": "Supprimer la photo",
+      "undo": "Annuler",
+      "undone": "Article restauré",
+      "undoError": "Impossible de restaurer le article."
     },
     "brand": "Marque",
     "size": "Taille",
@@ -702,5 +709,29 @@
     "dismissError": "Impossible d'enregistrer.",
     "open": "Ouvrir"
   },
-  "quantityBadge": "{count, plural, other {# exemplaires}}"
+  "quantityBadge": "{count, plural, other {# exemplaires}}",
+  "recentlyDeleted": {
+    "link": "Supprimés récemment",
+    "title": "Supprimés récemment",
+    "back": "Garde-robe",
+    "description": "Les articles supprimés restent ici {days} jours, puis ils sont supprimés définitivement avec leurs photos. Restaurer un article le remet tel qu'il était, y compris dans ses tenues.",
+    "empty": "Rien n'a été supprimé ces {days} derniers jours.",
+    "loadError": "Impossible de charger « Supprimés récemment ».",
+    "selectAll": "Tout sélectionner",
+    "clearSelection": "Effacer la sélection",
+    "select": "Sélectionner {name}",
+    "restore": "Restaurer",
+    "restoreSelected": "Restaurer {count}",
+    "deleteForever": "Supprimer définitivement",
+    "deleteForeverSelected": "Supprimer {count} définitivement",
+    "deletedByOn": "Supprimé par {name} le {date}",
+    "deletedOn": "Supprimé le {date}",
+    "daysLeft": "{count, plural, =0 {Supprimé définitivement aujourd'hui} one {Encore # jour} other {Encore # jours}}",
+    "restored": "{count, plural, one {# article restauré} other {# articles restaurés}}",
+    "restoreError": "Échec de la restauration. Veuillez réessayer.",
+    "deletedForever": "{count, plural, one {# article supprimé définitivement} other {# articles supprimés définitivement}}",
+    "deleteForeverError": "Échec de la suppression. Veuillez réessayer.",
+    "confirmForeverTitle": "{count, plural, one {Supprimer définitivement # article ?} other {Supprimer définitivement # articles ?}}",
+    "confirmForeverDescription": "Action irréversible : les articles et leurs photos sont supprimés définitivement."
+  }
 }

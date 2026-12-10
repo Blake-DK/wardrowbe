@@ -168,6 +168,13 @@ class ClothingItem(Base):
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archive_reason: Mapped[str | None] = mapped_column(String(50))
+    # Deleted items stay for a while in Recently deleted, hidden from every query (see
+    # soft_delete.py), with their photos, history and outfit places, until restored or purged.
+    # deleted_by is the person who pressed Delete, also when they were switched to the owner.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -175,7 +182,10 @@ class ClothingItem(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship("User", back_populates="clothing_items")
+    user: Mapped["User"] = relationship(
+        "User", back_populates="clothing_items", foreign_keys=[user_id]
+    )
+    deleted_by: Mapped[Optional["User"]] = relationship("User", foreign_keys=[deleted_by_id])
     wear_history: Mapped[list["ItemHistory"]] = relationship(
         "ItemHistory", back_populates="item", cascade="all, delete-orphan"
     )

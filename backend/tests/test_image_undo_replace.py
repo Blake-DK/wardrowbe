@@ -293,6 +293,15 @@ class TestDeleteCleansBackup:
 
         response = await client.delete(f"/api/v1/items/{item_with_image.id}", headers=auth_headers)
         assert response.status_code == 204
+        # In Recently deleted the item keeps its files, backup included, until deleted for good.
+        assert ImageService().get_image_path(backup_path).exists()
+
+        response = await client.post(
+            "/api/v1/items/deleted/delete-forever",
+            json={"item_ids": [str(item_with_image.id)]},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
         assert not ImageService().get_image_path(backup_path).exists()
 
 

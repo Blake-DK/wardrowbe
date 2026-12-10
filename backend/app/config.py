@@ -278,6 +278,9 @@ class Settings(BaseSettings):
     # walked in batches via the response cursor rather than rejected.
     max_bulk_action_count: int = Field(default=200, ge=1)
 
+    # How long a deleted item stays in Recently deleted before the daily purge deletes it for good.
+    deleted_item_retention_days: int = Field(default=30, ge=1)
+
     # Background removal
     bg_removal_provider: str = Field(default="rembg")  # "rembg" or "http"
     bg_removal_model: str = Field(default="u2net")  # rembg model name

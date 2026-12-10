@@ -61,3 +61,7 @@ __all__ = [
     "TryOnPhoto",
     "WantStatus",
 ]
+
+# Registers the filter that hides deleted items from every query; imported last because it
+# reads the models above.
+from app.models import soft_delete  # noqa: E402, F401

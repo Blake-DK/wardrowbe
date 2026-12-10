@@ -1,5 +1,6 @@
 import pytest
 
+from app.services.item_service import ItemService
 from app.utils.timezone import get_user_today
 
 
@@ -10,6 +11,26 @@ async def test_archive_and_restore(call_tool, make_item, test_user):
     assert archived["status"] == "archived"
     restored = await call_tool("restore_item", {"item_id": str(item.id)})
     assert restored["status"] == "ready"
+
+
+@pytest.mark.asyncio
+async def test_list_and_restore_deleted_items(
+    call_tool, call_tool_raw, make_item, test_user, db_session
+):
+    item = await make_item(test_user)
+    await ItemService(db_session).delete(item, test_user.id)
+    await db_session.commit()
+
+    listed = await call_tool("list_deleted_items")
+    assert [row["id"] for row in listed["items"]] == [str(item.id)]
+    assert listed["items"][0]["purge_at"] is not None
+    assert (await call_tool_raw("get_item", {"item_id": str(item.id)}))["isError"] is True
+
+    restored = await call_tool("restore_deleted_item", {"item_id": str(item.id)})
+    assert restored["id"] == str(item.id)
+    assert (await call_tool("list_deleted_items"))["items"] == []
+    missing = await call_tool_raw("restore_deleted_item", {"item_id": str(item.id)})
+    assert missing["isError"] is True
 
 
 @pytest.mark.asyncio

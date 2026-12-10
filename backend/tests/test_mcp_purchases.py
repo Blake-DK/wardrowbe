@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.models.item import ClothingItem
 from app.models.photo_suggestion import PhotoSearchHint, PhotoSuggestion
+from app.services.item_service import ItemService
 from app.services.photo_suggestion_service import LABEL_ONLY, RECEIPT_LINE
 from tests.test_move_item import _family
 from tests.test_photo_search import _active_settings
@@ -104,6 +105,27 @@ async def test_an_item_owned_already_is_skipped_unless_forced(
     forced = await call_tool("import_purchases", {"lines": [{**TEE, "force_new": True}]})
     assert forced["results"][0]["status"] == "added"
     assert len(await _items(db_session, test_user)) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_copy_is_reported_for_restore_not_added_again(
+    call_tool, make_item, test_user, db_session, search_off
+):
+    deleted = await make_item(
+        test_user, brand="ACME", name="relaxed fit logo tee", tags={}, type="t-shirt"
+    )
+    await ItemService(db_session).delete(deleted, test_user.id)
+    await db_session.commit()
+
+    checked = await call_tool("check_purchases", {"lines": [TEE]})
+    assert checked["lines"][0]["status"] == "deleted"
+    assert checked["lines"][0]["item"]["id"] == str(deleted.id)
+    assert "restore_deleted_item" in checked["lines"][0]["note"]
+
+    result = await call_tool("import_purchases", {"lines": [TEE]})
+    assert result["results"][0]["status"] == "deleted"
+    assert result["results"][0]["skipped"] is True
+    assert await _items(db_session, test_user) == []
 
 
 @pytest.mark.asyncio
