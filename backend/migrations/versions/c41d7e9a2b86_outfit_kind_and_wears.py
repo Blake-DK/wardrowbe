@@ -6,7 +6,7 @@ date and a logged wear is worn; any other hand-built row is saved. `outfit_wears
 starts empty: "Wear today" writes there from now on instead of copying the look, and the copies
 made before stay as they are. The downgrade drops both; the wears logged on items stay.
 
-Revision ID: a7c9e1f3b5d2
+Revision ID: c41d7e9a2b86
 Revises: e2a4c6b8d0f1
 Create Date: 2026-12-10 23:00:00.000000
 
@@ -19,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
 # revision identifiers, used by Alembic.
-revision: str = "a7c9e1f3b5d2"
+revision: str = "c41d7e9a2b86"
 down_revision: str | None = "e2a4c6b8d0f1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
