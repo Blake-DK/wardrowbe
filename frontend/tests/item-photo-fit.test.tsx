@@ -46,7 +46,7 @@ function choosePhoto(name: string) {
 
 beforeEach(() => {
   vi.mocked(api.get).mockImplementation(async (path: string) =>
-    path.startsWith('/items') && !path.startsWith('/items/types')
+    path === '/items'
       ? { items: [dress], total: 1, page: 1, page_size: 50, has_more: false }
       : [],
   )
