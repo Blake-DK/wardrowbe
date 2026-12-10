@@ -1,4 +1,5 @@
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -18,6 +19,7 @@ from app.models.item import (
     TaggingStatus,
     WashHistory,
 )
+from app.models.photo_suggestion import PhotoSuggestionImage
 from app.models.preference import UserPreference
 from app.schemas.item import (
     USER_TAG_KEYS,
@@ -27,12 +29,19 @@ from app.schemas.item import (
     ItemUpdate,
     wash_interval_for,
 )
+from app.services.image_service import ImageService
 from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
 _EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
+IMAGE_PATH_COLUMNS = (
+    ClothingItem.image_path,
+    ClothingItem.medium_path,
+    ClothingItem.thumbnail_path,
+    ClothingItem.original_image_path,
+)
 
 
 def status_unless_archived(status: ItemStatus):
@@ -124,6 +133,37 @@ def stamp_manual_tag_writeback(item: ClothingItem, update_data: dict) -> None:
         item.tagging_status = TaggingStatus.tagged
         item.tagged_by = TaggedBy.manual
         item.tagged_at = datetime.now(UTC)
+
+
+async def files_shown_by_suggestions(
+    db: AsyncSession, paths: Iterable[str | None]
+) -> frozenset[str]:
+    """Those of `paths` a found-photo suggestion still shows. An item using a found photo
+    shares its files (and, once its background is removed, keeps them as its backup), so
+    they are never deleted with the item's own."""
+    names = {path for path in paths if path}
+    if not names:
+        return frozenset()
+    rows = await db.execute(
+        select(
+            PhotoSuggestionImage.image_path,
+            PhotoSuggestionImage.thumbnail_path,
+            PhotoSuggestionImage.medium_path,
+        ).where(
+            or_(
+                PhotoSuggestionImage.image_path.in_(names),
+                PhotoSuggestionImage.thumbnail_path.in_(names),
+                PhotoSuggestionImage.medium_path.in_(names),
+            )
+        )
+    )
+    return frozenset(path for row in rows for path in row if path in names)
+
+
+async def delete_unshared_images(db: AsyncSession, paths: Mapping[str, str | None]) -> None:
+    """Delete these image files, except those a found-photo suggestion still shows."""
+    shared = await files_shown_by_suggestions(db, paths.values())
+    ImageService().delete_images({k: v for k, v in paths.items() if v not in shared})
 
 
 class ItemService:
@@ -517,6 +557,21 @@ class ItemService:
             )
             .values(status=ItemStatus.error)
         )
+
+    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None] | None:
+        """Lock the item and return its image paths, or None while an image job owns them."""
+        row = (
+            await self.db.execute(
+                select(ClothingItem.status, ClothingItem.processing_kind, *IMAGE_PATH_COLUMNS)
+                .where(ClothingItem.id == item_id)
+                .with_for_update()
+            )
+        ).one()
+        paths = row._asdict()
+        status, kind = paths.pop("status"), paths.pop("processing_kind")
+        if status == ItemStatus.processing and kind in IMAGE_PROCESSING_KINDS:
+            return None
+        return paths
 
     async def claim_for_image_job(
         self, item_id: UUID, user_id: UUID, kind: ProcessingKind

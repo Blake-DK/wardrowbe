@@ -30,7 +30,11 @@ from app.services.ai_service import (
 )
 from app.services.background_removal import get_provider as get_bg_removal_provider
 from app.services.image_service import ImageService
-from app.services.item_service import ItemService, status_unless_archived
+from app.services.item_service import (
+    ItemService,
+    files_shown_by_suggestions,
+    status_unless_archived,
+)
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
@@ -406,10 +410,18 @@ async def orient_item_image(ctx: dict, image_id: str) -> dict[str, Any]:
                 logger.info(f"Skipping auto-rotation of extra photo {image_id}: it is busy")
                 return {"status": "skipped", "image_id": image_id}
             paths = await asyncio.to_thread(image_service.rotate_image, image.image_path, direction)
+            old_paths = {
+                "image_path": image.image_path,
+                "thumbnail_path": image.thumbnail_path,
+                "medium_path": image.medium_path,
+            }
             image.image_path = paths["image_path"]
             image.thumbnail_path = paths.get("thumbnail_path")
             image.medium_path = paths.get("medium_path")
             await db.commit()
+            # The rotated photo has new file names; the old ones go unless a suggestion shows them.
+            shared = await files_shown_by_suggestions(db, old_paths.values())
+            image_service.delete_superseded(old_paths, paths, shared)
         finally:
             await db.close()
         logger.info(f"Auto-rotated extra photo {image_id}: {degrees} degrees clockwise")
@@ -475,14 +487,8 @@ async def tag_item_image(
         await mark_item_tagging_skipped(ctx, item_id)
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
+    path = Path(image_path)
     try:
-        # Verify image exists
-        path = Path(image_path)
-        if not path.exists():
-            logger.error(f"Image not found for item {item_id}: {image_path}")
-            await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
-            return {"status": "error", "error": "Image not found"}
-
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
@@ -494,6 +500,18 @@ async def tag_item_image(
             item = result.scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
+
+            # The queued path predates any photo change since queueing; a background
+            # removal leaves the old file behind as the backup, so existence proves nothing.
+            current = (
+                Path(get_settings().storage_path) / item.image_path if item.image_path else None
+            )
+            if current and current.exists():
+                path = current
+            if not path.exists():
+                logger.error(f"Image not found for item {item_id}: {path}")
+                await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
+                return {"status": "error", "error": "Image not found"}
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -699,7 +717,7 @@ async def tag_item_image(
         # as success. arq only reschedules on Retry, so a plain re-raise would
         # surface the failure but still never retry.
         if _is_final_attempt(ctx) or repeats_identically(e):
-            await update_item_status_to_error(ctx, item_id, analysis_failure(e, Path(image_path)))
+            await update_item_status_to_error(ctx, item_id, analysis_failure(e, path))
             raise
         await clear_ai_started_at(ctx, item_id)
         raise Retry(defer=retry_delay_seconds(ctx)) from e
