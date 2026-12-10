@@ -173,7 +173,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                   {typeLabel(currentItem.type)}
                 </Badge>
                 {currentItem.subtype && (
-                  <Badge variant="outline" className="capitalize">
+                  <Badge variant="outline">
                     {subtypeLabel(currentItem.subtype)}
                   </Badge>
                 )}

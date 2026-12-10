@@ -242,6 +242,7 @@ class ScoredItem:
     recency_score: float = 1.0
     preference_score: float = 1.0
     usage_score: float = 1.0
+    suggested_score: float = 1.0
     pair_bonus: float = 0.0
 
 
@@ -496,6 +497,18 @@ def _recency_score(
     return min(1.0, 0.1 + 0.9 * (days_since / avoid_days))
 
 
+# Each recent suggestion an item was in takes this much off its score, down to the floor. Even at
+# the floor this is far milder than having just worn it (_recency_score goes down to 0.1): it only
+# stops one favourite from leading every suggestion.
+SUGGESTED_PENALTY_STEP = 0.1
+SUGGESTED_PENALTY_FLOOR = 0.6
+RECENTLY_SUGGESTED_DAYS = 7
+
+
+def _suggested_score(times_suggested: int) -> float:
+    return max(SUGGESTED_PENALTY_FLOOR, 1.0 - SUGGESTED_PENALTY_STEP * times_suggested)
+
+
 def _preference_score(
     item: ClothingItem,
     preferences: UserPreference | None,
@@ -627,6 +640,7 @@ def score_items(
     good_pairs: dict[UUID, list[UUID]],
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
+    recently_suggested: dict[UUID, int] | None = None,
 ) -> list[ScoredItem]:
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
     if preferences and preferences.avoid_repeat_days is not None:
@@ -651,8 +665,15 @@ def score_items(
         )
         rs = _recency_score(item, user_today, avoid_days, recently_worn_dates)
         us = _usage_score(item, median_wear) if use_underused else 1.0
+        # An item the user asked for is in the outfit regardless, so it is never held back.
+        times_suggested = (recently_suggested or {}).get(item.id, 0)
+        sg = (
+            1.0
+            if mandatory_item_ids and item.id in mandatory_item_ids
+            else _suggested_score(times_suggested)
+        )
 
-        total = ws * fs * ss * rs * ps * us
+        total = ws * fs * ss * rs * ps * us * sg
 
         scored.append(
             ScoredItem(
@@ -664,6 +685,7 @@ def score_items(
                 recency_score=rs,
                 preference_score=ps,
                 usage_score=us,
+                suggested_score=sg,
             )
         )
 

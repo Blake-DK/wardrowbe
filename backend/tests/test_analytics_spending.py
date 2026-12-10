@@ -73,3 +73,45 @@ async def test_spending_is_empty_without_prices(client: AsyncClient, test_user, 
         "undated_count": 0,
         "by_type": [],
     }
+
+
+@pytest.mark.asyncio
+async def test_spending_leaves_out_types_that_cost_nothing(
+    client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+):
+    db_session.add_all(
+        [
+            _item(test_user.id, "jeans", "40.00", date(2024, 1, 10)),
+            _item(test_user.id, "scarf", "0.00", date(2024, 1, 10)),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/api/v1/analytics", headers=auth_headers)
+
+    assert response.status_code == 200, response.text
+    spending = response.json()["spending"]
+    # The free scarf is still a priced item, but gets no 0.00 row of its own.
+    assert spending["priced_items"] == 2
+    assert spending["by_type"] == [{"type": "jeans", "total": 40.0, "count": 1}]
+
+
+@pytest.mark.asyncio
+async def test_total_items_counts_what_the_wardrobe_lists(
+    client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+):
+    db_session.add_all(
+        [
+            _item(test_user.id, "jeans", None, None),
+            _item(test_user.id, "shirt", None, None, status=ItemStatus.processing),
+            _item(test_user.id, "coat", None, None, status=ItemStatus.archived, is_archived=True),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/api/v1/analytics", headers=auth_headers)
+
+    assert response.status_code == 200, response.text
+    wardrobe = response.json()["wardrobe"]
+    assert wardrobe["total_items"] == 2
+    assert wardrobe["items_by_status"]["archived"] == 1

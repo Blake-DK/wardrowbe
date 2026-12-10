@@ -87,7 +87,8 @@
     "feelsLike": "Ressenti {temp}°",
     "feelsLikeInline": "(ressenti {temp}°)",
     "rainChance": "{chance} % de pluie",
-    "windSpeed": "{speed} km/h"
+    "windSpeed": "{speed} km/h",
+    "whenSuggested": "Météo au moment de la suggestion, {time}"
   },
   "weatherHints": {
     "cold": "Couvrez-vous - il fait plutôt froid",

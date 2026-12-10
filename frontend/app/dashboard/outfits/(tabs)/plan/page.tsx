@@ -470,9 +470,14 @@ function OutfitResultsView({
         </Button>
       </div>
 
-      {/* Weather info */}
+      {/* The weather saved with the suggestion, which can differ from the current reading. */}
       {currentOutfit?.weather && (
-        <div className="flex items-center gap-4 text-sm text-muted-foreground p-3 rounded-lg bg-muted/50">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground p-3 rounded-lg bg-muted/50">
+          <span className="w-full text-xs">
+            {t('weather.whenSuggested', {
+              time: new Date(currentOutfit.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+            })}
+          </span>
           <div className="flex items-center gap-1.5">
             <Thermometer className="h-4 w-4" />
             <span>{formatTemp(currentOutfit.weather.temperature, temperatureUnit)}</span>

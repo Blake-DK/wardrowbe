@@ -87,7 +87,8 @@
     "feelsLike": "体感{temp}°",
     "feelsLikeInline": "（体感{temp}°）",
     "rainChance": "{chance}% 降雨概率",
-    "windSpeed": "风速{speed}公里/小时"
+    "windSpeed": "风速{speed}公里/小时",
+    "whenSuggested": "推荐时的天气（{time}）"
   },
   "weatherHints": {
     "cold": "注意保暖 - 天气很冷",

@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
-import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
+import { AcceptanceTrendChart, ratedWeeks } from '@/components/acceptance-trend-chart';
 import { SpendingByTypeChart, SpendingByYearChart } from '@/components/spending-charts';
 import { formatPrice } from '@/lib/utils';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -368,7 +368,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Acceptance Trend */}
-      {acceptance_trend.length > 0 && acceptance_trend.some((t) => t.total > 0) && (
+      {ratedWeeks(acceptance_trend).length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>{t('insights.acceptanceTrend.title')}</CardTitle>

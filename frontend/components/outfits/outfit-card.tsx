@@ -131,8 +131,11 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
   const badge = getSourceBadge(outfit, t);
-  const visibleItems = outfit.items.slice(0, 4);
+  // At most four tiles in one row, the last one a "+N" when there are more items, and only
+  // as many columns as tiles, so the photos always span the whole card.
+  const visibleItems = outfit.items.length > 4 ? outfit.items.slice(0, 3) : outfit.items;
   const overflow = outfit.items.length - visibleItems.length;
+  const columns = Math.max(visibleItems.length + (overflow > 0 ? 1 : 0), 1);
   const [rating, setRating] = useState(false);
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
@@ -153,7 +156,9 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
       onClick={handleCardClick}
     >
       <CardContent className="p-0">
-        <div className="relative aspect-[5/4] bg-tile">
+        {/* Photos sit on the photo background edge to edge: no tile colour, gap or drop shadow
+            showing between them. */}
+        <div className="relative aspect-[5/4]" style={{ backgroundColor: PHOTO_BACKGROUND }}>
           {selectMode && (
             <div
               className="absolute top-2 left-2 z-10"
@@ -166,12 +171,15 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               />
             </div>
           )}
-          <div className="absolute inset-0 grid grid-cols-4 gap-0.5 p-2">
+          <div
+            className="absolute inset-0 grid"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+            data-testid="outfit-card-photos"
+          >
             {visibleItems.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}
-                className="relative rounded overflow-hidden bg-background"
-                style={item.thumbnail_url || item.image_url ? { backgroundColor: PHOTO_BACKGROUND } : undefined}
+                className="relative overflow-hidden"
               >
                 {item.thumbnail_url || item.image_url ? (
                   <Image
@@ -184,7 +192,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[10px] text-neutral-600">
                       {typeLabel(item.type)}
                     </span>
                   </div>
@@ -192,8 +200,8 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               </div>
             ))}
             {overflow > 0 && (
-              <div className="relative rounded overflow-hidden bg-background flex items-center justify-center">
-                <span className="text-sm font-medium text-muted-foreground">
+              <div className="relative overflow-hidden flex items-center justify-center">
+                <span className="text-sm font-medium text-neutral-600">
                   +{overflow}
                 </span>
               </div>
