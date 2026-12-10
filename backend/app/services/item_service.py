@@ -742,6 +742,11 @@ class ItemService:
         for history, _item in rows:
             await self.db.delete(history)
         await self.db.flush()
+        owner_numbers = (
+            await self.db.scalar(
+                select(UserPreference.wash_intervals).where(UserPreference.user_id == user_id)
+            )
+        ) or {}
 
         for history, item in rows:
             last_wash = await self.db.scalar(
@@ -751,11 +756,7 @@ class ItemService:
             counted_since_wash = (last_wash is None or history.created_at > last_wash) and (
                 item.last_washed_at is None or history.worn_at >= item.last_washed_at
             )
-            effective_interval = (
-                item.wash_interval
-                if item.wash_interval is not None
-                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
-            )
+            effective_interval = wash_interval_for(item.type, item.wash_interval, owner_numbers)
             item.wear_count = max(item.wear_count - 1, 0)
             if counted_since_wash and item.wears_since_wash > 0:
                 tipped_wash = item.wears_since_wash >= effective_interval
