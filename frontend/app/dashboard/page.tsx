@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { useAuth } from '@/lib/hooks/use-auth';
 import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -577,13 +578,16 @@ function QuickActionsCard() {
 
 export default function DashboardPage() {
   const { data: session } = useSession();
+  const { user } = useAuth();
   const t = useTranslations('dashboard');
+  // user is the person whose wardrobe is open, so a switched view greets them, not the signer-in.
+  const name = user?.display_name || session?.user?.name;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
-          {t('welcomeBack', { name: session?.user?.name?.split(' ')[0] || t('userFallback') })}
+          {t('welcomeBack', { name: name?.split(' ')[0] || t('userFallback') })}
         </h1>
         <p className="text-muted-foreground">
           {t('subtitle')}

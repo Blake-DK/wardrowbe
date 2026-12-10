@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * AI style insights on the AI Learning page: Claude reads your rated and worn outfits and writes up to five insights in your language, with the rule insights as the fallback
 * achievements: points, levels, a daily streak with monthly freezes, and badges, worked out from your activity, with a message when you earn a badge
 
+### 🐛 Bug Fixes
+
+* a refused wear or wash says why (a date after today, an item already clean) instead of greying out or a general error
+* Plan shows today's unanswered suggestions again when you come back to it
+* the dashboard greets the person whose wardrobe is open after Switch person
+* outfit cards on Catalogue show whole photos, on the photo background, as the outfit page does
+* item types are stored one way ("tank-top"), so a type no longer shows twice in the type lists and spending
+
 ## [1.14.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.13.0...wardrowbe-v1.14.0) (2026-11-20)
 
 

@@ -1,4 +1,5 @@
 import enum
+import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -19,7 +20,7 @@ from sqlalchemy import (
     inspect,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.orm.base import NO_VALUE
 
 from app.database import Base
@@ -81,6 +82,12 @@ class ClothingItem(Base):
     # Classification
     type: Mapped[str] = mapped_column(String(50), nullable=False)
     subtype: Mapped[str | None] = mapped_column(String(50))
+
+    @validates("type")
+    def _type_form(self, _key: str, value: str) -> str:
+        # Every type is stored lower case with hyphens ("tank-top"), whichever path set it, so
+        # "Tank top" from a tag or an import is the same type and not a second one in the lists.
+        return re.sub(r"[\s_-]+", "-", value.strip().lower()).strip("-") if value else value
 
     # Tags and attributes
     tags: Mapped[dict] = mapped_column(JSONB, default=dict)

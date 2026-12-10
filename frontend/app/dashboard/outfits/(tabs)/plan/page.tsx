@@ -57,14 +57,14 @@ import { OccasionChips } from '@/components/shared/occasion-chips';
 import { OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
-import { useAcceptOutfit, useRejectOutfit } from '@/lib/hooks/use-outfits';
+import { useAcceptOutfit, useOutfits, useRejectOutfit } from '@/lib/hooks/use-outfits';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, SuggestRequest } from '@/lib/types';
 import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
-import { cn, formatShortDate } from '@/lib/utils';
+import { cn, formatDateKey, formatShortDate } from '@/lib/utils';
 import { TempUnit, formatTemp, displayValue, toF, toCelsius } from '@/lib/temperature';
 
 // The server refuses a longer vibe (backend app/schemas/text.py).
@@ -628,6 +628,16 @@ function SuggestContent() {
   const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
   const [isCompareAll, setIsCompareAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Today's unanswered suggestions come back when the page is opened again, instead of the empty form.
+  const today = formatDateKey(new Date());
+  const { data: pendingToday } = useOutfits({ status: 'pending', source: 'on_demand', date_from: today, date_to: today });
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (restored || !pendingToday) return;
+    setRestored(true);
+    if (!preselectedItemId && pendingToday.outfits.length) setOutfits((shown) => (shown.length ? shown : pendingToday.outfits));
+  }, [restored, pendingToday, preselectedItemId]);
 
   useEffect(() => {
     if (preselectedItem && !selectedItem) {
