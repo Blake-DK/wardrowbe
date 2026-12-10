@@ -145,6 +145,7 @@
   "RATE_LIMITED": "Trop de requêtes. Veuillez réessayer plus tard.",
   "RATING_NOT_FOUND": "Nous ne trouvons pas votre note pour cette tenue.",
   "RECOMMENDATION_EMPTY": "Nous n'avons pas pu composer de tenue cette fois. Veuillez réessayer.",
+  "RECOMMENDATION_INCOHERENT": "Aucune des tenues proposées ne convenait à cette occasion et à cette météo. Veuillez réessayer.",
   "REQUEST_BODY_REQUIRED": "Il manque le corps de la requête.",
   "SCHEDULE_NOT_FOUND": "Programmation introuvable",
   "SELECTED_ITEMS_INCOMPLETE": "Les articles sélectionnés ne forment pas une tenue complète avec le reste de votre garde-robe.",

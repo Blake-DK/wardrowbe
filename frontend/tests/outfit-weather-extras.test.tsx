@@ -4,8 +4,8 @@ import { render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras'
-import type { OutfitExtraItem } from '@/lib/types'
+import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras'
+import type { OutfitExtraItem, OutfitItem, OutfitSource } from '@/lib/types'
 
 vi.unmock('next-intl')
 
@@ -84,5 +84,60 @@ describe('OutfitWeatherExtras', () => {
     })
     expect(screen.getByText('Se si rinfresca: aggiungi Grey cardigan')).toBeInTheDocument()
     expect(screen.getByText('Se fa più caldo: togli Giacca')).toBeInTheDocument()
+  })
+})
+
+describe('cooler weather swap', () => {
+  it('words an outer layer as a swap when the outfit already has one', () => {
+    render(
+      <OutfitWeatherExtras
+        ifCooler={extra({ type: 'jacket', name: 'Wool jacket' })}
+        items={[
+          { type: 't-shirt', name: 'White tee' },
+          { type: 'blazer', name: 'Navy blazer' },
+        ]}
+      />,
+      { wrapper: wrapperFor('en') },
+    )
+    expect(screen.getByText('If it gets cooler: swap Navy blazer for Wool jacket')).toBeInTheDocument()
+  })
+
+  it('still adds a layer when nothing would be replaced', () => {
+    render(
+      <OutfitWeatherExtras
+        ifCooler={extra({ type: 'jacket', name: 'Wool jacket' })}
+        items={[{ type: 't-shirt', name: 'White tee' }]}
+      />,
+      { wrapper: wrapperFor('en') },
+    )
+    expect(screen.getByText('If it gets cooler: add Wool jacket')).toBeInTheDocument()
+  })
+})
+
+describe('NoFootwearNote', () => {
+  const piece = (type: string) => ({ type }) as OutfitItem
+  const outfit = (source: OutfitSource, types: string[]) => ({ source, items: types.map(piece) })
+
+  it('says plainly when a suggestion has no shoes', () => {
+    render(<NoFootwearNote outfit={outfit('on_demand', ['t-shirt', 'jeans'])} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(
+      screen.getByText(
+        'No shoes in this outfit: none in the wardrobe suit this occasion and weather right now.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('stays away when there are shoes or the outfit was made by hand', () => {
+    const { container: withShoes } = render(
+      <NoFootwearNote outfit={outfit('scheduled', ['t-shirt', 'jeans', 'sneakers'])} />,
+      { wrapper: wrapperFor('en') },
+    )
+    expect(withShoes).toBeEmptyDOMElement()
+    const { container: byHand } = render(<NoFootwearNote outfit={outfit('manual', ['t-shirt'])} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(byHand).toBeEmptyDOMElement()
   })
 })

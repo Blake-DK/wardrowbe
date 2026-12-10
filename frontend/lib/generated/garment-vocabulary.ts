@@ -63,12 +63,13 @@ export const ITEM_ROLE: Record<string, string> = {
 // Suggestions rather than a closed set: subtype is free text, and the model may answer outside it.
 export const CLOTHING_SUBTYPES: Record<string, readonly string[]> = {
   shirt: ['henley', 'button-down', 'oxford', 'flannel', 'hawaiian', 'camp-collar'],
-  pants: ['chinos', 'joggers', 'cargo', 'trousers', 'sweatpants'],
+  pants: ['chinos', 'joggers', 'cargo', 'trousers', 'suit-trousers', 'sweatpants'],
   dress: ['sundress', 'slip-dress', 'maxi', 'midi', 'wrap', 'shirt-dress', 'a-line'],
   skirt: ['mini', 'midi', 'maxi', 'pleated', 'wrap', 'pencil'],
   jacket: ['denim-jacket', 'bomber', 'parka', 'windbreaker', 'trucker', 'anorak', 'puffer'],
   coat: ['puffer'],
   sweater: ['pullover', 'crewneck', 'turtleneck', 'v-neck'],
+  blazer: ['suit-jacket'],
   vest: ['waistcoat', 'sweater-vest', 'puffer'],
   shoes: ['loafers', 'oxfords', 'mules', 'platforms'],
   sneakers: ['low-top', 'high-top', 'chunky', 'slip-on'],

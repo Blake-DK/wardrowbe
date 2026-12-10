@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "Wenn es kühler wird: {item} dazunehmen",
-    "ifWarmer": "Wenn es wärmer wird: {item} ausziehen"
+    "ifWarmer": "Wenn es wärmer wird: {item} ausziehen",
+    "swapCooler": "Wenn es kühler wird: {current} gegen {item} tauschen",
+    "noFootwear": "Keine Schuhe in diesem Outfit: Im Kleiderschrank passen gerade keine zu diesem Anlass und Wetter."
   }
 }

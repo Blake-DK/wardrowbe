@@ -37,6 +37,7 @@ from app.services.item_service import (
 )
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
+from app.utils.outfit_rules import suit_subtype_from_text
 from app.workers.db import get_db_session
 from app.workers.photo_search import queue_photo_search
 from app.workers.queues import IMAGE_PROCESSING_KINDS, IMAGE_QUEUE, WORKER_MAX_TRIES
@@ -640,6 +641,12 @@ async def tag_item_image(
                     field, getattr(item, field, None), value, replace=replace, kept=kept
                 ):
                     setattr(item, field, value)
+
+            # A name or description that says "suit" marks a blazer or trousers as a suit piece,
+            # which outfit suggestions pair only with its match. A subtype set by hand is kept.
+            suit = suit_subtype_from_text(item.type, item.name, item.ai_description)
+            if suit and "subtype" not in kept:
+                item.subtype = suit
 
             # The primary colour must stay in the list when the AI replaced the rest of it,
             # including when the list ends up empty.

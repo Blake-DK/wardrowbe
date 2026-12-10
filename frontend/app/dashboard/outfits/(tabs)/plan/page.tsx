@@ -54,7 +54,7 @@ import { ItemPicker } from '@/components/shared/item-picker';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { STUDIO_ROUTE } from '@/lib/outfit-routes';
 import { OccasionChips } from '@/components/shared/occasion-chips';
-import { OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
+import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
 import { useAcceptOutfit, useOutfits, useRejectOutfit } from '@/lib/hooks/use-outfits';
@@ -377,7 +377,9 @@ function OutfitCard({
           })}
         </div>
 
-        <OutfitWeatherExtras ifCooler={outfit.if_cooler} ifWarmer={outfit.if_warmer} />
+        <NoFootwearNote outfit={outfit} />
+
+        <OutfitWeatherExtras ifCooler={outfit.if_cooler} ifWarmer={outfit.if_warmer} items={outfit.items} />
 
         {outfit.style_notes && (
           <div className="p-2.5 bg-muted/60 rounded-lg border text-xs text-muted-foreground">
@@ -487,6 +489,12 @@ function OutfitResultsView({
             <Droplets className="h-4 w-4" />
             <span>{t('weather.rainChance', { chance: currentOutfit.weather.precipitation_chance })}</span>
           </div>
+          {typeof currentOutfit.weather.wind_speed === 'number' && (
+            <div className="flex items-center gap-1.5">
+              <Wind className="h-4 w-4" />
+              <span>{t('weather.windSpeed', { speed: Math.round(currentOutfit.weather.wind_speed) })}</span>
+            </div>
+          )}
           <Badge variant="outline">
             {conditionLabel(currentOutfit.weather.condition)}
           </Badge>

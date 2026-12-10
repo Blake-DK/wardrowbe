@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "쌀쌀해지면: {item} 추가",
-    "ifWarmer": "따뜻해지면: {item} 벗기"
+    "ifWarmer": "따뜻해지면: {item} 벗기",
+    "swapCooler": "쌀쌀해지면: {current} 대신 {item}",
+    "noFootwear": "이 코디에는 신발이 없어요: 지금 옷장에 이 상황과 날씨에 맞는 신발이 없어요."
   }
 }

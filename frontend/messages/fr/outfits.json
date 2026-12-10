@@ -221,6 +221,8 @@
   },
   "weatherExtras": {
     "ifCooler": "S'il fait plus frais : ajoutez {item}",
-    "ifWarmer": "S'il fait plus chaud : retirez {item}"
+    "ifWarmer": "S'il fait plus chaud : retirez {item}",
+    "swapCooler": "S'il fait plus frais : remplacez {current} par {item}",
+    "noFootwear": "Pas de chaussures dans cette tenue : aucune paire de la garde-robe ne convient à cette occasion et à cette météo pour l'instant."
   }
 }
