@@ -239,7 +239,7 @@
     "putSavedLook": "Put a saved look here",
     "pickSavedLook": "Pick a saved look",
     "pickSavedLookDescription": "It goes on {day}. A look can be on one day at a time.",
-    "noSavedLooks": "You have no saved looks yet. Save one from the Catalogue or the Studio.",
+    "noSavedLooks": "You have no saved looks yet. Save one from the Catalog or the Studio.",
     "planned": "Added to {day}",
     "planFailed": "Couldn't change the day. Try again in a moment.",
     "removeFromDay": "Take off this day",
