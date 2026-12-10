@@ -185,5 +185,7 @@
   "TRY_ON_NOT_WEARABLE": "이 아이템은 입어 볼 수 없습니다.",
   "TRY_ON_CATEGORY": "옷을 입는 위치를 선택하세요.",
   "TRY_ON_NOT_FOR_CHILDREN": "가상 착용은 성인만 사용할 수 있습니다.",
-  "INVALID_BIRTH_YEAR": "미래가 아닌 출생 연도를 입력하세요."
+  "INVALID_BIRTH_YEAR": "미래가 아닌 출생 연도를 입력하세요.",
+  "WASH_DATE_IN_FUTURE": "세탁 날짜는 오늘 이후일 수 없습니다.",
+  "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다."
 }
