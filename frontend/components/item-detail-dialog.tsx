@@ -104,6 +104,7 @@ import { PhotoSuggestionCard } from '@/components/photo-suggestion-card';
 import { FindPhotosOnline, RematchFromLink } from '@/components/rematch-from-link';
 import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
 import { useOptionalLightbox } from '@/lib/lightbox-context';
+import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
   diffTags,
@@ -1460,6 +1461,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       )}
                     </div>
                   )}
+
+                  <ItemUsage itemId={item.id} />
 
                   {/* AI Analysis */}
                   {(hasAiTags || item.ai_description) && item.status === 'ready' && (
