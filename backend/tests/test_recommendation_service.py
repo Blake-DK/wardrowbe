@@ -122,6 +122,7 @@ class TestPromptTemplate:
             condition="clear",
             precipitation_chance=10,
             temp_range_text="",
+            weather_details_text="",
             preferences_text="",
             vibe_section="",
             items_text="[1] shirt | blue | cotton",
@@ -143,6 +144,7 @@ class TestPromptTemplate:
                 condition="cloudy",
                 precipitation_chance=30,
                 temp_range_text="",
+                weather_details_text="",
                 preferences_text="",
                 vibe_section="",
                 items_text="[1] shirt",
@@ -194,6 +196,7 @@ class TestPromptTemplateTempRange:
             condition="clear",
             precipitation_chance=10,
             temp_range_text="",
+            weather_details_text="",
             preferences_text="",
             vibe_section="",
             items_text="[1] shirt",
@@ -210,6 +213,7 @@ class TestPromptTemplateTempRange:
             condition="clear",
             precipitation_chance=10,
             temp_range_text="- Temperature ahead ranges from 5.0°C to 30.0°C, a large swing.",
+            weather_details_text="",
             preferences_text="",
             vibe_section="",
             items_text="[1] shirt",
@@ -847,6 +851,8 @@ class TestIncludeItems:
                 o.notes = None
                 o.weather_data = None
                 o.items = []
+                o.if_cooler_item = None
+                o.if_warmer_item = None
                 o.feedback = []
                 o.family_ratings = []
                 o.created_at = datetime.utcnow()

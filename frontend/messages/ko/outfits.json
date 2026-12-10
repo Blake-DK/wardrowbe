@@ -218,5 +218,9 @@
     "leastWorn": "가장 적게 입은 순",
     "newest": "최신순",
     "wornLongestAgo": "가장 오래 전에 입은 순"
+  },
+  "weatherExtras": {
+    "ifCooler": "쌀쌀해지면: {item} 추가",
+    "ifWarmer": "따뜻해지면: {item} 벗기"
   }
 }

@@ -54,6 +54,7 @@ import { ItemPicker } from '@/components/shared/item-picker';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { STUDIO_ROUTE } from '@/lib/outfit-routes';
 import { OccasionChips } from '@/components/shared/occasion-chips';
+import { OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
 import { useAcceptOutfit, useRejectOutfit } from '@/lib/hooks/use-outfits';
@@ -375,6 +376,8 @@ function OutfitCard({
             );
           })}
         </div>
+
+        <OutfitWeatherExtras ifCooler={outfit.if_cooler} ifWarmer={outfit.if_warmer} />
 
         {outfit.style_notes && (
           <div className="p-2.5 bg-muted/60 rounded-lg border text-xs text-muted-foreground">

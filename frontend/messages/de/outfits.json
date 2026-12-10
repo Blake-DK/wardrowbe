@@ -218,5 +218,9 @@
     "leastWorn": "Am seltensten getragen",
     "newest": "Neueste zuerst",
     "wornLongestAgo": "Am längsten nicht getragen"
+  },
+  "weatherExtras": {
+    "ifCooler": "Wenn es kühler wird: {item} dazunehmen",
+    "ifWarmer": "Wenn es wärmer wird: {item} ausziehen"
   }
 }
