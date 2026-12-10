@@ -11,7 +11,12 @@ from app.services import item_move
 from app.services.item_move import MoveError, find_family_member
 from app.services.item_service import ItemService
 from app.utils.rate_limit import rate_limit_by_user
-from app.utils.timezone import get_user_today
+from app.utils.timezone import (
+    WashDateInFutureError,
+    WornDateInFutureError,
+    resolve_wash_date,
+    resolve_worn_date,
+)
 
 MAX_MOVE = 200
 
@@ -47,9 +52,13 @@ def register(mcp: MCPServer) -> None:
         )
         async with tool_context() as ctx:
             item = await get_owned_item(ctx, item_id)
+            try:
+                worn_at = resolve_worn_date(ctx.user, request.worn_at)
+            except WornDateInFutureError as e:
+                raise ToolError(str(e)) from None
             await ItemService(ctx.db).log_wear(
                 item=item,
-                worn_at=request.worn_at or get_user_today(ctx.user),
+                worn_at=worn_at,
                 occasion=request.occasion,
                 notes=request.notes,
             )
@@ -71,9 +80,13 @@ def register(mcp: MCPServer) -> None:
             item = await get_owned_item(ctx, item_id)
             if item.wears_since_wash == 0:
                 raise ToolError("Item is already clean (0 wears since last wash)")
+            try:
+                washed_at = resolve_wash_date(ctx.user, request.washed_at)
+            except WashDateInFutureError as e:
+                raise ToolError(str(e)) from None
             await ItemService(ctx.db).log_wash(
                 item=item,
-                washed_at=request.washed_at or get_user_today(ctx.user),
+                washed_at=washed_at,
                 method=request.method,
                 notes=request.notes,
             )

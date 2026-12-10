@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}",
       "size": "Size {size}",
       "articleNumber": "Article number {number}",
-      "quantity": "{count, plural, other {You have # of these}}"
+      "quantity": "{count, plural, other {You have # of these}}",
+      "purchasePrice": "Paid {price}",
+      "purchasedOn": "Bought {date}",
+      "secondhand": "Secondhand / thrifted / vintage"
     },
     "washInterval": "Wash Interval",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "Zoom in",
       "out": "Zoom out"
-    }
+    },
+    "invalidPrice": "Enter a price of zero or more, with at most two decimals.",
+    "purchaseDate": "Purchase date",
+    "purchasePrice": "Purchase price",
+    "secondhand": "Secondhand / thrifted / vintage"
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"

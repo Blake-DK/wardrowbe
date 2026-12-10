@@ -89,6 +89,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const [brand, setBrand] = useState('');
   const [primaryColor, setPrimaryColor] = useState('');
   const [notes, setNotes] = useState('');
+  const [purchaseDate, setPurchaseDate] = useState('');
+  const [purchasePrice, setPurchasePrice] = useState('');
+  const [secondhand, setSecondhand] = useState(false);
 
   // Bulk upload state
   const [bulkFiles, setBulkFiles] = useState<FileWithPreview[]>([]);
@@ -168,6 +171,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     if (brand) formData.append('brand', brand);
     if (primaryColor) formData.append('primary_color', primaryColor);
     if (notes) formData.append('notes', notes);
+    if (purchaseDate) formData.append('purchase_date', purchaseDate);
+    if (purchasePrice.trim()) formData.append('purchase_price', purchasePrice.trim());
+    if (secondhand) formData.append('secondhand', 'true');
 
     try {
       await createItem.mutateAsync(formData);
@@ -250,6 +256,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     setBrand('');
     setPrimaryColor('');
     setNotes('');
+    setPurchaseDate('');
+    setPurchasePrice('');
+    setSecondhand(false);
 
     // Bulk upload cleanup - also clean up from the ref
     bulkFiles.forEach((f) => {
@@ -436,6 +445,43 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={t('notesInputPlaceholder')}
                   />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="purchase-date">{tDetail('purchaseDate')}</Label>
+                    <Input
+                      id="purchase-date"
+                      type="date"
+                      value={purchaseDate}
+                      onChange={(e) => setPurchaseDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="purchase-price">{tDetail('purchasePrice')}</Label>
+                    <Input
+                      id="purchase-price"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={99999999.99}
+                      step="0.01"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="secondhand"
+                    checked={secondhand}
+                    onCheckedChange={(checked) => setSecondhand(checked === true)}
+                  />
+                  <Label htmlFor="secondhand" className="font-normal">
+                    {tDetail('secondhand')}
+                  </Label>
                 </div>
               </div>
 

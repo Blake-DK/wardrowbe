@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
       "size": "サイズ {size}",
       "articleNumber": "品番 {number}",
-      "quantity": "{count, plural, other {#点持っています}}"
+      "quantity": "{count, plural, other {#点持っています}}",
+      "purchasePrice": "購入価格 {price}",
+      "purchasedOn": "{date}に購入",
+      "secondhand": "古着・リユース・ヴィンテージ"
     },
     "washInterval": "洗濯間隔",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "拡大",
       "out": "縮小"
-    }
+    },
+    "invalidPrice": "0以上、小数点以下2桁までの価格を入力してください。",
+    "purchaseDate": "購入日",
+    "purchasePrice": "購入価格",
+    "secondhand": "古着・リユース・ヴィンテージ"
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"

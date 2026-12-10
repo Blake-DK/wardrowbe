@@ -17,6 +17,7 @@ from app.services.studio_service import ItemOwnershipError, StudioService, load_
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.garment_vocabulary import OCCASIONS
 from app.utils.rate_limit import rate_limit_by_user
+from app.utils.timezone import WornDateInFutureError
 
 logger = logging.getLogger(__name__)
 
@@ -197,6 +198,8 @@ def register(mcp: MCPServer) -> None:
                 )
             except ItemOwnershipError:
                 raise ToolError("One or more items do not belong to you") from None
+            except WornDateInFutureError as e:
+                raise ToolError(str(e)) from None
             await ctx.db.commit()
             outfit_id, user_id = outfit.id, ctx.user.id
             try:
