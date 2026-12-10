@@ -36,6 +36,8 @@ import {
   ImageIcon,
   EyeOff,
   Copy,
+  Receipt,
+  Recycle,
 } from 'lucide-react';
 import {
   Dialog,
@@ -59,6 +61,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -113,7 +116,7 @@ import {
 import { useAiUiEnabled, useFeatures } from '@/lib/hooks/use-features';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatPrice } from '@/lib/utils';
 import { PHOTO_BACKGROUND } from '@/lib/colors';
 import { OUTFIT_TABS } from '@/lib/outfit-routes';
 
@@ -138,10 +141,17 @@ interface EditForm {
   source_url: string;
   primary_color: string;
   notes: string;
+  purchase_date: string;
+  purchase_price: string;
+  secondhand: boolean;
   favorite: boolean;
   quantity: number;
   wash_interval: number | undefined;
 }
+
+// What the API accepts for a price: a non-negative amount with at most two decimals.
+// A comma is not accepted: <input type="number"> already turns a typed "12,50" into 12.5.
+const PRICE_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
 
 // The sign-in redirect handles these, as in the global error handler.
 function isUnauthorized(error: unknown): boolean {
@@ -161,6 +171,9 @@ function editFormFromItem(item: Item): EditForm {
     source_url: item.tags?.source_url || '',
     primary_color: primaryColorOfItem(item) || '',
     notes: item.notes || '',
+    purchase_date: item.purchase_date || '',
+    purchase_price: item.purchase_price ?? '',
+    secondhand: item.secondhand ?? false,
     favorite: item.favorite,
     quantity: item.quantity ?? 1,
     wash_interval: item.wash_interval ?? undefined,
@@ -228,6 +241,9 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     source_url: '',
     primary_color: '',
     notes: '',
+    purchase_date: '',
+    purchase_price: '',
+    secondhand: false,
     favorite: false,
     quantity: 1,
     wash_interval: undefined,
@@ -335,6 +351,19 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       data.primary_color = editForm.primary_color || undefined;
     }
     if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
+    // null, not undefined, so clearing these fields actually clears them server-side.
+    if (editForm.purchase_date !== before.purchase_date) {
+      data.purchase_date = editForm.purchase_date || null;
+    }
+    const price = editForm.purchase_price.trim();
+    if (price !== before.purchase_price) {
+      if (price && !PRICE_PATTERN.test(price)) {
+        toast.error(t('invalidPrice'));
+        return;
+      }
+      data.purchase_price = price || null;
+    }
+    if (editForm.secondhand !== before.secondhand) data.secondhand = editForm.secondhand;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
     if (editForm.quantity !== before.quantity) data.quantity = editForm.quantity;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
@@ -1071,6 +1100,42 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       rows={3}
                     />
                   </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="item-purchase-date">{t('purchaseDate')}</Label>
+                      <Input
+                        id="item-purchase-date"
+                        type="date"
+                        value={editForm.purchase_date}
+                        onChange={(e) => setEditForm({ ...editForm, purchase_date: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="item-purchase-price">{t('purchasePrice')}</Label>
+                      <Input
+                        id="item-purchase-price"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        value={editForm.purchase_price}
+                        onChange={(e) => setEditForm({ ...editForm, purchase_price: e.target.value })}
+                        placeholder="0.00"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="item-secondhand"
+                      checked={editForm.secondhand}
+                      onCheckedChange={(checked) =>
+                        setEditForm({ ...editForm, secondhand: checked === true })
+                      }
+                    />
+                    <Label htmlFor="item-secondhand" className="font-normal">
+                      {t('secondhand')}
+                    </Label>
+                  </div>
                   <div className="space-y-2">
                     <Label>{t('washInterval')} ({t('view.wears')})</Label>
                     <Input
@@ -1153,6 +1218,27 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                      </div>
+                    )}
+                    {(item.purchase_date || item.purchase_price != null) && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Receipt className="h-4 w-4 text-muted-foreground" />
+                        <span>
+                          {[
+                            item.purchase_date &&
+                              t('view.purchasedOn', { date: formatDate(item.purchase_date, locale) }),
+                            item.purchase_price != null &&
+                              t('view.purchasePrice', { price: formatPrice(item.purchase_price, locale) }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                    )}
+                    {item.secondhand && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Recycle className="h-4 w-4 text-muted-foreground" />
+                        <span>{t('view.secondhand')}</span>
                       </div>
                     )}
                     {colorInfo && (

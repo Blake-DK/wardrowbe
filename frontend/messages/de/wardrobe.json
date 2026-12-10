@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
       "size": "Größe {size}",
       "articleNumber": "Art.-Nr. {number}",
-      "quantity": "{count, plural, other {Du hast # davon}}"
+      "quantity": "{count, plural, other {Du hast # davon}}",
+      "purchasePrice": "Bezahlt: {price}",
+      "purchasedOn": "Gekauft am {date}",
+      "secondhand": "Second-Hand / Flohmarkt / Vintage"
     },
     "washInterval": "Waschintervall",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "Vergrößern",
       "out": "Verkleinern"
-    }
+    },
+    "invalidPrice": "Gib einen Preis von null oder mehr mit höchstens zwei Nachkommastellen ein.",
+    "purchaseDate": "Kaufdatum",
+    "purchasePrice": "Kaufpreis",
+    "secondhand": "Second-Hand / Flohmarkt / Vintage"
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"

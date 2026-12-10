@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, other {#회 착용}}",
       "size": "사이즈 {size}",
       "articleNumber": "품번 {number}",
-      "quantity": "{count, plural, other {#개 가지고 있어요}}"
+      "quantity": "{count, plural, other {#개 가지고 있어요}}",
+      "purchasePrice": "구매가 {price}",
+      "purchasedOn": "{date} 구매",
+      "secondhand": "중고 / 빈티지"
     },
     "washInterval": "세탁 주기",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "확대",
       "out": "축소"
-    }
+    },
+    "invalidPrice": "0 이상, 소수점 둘째 자리까지의 가격을 입력하세요.",
+    "purchaseDate": "구매일",
+    "purchasePrice": "구매 가격",
+    "secondhand": "중고 / 빈티지"
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"

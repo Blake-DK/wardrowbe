@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}",
       "size": "Taglia {size}",
       "articleNumber": "Cod. {number}",
-      "quantity": "{count, plural, other {Ne hai #}}"
+      "quantity": "{count, plural, other {Ne hai #}}",
+      "purchasePrice": "Pagato {price}",
+      "purchasedOn": "Acquistato il {date}",
+      "secondhand": "Usato / mercatino / vintage"
     },
     "washInterval": "Intervallo lavaggio",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "Ingrandisci",
       "out": "Riduci"
-    }
+    },
+    "invalidPrice": "Inserisci un prezzo pari o superiore a zero, con al massimo due decimali.",
+    "purchaseDate": "Data d'acquisto",
+    "purchasePrice": "Prezzo d'acquisto",
+    "secondhand": "Usato / mercatino / vintage"
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"

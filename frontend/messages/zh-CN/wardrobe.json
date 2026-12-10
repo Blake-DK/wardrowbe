@@ -377,7 +377,10 @@
       "wornCount": "{count, plural, one {已穿着 # 次} other {已穿着 # 次}}",
       "size": "尺码 {size}",
       "articleNumber": "货号 {number}",
-      "quantity": "{count, plural, other {你有 # 件}}"
+      "quantity": "{count, plural, other {你有 # 件}}",
+      "purchasePrice": "价格 {price}",
+      "purchasedOn": "购于 {date}",
+      "secondhand": "二手 / 古着 / 复古"
     },
     "washInterval": "清洗间隔",
     "photoSuggestion": {
@@ -411,7 +414,11 @@
     "photoZoom": {
       "in": "放大",
       "out": "缩小"
-    }
+    },
+    "invalidPrice": "请输入不小于零、最多两位小数的价格。",
+    "purchaseDate": "购买日期",
+    "purchasePrice": "购买价格",
+    "secondhand": "二手 / 古着 / 复古"
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"
