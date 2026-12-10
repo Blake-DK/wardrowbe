@@ -38,6 +38,7 @@ vi.mock('@/lib/hooks/use-notifications', () => ({
 vi.mock('@/lib/hooks/use-family', () => ({ useFamily: () => ({ data: null, isLoading: false }) }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserTimezone: () => 'UTC' }))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
+vi.mock('@/lib/hooks/use-auth', () => ({ useAuth: () => ({ user: null }) }))
 
 const analytics = (acceptance: number | null, rating: number | null) => ({
   wardrobe: {
