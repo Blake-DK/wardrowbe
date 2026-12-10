@@ -218,5 +218,9 @@
     "leastWorn": "穿得最少",
     "newest": "最新優先",
     "wornLongestAgo": "最久未穿"
+  },
+  "weatherExtras": {
+    "ifCooler": "變涼時：加上{item}",
+    "ifWarmer": "變暖時：脫掉{item}"
   }
 }
