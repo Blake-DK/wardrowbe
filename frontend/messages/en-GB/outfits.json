@@ -225,5 +225,27 @@
     "ifWarmer": "If it warms up: take off {item}",
     "swapCooler": "If it gets cooler: swap {current} for {item}",
     "noFootwear": "No shoes in this outfit: none in the wardrobe suit this occasion and weather right now."
+  },
+  "week": {
+    "intro": "The next seven days. Answer a suggestion, put a saved look on a day, or ask for one.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "suggest": "Suggest",
+    "suggesting": "Suggesting…",
+    "suggestFailed": "Couldn't get a suggestion. Try again in a moment.",
+    "nothingPlanned": "Nothing planned yet.",
+    "everyWeek": "Every week",
+    "occasion": "Occasion",
+    "putSavedLook": "Put a saved look here",
+    "pickSavedLook": "Pick a saved look",
+    "pickSavedLookDescription": "It goes on {day}. A look can be on one day at a time.",
+    "noSavedLooks": "You have no saved looks yet. Save one from the Catalogue or the Studio.",
+    "planned": "Added to {day}",
+    "planFailed": "Couldn't change the day. Try again in a moment.",
+    "removeFromDay": "Take off this day",
+    "removedFromDay": "Taken off the day",
+    "worn": "Worn",
+    "moreOptions": "More ways to suggest",
+    "failed": "Couldn't load your week. Try again in a moment."
   }
 }

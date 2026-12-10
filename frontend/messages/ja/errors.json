@@ -190,5 +190,6 @@
   "INVALID_BIRTH_YEAR": "未来ではない生まれた年を入力してください。",
   "WASH_DATE_IN_FUTURE": "洗濯日に今日より後の日付は指定できません。",
   "WORN_DATE_IN_FUTURE": "着用日に今日より後の日付は指定できません。",
-  "OUTFIT_WEAR_NOT_FOUND": "この着用記録はすでに削除されています。"
+  "OUTFIT_WEAR_NOT_FOUND": "この着用記録はすでに削除されています。",
+  "PLAN_DATE_OUT_OF_RANGE": "今日から6日後までの日を選んでください。"
 }

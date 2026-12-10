@@ -928,6 +928,11 @@ class RecommendationService:
         # Determine cache eligibility before auto-merge. Looks made for one vibe must not answer
         # a request without it or with another, so a vibe skips the cache both ways.
         use_cache = not exclude_items and not single_outfit and not vibe
+        # A day ahead is dressed for that day's forecast and season, so the cache (made for today)
+        # does not answer it.
+        days_ahead = (scheduled_date - get_user_today(user)).days if scheduled_date else 0
+        if days_ahead > 0:
+            use_cache = False
 
         # Auto-exclude today's rejected items for this occasion
         rejected_ids = await self._get_today_rejected_item_ids(user, occasion)
@@ -959,7 +964,11 @@ class RecommendationService:
                     code="LOCATION_NOT_SET",
                 )
             try:
-                weather = await self.weather_service.get_current_weather(lat, lon)
+                weather = (
+                    await self.weather_service.get_day_weather(lat, lon, days_ahead)
+                    if days_ahead > 0
+                    else await self.weather_service.get_current_weather(lat, lon)
+                )
             except WeatherServiceError as e:
                 logger.error(f"Weather service failed: {e}")
                 raise CodedValueError(
@@ -1111,7 +1120,7 @@ class RecommendationService:
         # Score items (replaces old filter approach)
         user_today = get_user_today(user)
         lat = float(user.location_lat) if user.location_lat is not None else None
-        current_season = get_season(user_today.month, lat)
+        current_season = get_season((scheduled_date or user_today).month, lat)
         scored = score_items(
             items=candidates,
             weather=weather,

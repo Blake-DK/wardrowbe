@@ -225,5 +225,27 @@
     "ifWarmer": "S'il fait plus chaud : retirez {item}",
     "swapCooler": "S'il fait plus frais : remplacez {current} par {item}",
     "noFootwear": "Pas de chaussures dans cette tenue : aucune paire de la garde-robe ne convient à cette occasion et à cette météo pour l'instant."
+  },
+  "week": {
+    "intro": "Les sept prochains jours. Répondez à une suggestion, placez une tenue enregistrée sur un jour ou demandez-en une.",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "suggest": "Suggérer",
+    "suggesting": "Suggestion en cours…",
+    "suggestFailed": "Impossible d'obtenir une suggestion. Réessayez dans un instant.",
+    "nothingPlanned": "Rien de prévu pour l'instant.",
+    "everyWeek": "Chaque semaine",
+    "occasion": "Occasion",
+    "putSavedLook": "Placer une tenue enregistrée ici",
+    "pickSavedLook": "Choisir une tenue enregistrée",
+    "pickSavedLookDescription": "Elle sera placée sur {day}. Une tenue ne peut être que sur un jour à la fois.",
+    "noSavedLooks": "Vous n'avez pas encore de tenue enregistrée. Enregistrez-en une depuis le Catalogue ou le Studio.",
+    "planned": "Ajoutée à {day}",
+    "planFailed": "Impossible de modifier le jour. Réessayez dans un instant.",
+    "removeFromDay": "Retirer de ce jour",
+    "removedFromDay": "Retirée du jour",
+    "worn": "Portée",
+    "moreOptions": "Plus d'options de suggestion",
+    "failed": "Impossible de charger votre semaine. Réessayez dans un instant."
   }
 }

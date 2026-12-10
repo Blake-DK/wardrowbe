@@ -26,7 +26,8 @@
   "outfitTabs": {
     "plan": "计划",
     "calendar": "日历",
-    "saved": "目录"
+    "saved": "目录",
+    "week": "本周"
   },
   "insightSections": {
     "style": "你的风格",

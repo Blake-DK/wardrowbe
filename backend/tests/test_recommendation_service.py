@@ -844,6 +844,7 @@ class TestIncludeItems:
                 o.cloned_from_outfit_id = None
                 o.source = MagicMock(value="on_demand")
                 o.kind = "suggestion"
+                o.planned_for = None
                 o.reasoning = "Test"
                 o.style_notes = "Test"
                 o.season = None

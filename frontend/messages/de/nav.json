@@ -26,7 +26,8 @@
   "outfitTabs": {
     "plan": "Planen",
     "calendar": "Kalender",
-    "saved": "Katalog"
+    "saved": "Katalog",
+    "week": "Woche"
   },
   "insightSections": {
     "style": "Dein Stil",

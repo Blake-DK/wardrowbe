@@ -57,6 +57,7 @@ from app.services.studio_service import (
     OutfitNotTemplateError,
     OutfitWornImmutableError,
     StudioService,
+    load_full_outfit,
 )
 from app.services.suggestion_cache import clear_suggestions
 from app.services.weather_service import WeatherData
@@ -66,7 +67,7 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import WornDateInFutureError
+from app.utils.timezone import WornDateInFutureError, get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,10 @@ class SuggestRequest(BaseModel):
     save: bool = Field(
         default=True,
         description="False returns the suggestion without keeping it as an outfit (Studio)",
+    )
+    target_date: date | None = Field(
+        default=None,
+        description="The day to dress for, today to six days ahead; uses that day's forecast",
     )
 
 
@@ -228,6 +233,8 @@ class OutfitResponse(BaseModel):
     last_worn_at: date | None = None
     # suggestion, saved, worn or replacement; None on rows from before it was recorded.
     kind: str | None = None
+    # The day a saved look is put on in the Week view.
+    planned_for: date | None = None
     # What the outfit rules say about a hand-built or authored outfit; it is saved regardless.
     warnings: list[str] = []
     created_at: datetime
@@ -534,6 +541,7 @@ def outfit_to_response(
         cloned_from_outfit_id=outfit.cloned_from_outfit_id,
         source=outfit.source.value,
         kind=outfit.kind,
+        planned_for=outfit.planned_for,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
         season=outfit.season,
@@ -554,6 +562,24 @@ def outfit_to_response(
     )
 
 
+# How far ahead Suggest dresses for: the Week view's seven days.
+PLAN_DAYS = 7
+
+
+def _plan_day(user: User, day: date | None) -> date | None:
+    """A day in the Week view (today to six days ahead), or None for today."""
+    if day is None:
+        return None
+    offset = (day - get_user_today(user)).days
+    if not 0 <= offset < PLAN_DAYS:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "PLAN_DATE_OUT_OF_RANGE",
+            "Pick a day from today to six days ahead",
+        )
+    return day
+
+
 @router.post("/suggest", response_model=OutfitResponse)
 async def suggest_outfit(
     request: SuggestRequest,
@@ -566,6 +592,7 @@ async def suggest_outfit(
     service = RecommendationService(db)
 
     occasion = request.occasion or _default_occasion(current_user)
+    target_date = _plan_day(current_user, request.target_date)
 
     try:
         outfit = await service.generate_recommendation(
@@ -576,6 +603,7 @@ async def suggest_outfit(
             include_items=request.include_items,
             time_of_day=request.time_of_day,
             vibe=request.vibe,
+            scheduled_date=target_date,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -615,6 +643,7 @@ async def suggest_outfit_options(
     service = RecommendationService(db)
 
     occasion = request.occasion or _default_occasion(current_user)
+    target_date = _plan_day(current_user, request.target_date)
 
     try:
         outfits = await service.generate_recommendations(
@@ -626,6 +655,7 @@ async def suggest_outfit_options(
             time_of_day=request.time_of_day,
             vibe=request.vibe,
             count=3,
+            scheduled_date=target_date,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -877,6 +907,91 @@ async def bulk_delete_outfits(
         next_cursor=next_cursor,
         has_more=has_more,
     )
+
+
+class WeekOutfit(BaseModel):
+    # suggestion (to answer), planned or worn
+    part: str
+    outfit: OutfitResponse
+
+
+class WeekDay(BaseModel):
+    day: date
+    scheduled_occasions: list[str]
+    outfits: list[WeekOutfit]
+
+
+class WeekResponse(BaseModel):
+    days: list[WeekDay]
+
+
+@router.get("/week", response_model=WeekResponse)
+async def get_week(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WeekResponse:
+    """Seven days from the person's today: each day's outfits and its scheduled occasions."""
+    days = await OutfitService(db).week(current_user.id, get_user_today(current_user), PLAN_DAYS)
+    return WeekResponse(
+        days=[
+            WeekDay(
+                day=day["date"],
+                scheduled_occasions=day["scheduled_occasions"],
+                outfits=[
+                    WeekOutfit(part=part, outfit=outfit_to_response(outfit))
+                    for part, outfit in day["outfits"]
+                ],
+            )
+            for day in days
+        ]
+    )
+
+
+class PlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+
+
+async def _own_saved_look(db, user: User, outfit_id: UUID) -> Outfit:
+    outfit = await db.scalar(
+        select(Outfit).where(Outfit.id == outfit_id, Outfit.user_id == user.id)
+    )
+    if outfit is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+    if outfit.scheduled_for is not None:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "OUTFIT_NOT_TEMPLATE",
+            "Only a saved look can be put on a day",
+        )
+    return outfit
+
+
+@router.post("/{outfit_id}/plan", response_model=OutfitResponse)
+async def plan_saved_look(
+    outfit_id: UUID,
+    request: PlanRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    """Put a saved look on a day of the Week view; planning it again moves it."""
+    outfit = await _own_saved_look(db, current_user, outfit_id)
+    outfit.planned_for = _plan_day(current_user, request.day)
+    await db.commit()
+    return outfit_to_response(await load_full_outfit(db, outfit_id))
+
+
+@router.delete("/{outfit_id}/plan", response_model=OutfitResponse)
+async def unplan_saved_look(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    outfit = await _own_saved_look(db, current_user, outfit_id)
+    outfit.planned_for = None
+    await db.commit()
+    return outfit_to_response(await load_full_outfit(db, outfit_id))
 
 
 @router.get("/{outfit_id}", response_model=OutfitResponse)

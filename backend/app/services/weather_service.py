@@ -470,50 +470,46 @@ class WeatherService:
         return forecasts
 
     async def get_tomorrow_weather(self, latitude: float, longitude: float) -> WeatherData:
+        """Tomorrow's forecast, for day-before notifications."""
+        return await self.get_day_weather(latitude, longitude, 1)
+
+    async def get_day_weather(
+        self, latitude: float, longitude: float, days_ahead: int
+    ) -> WeatherData:
+        """The daily forecast for a day up to 15 days ahead (0 is today), as WeatherData.
+
+        The temperature is the middle of the day's low and high and "feels like" is the high,
+        as the outfit is for the daytime. Falls back to the current weather if the forecast has
+        no such day.
         """
-        Fetch tomorrow's weather forecast and return as WeatherData.
+        forecasts = await self.get_daily_forecast(latitude, longitude, days=days_ahead + 1)
 
-        This is used for day-before notifications where we need to recommend
-        outfits based on tomorrow's expected weather.
-
-        Args:
-            latitude: Location latitude
-            longitude: Location longitude
-
-        Returns:
-            WeatherData with tomorrow's forecast (avg temp, conditions)
-        """
-        forecasts = await self.get_daily_forecast(latitude, longitude, days=2)
-
-        if len(forecasts) < 2:
-            # Fallback to current weather if forecast fails
-            logger.warning("Could not get tomorrow's forecast, using current weather")
+        if len(forecasts) <= days_ahead:
+            logger.warning("Could not get the forecast for that day, using current weather")
             return await self.get_current_weather(latitude, longitude)
 
-        tomorrow = forecasts[1]  # Index 0 is today, 1 is tomorrow
+        day = forecasts[days_ahead]
 
         # Use average of min/max for the representative temperature
-        avg_temp = (tomorrow.temp_min + tomorrow.temp_max) / 2
-        # Use the max temp for feels_like (daytime outfit)
-        feels_like = tomorrow.temp_max
+        avg_temp = (day.temp_min + day.temp_max) / 2
 
         return WeatherData(
             temperature=round(avg_temp, 1),
-            feels_like=round(feels_like, 1),
-            humidity=tomorrow.humidity if tomorrow.humidity is not None else 50,
-            precipitation_chance=tomorrow.precipitation_chance,
+            feels_like=round(day.temp_max, 1),
+            humidity=day.humidity if day.humidity is not None else 50,
+            precipitation_chance=day.precipitation_chance,
             precipitation_mm=0,  # Open-Meteo's daily precipitation_sum is a different quantity than the mm-in-next-hour field this dataclass models
-            wind_speed=tomorrow.wind_speed if tomorrow.wind_speed is not None else 0,
-            condition=tomorrow.condition,
-            condition_code=tomorrow.condition_code,
+            wind_speed=day.wind_speed if day.wind_speed is not None else 0,
+            condition=day.condition,
+            condition_code=day.condition_code,
             is_day=True,  # Assume daytime for outfit recommendations
-            uv_index=tomorrow.uv_index if tomorrow.uv_index is not None else 0,
+            uv_index=day.uv_index if day.uv_index is not None else 0,
             timestamp=datetime.utcnow(),
-            temp_min=tomorrow.temp_min,
-            temp_max=tomorrow.temp_max,
-            window_min=tomorrow.temp_min,
-            window_max=tomorrow.temp_max,
-            uv_index_max=tomorrow.uv_index,
+            temp_min=day.temp_min,
+            temp_max=day.temp_max,
+            window_min=day.temp_min,
+            window_max=day.temp_max,
+            uv_index_max=day.uv_index,
         )
 
     async def check_health(self) -> dict:

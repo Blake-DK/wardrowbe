@@ -78,6 +78,8 @@ export const queryKeys = {
       [...OUTFITS, filters, page, pageSize] as const,
     infinite: (filters: OutfitFilters, pageSize: number) =>
       [...OUTFITS, 'infinite', filters, pageSize] as const,
+    // Under outfits, so whatever refreshes the outfit lists refreshes the Week view too.
+    week: [...OUTFITS, 'week'] as const,
   },
   outfit: (outfitId: string) => [...OUTFIT, outfitId] as const,
   // Under the outfit's own key, so refreshing the outfit refreshes its wears.

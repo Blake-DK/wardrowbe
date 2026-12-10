@@ -489,6 +489,8 @@ export interface Outfit {
   kind?: string | null;
   // What the outfit rules say about a hand-built or authored outfit (it is saved anyway).
   warnings?: string[];
+  // The day a saved look is put on in the Week view.
+  planned_for?: string | null;
   cloned_from_outfit_id: string | null;
   source: OutfitSource;
   reasoning: string | null;

@@ -190,5 +190,6 @@
   "INVALID_BIRTH_YEAR": "Gib ein Geburtsjahr ein, das nicht in der Zukunft liegt.",
   "WASH_DATE_IN_FUTURE": "Ein Waschen kann nicht nach heute datiert werden.",
   "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden.",
-  "OUTFIT_WEAR_NOT_FOUND": "Dieses Tragen wurde bereits entfernt."
+  "OUTFIT_WEAR_NOT_FOUND": "Dieses Tragen wurde bereits entfernt.",
+  "PLAN_DATE_OUT_OF_RANGE": "Wähle einen Tag von heute bis in sechs Tagen."
 }

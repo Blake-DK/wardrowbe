@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from enum import StrEnum
 from typing import TypeVar
 from uuid import UUID
@@ -16,11 +16,13 @@ from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
+    OutfitKind,
     OutfitSource,
     OutfitStatus,
     OutfitWear,
     UserFeedback,
 )
+from app.models.schedule import Schedule
 from app.models.user import User
 from app.schemas.outfit import FeedbackRequest
 from app.services.item_service import ItemService
@@ -344,6 +346,75 @@ class OutfitService:
             query = query.where(OutfitWear.worn_on <= date_to)
         return [(worn_on, outfit) for worn_on, outfit in (await self.db.execute(query)).all()]
 
+    async def week(self, user_id: UUID, start: date, days: int = 7) -> list[dict]:
+        """What each day from `start` holds, for the Week view.
+
+        Each day lists its outfits with the part they play: "suggestion" (Suggest's outfit for
+        the day, not answered yet), "planned" (accepted, built for the day, or a saved look put
+        on the day) or "worn"; dismissed, skipped and expired outfits are left out. Each day also
+        names the occasions its scheduled suggestions are for, so the view can hold a slot for
+        each even before the suggestion arrives.
+        """
+        end = start + timedelta(days=days - 1)
+        loads = (
+            selectinload(Outfit.items).selectinload(OutfitItem.item),
+            selectinload(Outfit.feedback),
+            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
+        )
+        hidden = (OutfitStatus.rejected, OutfitStatus.skipped, OutfitStatus.expired)
+        dated = (
+            await self.db.execute(
+                select(Outfit)
+                .where(
+                    Outfit.user_id == user_id,
+                    Outfit.scheduled_for.between(start, end),
+                    Outfit.status.notin_(hidden),
+                )
+                .options(*loads)
+                .order_by(Outfit.created_at.asc())
+            )
+        ).scalars()
+        planned = (
+            await self.db.execute(
+                select(Outfit)
+                .where(
+                    Outfit.user_id == user_id,
+                    Outfit.scheduled_for.is_(None),
+                    Outfit.planned_for.between(start, end),
+                )
+                .options(*loads)
+                .order_by(Outfit.created_at.asc())
+            )
+        ).scalars()
+        schedules = (
+            await self.db.execute(
+                select(Schedule).where(Schedule.user_id == user_id, Schedule.enabled.is_(True))
+            )
+        ).scalars()
+
+        by_day: dict[date, list[tuple[str, Outfit]]] = {
+            start + timedelta(days=n): [] for n in range(days)
+        }
+        for outfit in dated:
+            by_day[outfit.scheduled_for].append((_week_part(outfit), outfit))
+        for outfit in planned:
+            by_day[outfit.planned_for].append(("planned", outfit))
+        for worn_on, outfit in await self.worn_saved_looks(user_id, start, end):
+            by_day[worn_on].append(("worn", outfit))
+
+        occasions: dict[int, set[str]] = {}
+        for schedule in schedules:
+            occasions.setdefault(schedule.day_of_week, set()).add(schedule.occasion)
+
+        return [
+            {
+                "date": day,
+                "scheduled_occasions": sorted(occasions.get(day.weekday(), ())),
+                "outfits": entries,
+            }
+            for day, entries in by_day.items()
+        ]
+
     async def verify_family_access(self, current_user: User, family_member_id: UUID) -> UUID:
         if not current_user.family_id:
             raise CodedHTTPException(
@@ -419,3 +490,18 @@ class OutfitService:
                 )
 
         return feedback, replacement
+
+
+def _week_part(outfit: Outfit) -> str:
+    feedback = outfit.feedback
+    if (
+        feedback is not None
+        and feedback.worn_at is not None
+        and feedback.actually_worn is not False
+    ):
+        return "worn"
+    if outfit.status == OutfitStatus.accepted or outfit.kind != OutfitKind.suggestion:
+        return "planned"
+    if feedback is not None and feedback.accepted is True:
+        return "planned"
+    return "suggestion"
