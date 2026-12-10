@@ -119,8 +119,8 @@ describe('WardrobeGapsView', () => {
     cleanup()
 
     renderWithClient(<ShoppingListView />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'listTitle' })).toBeInTheDocument()
-    expect(screen.getByText('Navy chinos')).toBeInTheDocument()
+    expect(await screen.findByText('Navy chinos')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'listTitle' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('addPlaceholder')).toBeInTheDocument()
     expect(screen.queryByText('staplesTitle')).not.toBeInTheDocument()
   })
