@@ -64,6 +64,25 @@ def try_on_defaults(item_type: str | None, subtype: str | None = None) -> tuple[
 LAYER_RANK = {"base_top": 0, "bottom": 0, "full_body": 0, "mid_layer": 1, "outer_layer": 2}
 
 
+# The layers each kind of garment takes when items are tried on together: one top, one bottom,
+# one jumper and one jacket. A dress or jumpsuit takes the top and the bottom; a suit takes them
+# and the jacket too, since it is drawn as one whole-body garment.
+LAYERS_BY_ROLE = {
+    "base_top": ("top",),
+    "bottom": ("bottom",),
+    "full_body": ("top", "bottom"),
+    "suit": ("top", "bottom", "outer"),
+    "mid_layer": ("mid",),
+    "outer_layer": ("outer",),
+}
+
+
+def try_on_layers(item_type: str | None) -> tuple[str, ...]:
+    """The layers an item takes in a try-on of several items; empty for shoes, bags and the
+    like, which are left out."""
+    return LAYERS_BY_ROLE.get(ITEM_ROLE.get((item_type or "").lower(), ""), ())
+
+
 def is_outer(item_type: str | None) -> bool:
     """Jackets and coats: only the garment itself is pasted onto the photo, so the top worn
     under it stays in sight."""

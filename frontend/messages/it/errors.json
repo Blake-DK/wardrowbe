@@ -197,5 +197,6 @@
   "ACT_AS_CHILD": "L'account di un bambino non può passare a quello di qualcun altro.",
   "LIFE_STAGE_LOCKED": "Solo un adulto della famiglia può cambiare la fase di vita di un bambino.",
   "REASON_ITEM_NOT_IN_OUTFIT": "Questo capo non fa parte di questo outfit.",
-  "TRY_ON_NO_GARMENTS": "Questo outfit non ha capi da provare. Scarpe, borse e accessori sono esclusi."
+  "TRY_ON_NO_GARMENTS": "Questo outfit non ha capi da provare. Scarpe, borse e accessori sono esclusi.",
+  "TRY_ON_SAME_LAYER": "Scegli un capo per strato: un top, un capo sotto, un maglione e una giacca."
 }

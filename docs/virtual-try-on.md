@@ -24,9 +24,12 @@ Settings card and the item window's Try on button are hidden, and the API answer
   | Suits | overall | repaint |
   | Shoes, socks, bags, accessories, underwear | not offered | |
 
-- **Several items at once**: pick two or more wardrobe items (up to 8) and Generate tries them on
-  together, like a saved look: each goes where its type says, tops and bottoms first, then
-  jackets and coats; shoes, bags and accessories are left out. The where-it-goes and arms
+- **Several items at once**: pick a look of up to one item per layer (one top, one bottom, one
+  sweater or other mid layer, one jacket or coat; a dress takes the top and bottom, a suit the
+  top, bottom and jacket) and Generate tries them on together, like a saved look: the top and
+  bottom first, then the sweater, then the jacket. Picking a second item for a layer swaps out
+  the first; shoes, bags and accessories cannot be added to a look. The API refuses two items on
+  one layer with `TRY_ON_SAME_LAYER`. The where-it-goes and arms
   settings are hidden while more than one item is picked. The result card counts the garments
   ("2 of 3") and a notification says when it is ready. These are `outfit_try_ons` rows with no
   outfit and the picked `item_ids` (`POST /try-on-picks`, listed by `GET /try-on-picks`, deleted

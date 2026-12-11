@@ -197,5 +197,6 @@
   "ACT_AS_CHILD": "A child's account can't switch to someone else.",
   "LIFE_STAGE_LOCKED": "Only an adult in the family can change a child's life stage.",
   "REASON_ITEM_NOT_IN_OUTFIT": "That item isn't in this outfit.",
-  "TRY_ON_NO_GARMENTS": "This outfit has no garments that can be tried on. Shoes, bags and accessories are left out."
+  "TRY_ON_NO_GARMENTS": "This outfit has no garments that can be tried on. Shoes, bags and accessories are left out.",
+  "TRY_ON_SAME_LAYER": "Pick one item per layer: one top, one bottom, one sweater and one jacket."
 }

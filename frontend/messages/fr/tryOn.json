@@ -23,9 +23,10 @@
     "changeFile": "Choisir une autre photo",
     "uploadHint": "Une photo nette du vêtement seul donne les meilleurs résultats.",
     "notWearable": "Cet article ne peut pas être essayé. Choisissez un haut, un bas, une robe ou une combinaison.",
-    "pickHint": "Choisissez un article, ou plusieurs pour les essayer ensemble.",
-    "several": "{count} articles choisis. Chacun va là où son type l'indique : d'abord les hauts et les pantalons, puis les vestes et les manteaux. Les chaussures, sacs et accessoires sont laissés de côté.",
-    "tooMany": "Vous pouvez choisir jusqu'à {max} articles."
+    "pickHint": "Choisissez un article, ou composez une tenue à essayer ensemble : un haut, un bas, un pull et une veste.",
+    "several": "{count} articles choisis. Ils se mettent par couches : d'abord le haut et le bas, puis le pull, puis la veste.",
+    "notLayer": "{item} ne peut pas être essayé avec d'autres articles. Choisissez un haut, un bas, une robe, un pull ou une veste.",
+    "replaced": "{old} remplacé par {new} : un article par couche."
   },
   "category": {
     "label": "Emplacement",

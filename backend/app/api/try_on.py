@@ -24,7 +24,7 @@ from app.models.outfit import Outfit
 from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, OutfitTryOn, TryOnPhoto
 from app.models.user import User
 from app.services.image_service import ImageService, ImageTooLargeError
-from app.services.try_on import outfit_garments, try_on_defaults
+from app.services.try_on import outfit_garments, try_on_defaults, try_on_layers
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.signed_urls import sign_image_url, sign_optional
@@ -498,7 +498,8 @@ def _mark_if_stale(row: OutfitTryOn) -> bool:
 
 # --- Several items picked on the Try on page ---------------------------------------------------
 
-MAX_PICKED = 8
+# One top, one bottom, one jumper and one jacket.
+MAX_PICKED = 4
 
 
 class PickedTryOnRequest(BaseModel):
@@ -540,6 +541,13 @@ async def start_picked_try_on(
             status.HTTP_400_BAD_REQUEST,
             "TRY_ON_NO_GARMENTS",
             "None of these items can be tried on",
+        )
+    taken = [layer for item in items for layer in try_on_layers(item.type)]
+    if len(taken) != len(set(taken)):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "TRY_ON_SAME_LAYER",
+            "Pick one item per layer: one top, one bottom, one jumper and one jacket",
         )
     row = await _queue_outfit_try_on(db, OutfitTryOn(user_id=current_user.id, item_ids=item_ids))
     return (await _picked_responses(db, [row]))[0]

@@ -197,5 +197,6 @@
   "ACT_AS_CHILD": "Ein Kinderkonto kann nicht zu jemand anderem wechseln.",
   "LIFE_STAGE_LOCKED": "Nur ein Erwachsener in der Familie kann die Lebensphase eines Kindes ändern.",
   "REASON_ITEM_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zu diesem Outfit.",
-  "TRY_ON_NO_GARMENTS": "Dieses Outfit hat keine Kleidungsstücke, die anprobiert werden können. Schuhe, Taschen und Accessoires werden ausgelassen."
+  "TRY_ON_NO_GARMENTS": "Dieses Outfit hat keine Kleidungsstücke, die anprobiert werden können. Schuhe, Taschen und Accessoires werden ausgelassen.",
+  "TRY_ON_SAME_LAYER": "Wähle ein Teil pro Lage: ein Oberteil, ein Unterteil, einen Pullover und eine Jacke."
 }

@@ -23,9 +23,10 @@
     "changeFile": "Anderes Foto wählen",
     "uploadHint": "Ein klares Foto nur vom Kleidungsstück funktioniert am besten.",
     "notWearable": "Dieses Teil kann nicht anprobiert werden. Wähle ein Oberteil, Unterteil, Kleid oder einen Overall.",
-    "pickHint": "Wähle ein Teil oder mehrere, um sie zusammen anzuprobieren.",
-    "several": "{count} Teile ausgewählt. Jedes kommt dorthin, wo sein Typ es vorsieht: zuerst Oberteile und Hosen, dann Jacken und Mäntel. Schuhe, Taschen und Accessoires werden ausgelassen.",
-    "tooMany": "Du kannst bis zu {max} Teile auswählen."
+    "pickHint": "Wähle ein Teil oder stelle einen Look zum gemeinsamen Anprobieren zusammen: ein Oberteil, ein Unterteil, einen Pullover und eine Jacke.",
+    "several": "{count} Teile ausgewählt. Sie kommen in Lagen: zuerst Ober- und Unterteil, dann der Pullover, dann die Jacke.",
+    "notLayer": "{item} kann nicht mit anderen Teilen anprobiert werden. Wähle ein Oberteil, Unterteil, Kleid, einen Pullover oder eine Jacke.",
+    "replaced": "{old} gegen {new} getauscht: ein Teil pro Lage."
   },
   "category": {
     "label": "Wo es sitzt",

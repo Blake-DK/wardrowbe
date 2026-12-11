@@ -197,5 +197,6 @@
   "ACT_AS_CHILD": "儿童账户不能切换到其他人。",
   "LIFE_STAGE_LOCKED": "只有家庭中的成年人才能更改儿童的人生阶段。",
   "REASON_ITEM_NOT_IN_OUTFIT": "这件单品不在这套搭配里。",
-  "TRY_ON_NO_GARMENTS": "这套搭配没有可试穿的衣服。鞋子、包和配饰不包括在内。"
+  "TRY_ON_NO_GARMENTS": "这套搭配没有可试穿的衣服。鞋子、包和配饰不包括在内。",
+  "TRY_ON_SAME_LAYER": "每层只选一件：一件上衣、一件下装、一件毛衣和一件夹克。"
 }
