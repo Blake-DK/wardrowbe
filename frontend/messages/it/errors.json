@@ -189,5 +189,6 @@
   "TRY_ON_NOT_FOR_CHILDREN": "La prova virtuale è solo per adulti.",
   "INVALID_BIRTH_YEAR": "Inserisci un anno di nascita che non sia nel futuro.",
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
-  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
+  "OUTFIT_WEAR_NOT_FOUND": "Questo utilizzo è già stato rimosso."
 }

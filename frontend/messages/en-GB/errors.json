@@ -189,5 +189,6 @@
   "TRY_ON_NOT_FOR_CHILDREN": "Try-on is for adults only.",
   "INVALID_BIRTH_YEAR": "Enter a year of birth that is not in the future.",
   "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
-  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
+  "OUTFIT_WEAR_NOT_FOUND": "That wear has already been removed."
 }

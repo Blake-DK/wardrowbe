@@ -131,13 +131,11 @@ async def test_an_outfit_worn_from_the_lookbook_is_listed_as_worn(
     )
     assert worn.status_code == 200
 
-    listed = await client.get(
-        "/api/v1/outfits",
-        params={"worn": True, "is_lookbook": False},
-        headers=auth_headers,
-    )
+    # The look itself is listed as worn; it is not copied for the wear any more.
+    assert worn.json()["id"] == template.json()["id"]
+    listed = await client.get("/api/v1/outfits", params={"worn": True}, headers=auth_headers)
     assert listed.status_code == 200
-    assert [outfit["id"] for outfit in listed.json()["outfits"]] == [worn.json()["id"]]
+    assert [outfit["id"] for outfit in listed.json()["outfits"]] == [template.json()["id"]]
 
 
 async def _worn_outfit(client, auth_headers, item_ids):

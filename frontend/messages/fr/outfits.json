@@ -61,9 +61,7 @@
     "lookbookTemplate": "Modèle de lookbook",
     "notWornYet": "Ce look n'a pas encore été porté. Cliquez sur « Porter aujourd'hui » pour l'enregistrer.",
     "saveToLookbook": "Sauvegarder dans le lookbook",
-    "seeAll": "Tout voir",
     "stylingTip": "Conseil :",
-    "undated": "Non daté",
     "wearToday": "Porter aujourd'hui",
     "wearTodayError": "Échec du marquage comme portée aujourd’hui",
     "wornCount": "Portée {count, plural, one {# fois} other {# fois}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "Comment la porter, par ex. nœud demi-Windsor, manches retroussées une fois",
     "notesSaved": "Notes enregistrées",
     "notesSaveError": "Échec de l’enregistrement des notes",
-    "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée, ou elle appartient à quelqu'un d'autre."
+    "notFound": "Cette tenue est introuvable. Elle a peut-être été supprimée, ou elle appartient à quelqu'un d'autre.",
+    "removeWear": "Retirer",
+    "wearRemoved": "Port retiré",
+    "wearRemoveError": "Impossible de retirer ce port. Réessayez dans un instant."
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",

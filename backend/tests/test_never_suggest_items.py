@@ -52,27 +52,12 @@ class TestExcludedItemsEndpoints:
 
 class TestExcludedItemsSkippedByAI:
     @pytest.mark.asyncio
-    async def test_pairing_skips_excluded_items(self, db_session, test_user):
-        source, shirt, socks = await _wardrobe(
-            db_session, test_user.id, ["jacket", "shirt", "socks"]
-        )
-        await _exclude(db_session, test_user, [socks.id])
-
-        available = await PairingService(db_session).get_available_items(test_user, source.id)
-
-        assert [i.id for i in available] == [shirt.id]
-
-    @pytest.mark.asyncio
     async def test_pairing_allows_excluded_source_item(self, db_session, test_user):
-        source, shirt, pants = await _wardrobe(
-            db_session, test_user.id, ["socks", "shirt", "pants"]
-        )
+        (source,) = await _wardrobe(db_session, test_user.id, ["socks"])
         await _exclude(db_session, test_user, [source.id])
 
         service = PairingService(db_session)
         assert (await service.get_source_item(test_user.id, source.id)).id == source.id
-        available = await service.get_available_items(test_user, source.id)
-        assert {i.id for i in available} == {shirt.id, pants.id}
 
     @pytest.mark.asyncio
     async def test_recommendation_candidates_skip_excluded_items(self, db_session, test_user):

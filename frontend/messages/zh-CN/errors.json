@@ -189,5 +189,6 @@
   "TRY_ON_NOT_FOR_CHILDREN": "虚拟试穿仅限成人使用。",
   "INVALID_BIRTH_YEAR": "请输入不晚于今年的出生年份。",
   "WASH_DATE_IN_FUTURE": "洗涤日期不能晚于今天。",
-  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。"
+  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。",
+  "OUTFIT_WEAR_NOT_FOUND": "这次穿着已被移除。"
 }

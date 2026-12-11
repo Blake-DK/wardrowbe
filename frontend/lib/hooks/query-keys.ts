@@ -80,6 +80,8 @@ export const queryKeys = {
       [...OUTFITS, 'infinite', filters, pageSize] as const,
   },
   outfit: (outfitId: string) => [...OUTFIT, outfitId] as const,
+  // Under the outfit's own key, so refreshing the outfit refreshes its wears.
+  outfitWears: (outfitId: string) => [...OUTFIT, outfitId, 'wears'] as const,
   everyOutfit: OUTFIT,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,

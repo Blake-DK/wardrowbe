@@ -12,12 +12,15 @@ from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
+    OutfitKind,
     OutfitSource,
     OutfitStatus,
+    OutfitWear,
 )
 from app.models.user import User
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
+from app.services.outfit_model import create_outfit, log_saved_look_wear, set_status
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
 from app.utils.timezone import resolve_worn_date
@@ -119,12 +122,15 @@ class StudioService:
             scheduled_for = resolve_worn_date(user, scheduled_for)
         effective_worn = scheduled_for if mark_worn else None
 
-        outfit = Outfit(
+        outfit = await create_outfit(
+            self.db,
             user_id=user.id,
+            item_ids=[i.id for i in ordered],
+            items=ordered,
             occasion=occasion,
-            scheduled_for=scheduled_for,
             source=OutfitSource.manual,
-            status=OutfitStatus.pending,
+            kind=OutfitKind.worn if mark_worn else OutfitKind.saved,
+            scheduled_for=scheduled_for,
             name=name,
             source_item_id=source_item_id,
             season=season,
@@ -132,11 +138,6 @@ class StudioService:
             palette=palette,
             notes=notes,
         )
-        self.db.add(outfit)
-        await self.db.flush()
-
-        for pos, item in enumerate(ordered):
-            self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos))
 
         feedback = self.learning.create_synthetic_feedback(
             outfit_id=outfit.id, accepted=True, worn_at=effective_worn
@@ -193,19 +194,17 @@ class StudioService:
         if effective_date is not None:
             effective_date = resolve_worn_date(user, effective_date)
 
-        replacement = Outfit(
+        replacement = await create_outfit(
+            self.db,
             user_id=user.id,
+            item_ids=[i.id for i in ordered],
+            items=ordered,
             occasion=original.occasion,
-            scheduled_for=effective_date,
             source=OutfitSource.manual,
-            status=OutfitStatus.pending,
+            kind=OutfitKind.replacement,
+            scheduled_for=effective_date,
             replaces_outfit_id=original.id,
         )
-        self.db.add(replacement)
-        await self.db.flush()
-
-        for pos, item in enumerate(ordered):
-            self.db.add(OutfitItem(outfit_id=replacement.id, item_id=item.id, position=pos))
 
         feedback = self.learning.create_synthetic_feedback(
             outfit_id=replacement.id,
@@ -216,8 +215,7 @@ class StudioService:
         )
         self.db.add(feedback)
 
-        original.status = OutfitStatus.rejected
-        original.responded_at = datetime.utcnow()
+        set_status(original, OutfitStatus.rejected)
 
         if effective_date is not None:
             await ItemService(self.db).record_wears(
@@ -266,28 +264,24 @@ class StudioService:
         if existing is not None:
             return existing
 
-        clone = Outfit(
+        source_items = sorted(source.items, key=lambda x: x.position)
+        clone = await create_outfit(
+            self.db,
             user_id=user.id,
+            item_ids=[oi.item_id for oi in source_items],
+            items=[oi.item for oi in source_items if oi.item is not None],
+            layer_types={oi.item_id: oi.layer_type for oi in source_items},
             occasion=source.occasion,
-            scheduled_for=None,
             source=OutfitSource.manual,
-            status=OutfitStatus.pending,
+            kind=OutfitKind.saved,
+            scheduled_for=None,
             cloned_from_outfit_id=source.id,
             source_item_id=source.source_item_id,
             name=name,
+            season=source.season,
+            formality=source.formality,
+            palette=source.palette,
         )
-        self.db.add(clone)
-        await self.db.flush()
-
-        for oi in sorted(source.items, key=lambda x: x.position):
-            self.db.add(
-                OutfitItem(
-                    outfit_id=clone.id,
-                    item_id=oi.item_id,
-                    position=oi.position,
-                    layer_type=oi.layer_type,
-                )
-            )
 
         feedback = self.learning.create_synthetic_feedback(
             outfit_id=clone.id, accepted=True, worn_at=None
@@ -312,44 +306,42 @@ class StudioService:
 
         target_date = resolve_worn_date(user, scheduled_for)
 
-        wear = Outfit(
-            user_id=user.id,
-            occasion=template.occasion,
-            scheduled_for=target_date,
-            source=OutfitSource.manual,
-            status=OutfitStatus.pending,
-            cloned_from_outfit_id=template.id,
-            source_item_id=template.source_item_id,
-            name=template.name,
+        # One row per day the look was worn; the look itself is not copied any more. Logging the
+        # same day twice (a double tap) adds nothing.
+        already = await self.db.scalar(
+            select(OutfitWear.id).where(
+                OutfitWear.outfit_id == template.id, OutfitWear.worn_on == target_date
+            )
         )
-        self.db.add(wear)
-        await self.db.flush()
-
-        for oi in sorted(template.items, key=lambda x: x.position):
-            self.db.add(
-                OutfitItem(
-                    outfit_id=wear.id,
-                    item_id=oi.item_id,
-                    position=oi.position,
-                    layer_type=oi.layer_type,
-                )
+        if already is None:
+            await log_saved_look_wear(self.db, template, target_date)
+            await ItemService(self.db).record_wears(
+                user.id,
+                [oi.item_id for oi in template.items],
+                target_date,
+                occasion=template.occasion,
+                outfit_id=template.id,
             )
 
-        feedback = self.learning.create_synthetic_feedback(
-            outfit_id=wear.id, accepted=True, worn_at=target_date
-        )
-        self.db.add(feedback)
-
-        await ItemService(self.db).record_wears(
-            user.id,
-            [oi.item_id for oi in template.items],
-            target_date,
-            occasion=wear.occasion,
-            outfit_id=wear.id,
-        )
-
         await self.db.flush()
-        return await self._reload_outfit(wear.id)
+        return await self._reload_outfit(template.id)
+
+    async def remove_wear(self, user: User, outfit_id: UUID, wear_id: UUID) -> None:
+        """Take back one logged wear of a saved look, with the item wears logged for that day."""
+        wear = await self.db.scalar(
+            select(OutfitWear)
+            .join(Outfit, Outfit.id == OutfitWear.outfit_id)
+            .where(
+                OutfitWear.id == wear_id,
+                OutfitWear.outfit_id == outfit_id,
+                Outfit.user_id == user.id,
+            )
+        )
+        if wear is None:
+            raise LookupError("wear not found")
+        await ItemService(self.db).undo_outfit_wears(user.id, outfit_id, worn_on=wear.worn_on)
+        await self.db.delete(wear)
+        await self.db.flush()
 
     async def patch_outfit(
         self,

@@ -177,11 +177,10 @@ def test_types_for_role_is_derived_from_the_vocabulary():
 
 
 def test_outfit_prompt_template_tokens_are_all_rendered():
-    for name in ("recommendation", "item_pairing"):
-        assert "<<" not in render_outfit_prompt(load_prompt(name))
+    assert "<<" not in render_outfit_prompt(load_prompt("recommendation"))
 
 
-@pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
+@pytest.mark.parametrize("prompt_name", ["recommendation"])
 def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name):
     prompt = render_outfit_prompt(load_prompt(prompt_name))
     for role in ("base_top", "bottom", "full_body", "suit", "footwear", "legwear"):
@@ -190,7 +189,7 @@ def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name
         )
 
 
-@pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
+@pytest.mark.parametrize("prompt_name", ["recommendation"])
 def test_outfit_prompts_offer_a_mid_layer_and_a_jumper_as_a_top(prompt_name):
     prompt = render_outfit_prompt(load_prompt(prompt_name))
     assert f"({', '.join(types_for_role('mid_layer'))})" in prompt

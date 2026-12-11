@@ -189,5 +189,6 @@
   "TRY_ON_NOT_FOR_CHILDREN": "L'essayage est réservé aux adultes.",
   "INVALID_BIRTH_YEAR": "Saisissez une année de naissance qui n'est pas dans le futur.",
   "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
-  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui."
+  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
+  "OUTFIT_WEAR_NOT_FOUND": "Ce port a déjà été retiré."
 }

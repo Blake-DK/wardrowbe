@@ -52,6 +52,15 @@ class OutfitSource(enum.StrEnum):
     external = "external"
 
 
+class OutfitKind(enum.StrEnum):
+    """What an outfit row is, so readers need not work it out from source, status and dates."""
+
+    suggestion = "suggestion"
+    saved = "saved"
+    worn = "worn"
+    replacement = "replacement"
+
+
 class Outfit(Base):
     __tablename__ = "outfits"
 
@@ -87,6 +96,8 @@ class Outfit(Base):
         Enum(OutfitSource, name="outfit_source", create_type=False),
         default=OutfitSource.scheduled,
     )
+    # OutfitKind; nullable so rows written before it existed stay valid (the migration fills them).
+    kind: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     # Source item for pairings
     source_item_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -184,6 +195,19 @@ class OutfitItem(Base):
     # Relationships
     outfit: Mapped["Outfit"] = relationship("Outfit", back_populates="items")
     item: Mapped["ClothingItem"] = relationship("ClothingItem")
+
+
+class OutfitWear(Base):
+    """One day a saved look was worn ("Wear today"), so a look is not copied for every wear."""
+
+    __tablename__ = "outfit_wears"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    outfit_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("outfits.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    worn_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class UserFeedback(Base):

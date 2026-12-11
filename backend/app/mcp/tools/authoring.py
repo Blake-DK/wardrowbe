@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.mcp.runtime import present, tool_context, validated
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.learning_service import LearningService
+from app.services.outfit_model import outfit_warnings
 from app.services.pairing_service import PairingService
 from app.services.studio_service import ItemOwnershipError, StudioService, load_full_outfit
 from app.services.suggestion_cache import clear_suggestions
@@ -22,6 +23,11 @@ from app.utils.timezone import WornDateInFutureError
 logger = logging.getLogger(__name__)
 
 OccasionName = Literal[OCCASIONS]  # type: ignore[valid-type]
+
+
+def _with_warnings(response, warnings: list[str]) -> dict:
+    # The outfit is saved either way; warnings are the outfit rules' problems with it.
+    return response.model_copy(update={"warnings": warnings}).model_dump(mode="json")
 
 
 def register(mcp: MCPServer) -> None:
@@ -44,7 +50,10 @@ def register(mcp: MCPServer) -> None:
         current date. palette lists dominant colors, most prominent first;
         season and formality use the item tag vocabulary. vibe is the user's
         own one-sentence wish for the mood of the outfit (max 200 characters),
-        stored with it and shown with it."""
+        stored with it and shown with it. Season and formality left out are
+        filled from the items. The outfit is saved even when it breaks the outfit
+        rules (formality, season mix, suit pieces, footwear); "warnings" in the
+        answer lists what to check."""
         request = validated(
             SuggestionCreateRequest,
             present(
@@ -86,7 +95,7 @@ def register(mcp: MCPServer) -> None:
             await ctx.db.commit()
             await clear_suggestions(ctx.user.id, request.occasion)
             full = await service.get_full_outfit(outfit.id)
-            return outfit_to_response(full).model_dump(mode="json")
+            return _with_warnings(outfit_to_response(full), await outfit_warnings(ctx.db, full))
 
     @mcp.tool()
     async def create_item_pairing(
@@ -101,8 +110,8 @@ def register(mcp: MCPServer) -> None:
         notes: str | None = None,
     ) -> dict:
         """Author a pairing for a source item (partners in items). The source
-        item is prepended automatically when absent from items. Attributes and
-        the scheduled_for default are as in create_outfit_suggestion."""
+        item is prepended automatically when absent from items. Attributes,
+        warnings and the scheduled_for default are as in create_outfit_suggestion."""
         request = validated(
             PairingCreateRequest,
             present(
@@ -143,7 +152,7 @@ def register(mcp: MCPServer) -> None:
                 raise ToolError(str(exc)) from None
             await ctx.db.flush()
             full = await service.get_full_outfit(outfit.id)
-            return pairing_to_response(full).model_dump(mode="json")
+            return _with_warnings(pairing_to_response(full), await outfit_warnings(ctx.db, full))
 
     @mcp.tool()
     async def create_outfit(
@@ -161,7 +170,7 @@ def register(mcp: MCPServer) -> None:
         fed to learning as accepted). Items are stored in canonical slot order.
         mark_worn=true logs a wear for every item on scheduled_for (defaults to the
         user's current date).
-        Attributes are as in create_outfit_suggestion."""
+        Attributes and warnings are as in create_outfit_suggestion."""
         if get_settings().studio_disabled:
             raise ToolError("Outfit studio is disabled on this server")
         request = validated(
@@ -209,4 +218,4 @@ def register(mcp: MCPServer) -> None:
                 await ctx.db.rollback()
             await clear_suggestions(user_id, request.occasion)
             full = await load_full_outfit(ctx.db, outfit_id)
-            return outfit_to_response(full).model_dump(mode="json")
+            return _with_warnings(outfit_to_response(full), await outfit_warnings(ctx.db, full))

@@ -11,7 +11,7 @@ from app.models.learning import (
     UserLearningProfile,
 )
 from app.models.notification import Notification, NotificationSettings
-from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, UserFeedback
+from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, OutfitWear, UserFeedback
 from app.models.photo_suggestion import (
     PhotoSearchHint,
     PhotoSuggestion,
@@ -48,6 +48,7 @@ __all__ = [
     "FamilyOutfitRating",
     "Outfit",
     "OutfitItem",
+    "OutfitWear",
     "UserFeedback",
     "Notification",
     "PhotoSearchHint",

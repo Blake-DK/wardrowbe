@@ -29,8 +29,13 @@ import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
-import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
-import { usePatchOutfit, useWearToday } from '@/lib/hooks/use-studio';
+import { useDeleteOutfit, useOutfit } from '@/lib/hooks/use-outfits';
+import {
+  useOutfitWears,
+  usePatchOutfit,
+  useRemoveOutfitWear,
+  useWearToday,
+} from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -75,11 +80,9 @@ export default function OutfitDetailPage() {
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
   const isWorn = !!outfit?.feedback?.worn_at;
 
-  const { data: wearInstancesData } = useOutfits(
-    isTemplate && outfitId ? { cloned_from_outfit_id: outfitId, worn: true } : {},
-    1,
-    10
-  );
+  const { data: wearsData } = useOutfitWears(outfitId ?? '', isTemplate);
+  const removeWearMutation = useRemoveOutfitWear(outfitId ?? '');
+  const wears = wearsData?.wears;
 
   // Deleted, or another person's outfit: say so instead of loading forever.
   if (isError) {
@@ -351,49 +354,62 @@ export default function OutfitDetailPage() {
         </Button>
       </div>
 
-      {isTemplate && wearInstancesData && wearInstancesData.total > 0 && (
+      {isTemplate && wears && wears.length > 0 && (
         <Card>
           <CardContent className="p-4">
             <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-              {t('detail.wornCount', { count: wearInstancesData.total })}
+              {t('detail.wornCount', { count: wears.length })}
             </h2>
             <div className="space-y-2">
-              {wearInstancesData.outfits.map((wear) => (
-                <Link
-                  key={wear.id}
-                  href={`/dashboard/outfits/${wear.id}`}
-                  className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50"
-                >
-                  <span className="text-sm">
-                    {wear.scheduled_for
-                      ? formatDate(wear.scheduled_for, locale, {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
+              {wears.map((wear) => {
+                const day = formatDate(wear.worn_on, locale, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                });
+                return wear.copy_outfit_id ? (
+                  <Link
+                    key={wear.id}
+                    href={`/dashboard/outfits/${wear.copy_outfit_id}`}
+                    className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50"
+                  >
+                    <span className="text-sm">{day}</span>
+                    {wear.rating && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        {wear.rating}
+                      </div>
+                    )}
+                  </Link>
+                ) : (
+                  <div
+                    key={wear.id}
+                    className="flex items-center justify-between rounded-lg border px-3 py-2"
+                  >
+                    <span className="text-sm">{day}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={removeWearMutation.isPending}
+                      onClick={() =>
+                        removeWearMutation.mutate(wear.id, {
+                          onSuccess: () => toast.success(t('detail.wearRemoved')),
+                          onError: (error) =>
+                            toast.error(describeError(error, t('detail.wearRemoveError'))),
                         })
-                      : t('detail.undated')}
-                  </span>
-                  {wear.feedback?.rating && (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                      {wear.feedback.rating}
-                    </div>
-                  )}
-                </Link>
-              ))}
+                      }
+                    >
+                      {t('detail.removeWear')}
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
-            {wearInstancesData.has_more && (
-              <Button variant="link" size="sm" asChild className="mt-2 px-0">
-                <Link href={`${OUTFIT_TABS.saved}?filter=worn`}>
-                  {t('detail.seeAll')}
-                </Link>
-              </Button>
-            )}
           </CardContent>
         </Card>
       )}
 
-      {isTemplate && wearInstancesData && wearInstancesData.total === 0 && (
+      {isTemplate && wears && wears.length === 0 && (
         <Alert className="border-muted">
           <AlertDescription className="text-sm text-muted-foreground">
             {t('detail.notWornYet')}

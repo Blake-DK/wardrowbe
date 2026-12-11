@@ -11,6 +11,7 @@ from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
 from app.services.item_service import ItemService
 from app.services.item_types import refresh_custom_types
+from app.services.outfit_model import expire_unanswered_suggestions
 from app.workers.achievements import check_achievements
 from app.workers.db import close_db, get_db_session, init_db
 from app.workers.notifications import (
@@ -135,6 +136,15 @@ async def purge_deleted_items(ctx: dict) -> None:
         logger.info("Deleted %d items for good after their time in Recently deleted", purged)
 
 
+async def expire_unanswered_outfits(ctx: dict) -> None:
+    """Suggestions nobody answered within a day are marked expired; nothing is deleted."""
+    async with get_db_session(ctx) as db:
+        expired = await expire_unanswered_suggestions(db)
+        await db.commit()
+    if expired:
+        logger.info("Marked %d unanswered suggestions expired", expired)
+
+
 async def startup(ctx: dict) -> None:
     configure_logging(get_settings())
     logger.info("Worker starting up...")
@@ -176,6 +186,7 @@ class WorkerSettings:
         update_learning_profiles,
         check_achievements,
         purge_deleted_items,
+        expire_unanswered_outfits,
     ]
 
     cron_jobs = [
@@ -186,6 +197,7 @@ class WorkerSettings:
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(check_achievements, minute=50),
         cron(purge_deleted_items, hour=3, minute=40),
+        cron(expire_unanswered_outfits, hour=4, minute=10),
     ]
 
     on_startup = startup

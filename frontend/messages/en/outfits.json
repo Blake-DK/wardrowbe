@@ -61,9 +61,7 @@
     "lookbookTemplate": "Lookbook template",
     "notWornYet": "This outfit has not been worn yet. Click \"Wear today\" to log it.",
     "saveToLookbook": "Save to lookbook",
-    "seeAll": "See all",
     "stylingTip": "Tip:",
-    "undated": "Undated",
     "wearToday": "Wear today",
     "wearTodayError": "Failed to wear today",
     "wornCount": "Worn {count, plural, one {# time} other {# times}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "How to wear it, e.g. a half-Windsor knot, sleeves rolled once",
     "notesSaved": "Notes saved",
     "notesSaveError": "Failed to save notes",
-    "notFound": "This outfit can't be found. It may have been deleted, or it belongs to someone else."
+    "notFound": "This outfit can't be found. It may have been deleted, or it belongs to someone else.",
+    "removeWear": "Remove",
+    "wearRemoved": "Wear removed",
+    "wearRemoveError": "Couldn't remove that wear. Try again in a moment."
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",

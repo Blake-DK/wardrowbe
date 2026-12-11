@@ -11,14 +11,17 @@ from app.api.pagination import PaginationParams
 from app.database import DbSession
 from app.models.outfit import PAIRING_SOURCE_CLAUSE, Outfit
 from app.models.user import User
-from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
+from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, Occasion, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.outfit_model import outfit_warnings
 from app.services.pairing_service import (
+    DEFAULT_PAIRING_OCCASION,
     AIGenerationError,
     InsufficientItemsError,
     PairingService,
 )
+from app.services.recommendation_service import AIRecommendationError
 from app.services.studio_service import ItemOwnershipError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -32,7 +35,9 @@ router = APIRouter(prefix="/pairings", tags=["Pairings"])
 
 # Request/Response schemas
 class GeneratePairingsRequest(BaseModel):
+    # Up to 5 is still accepted for old clients; Suggest answers with at most 3.
     num_pairings: int = Field(default=3, ge=1, le=5, description="Number of pairings to generate")
+    occasion: Occasion | None = None
 
 
 class SourceItemResponse(BaseModel):
@@ -113,6 +118,8 @@ class PairingResponse(BaseModel):
     family_ratings: list[FamilyRatingResponse] | None = None
     family_rating_average: float | None = None
     family_rating_count: int | None = None
+    # What the outfit rules say about an authored pairing; it is saved regardless.
+    warnings: list[str] = []
     created_at: datetime
 
 
@@ -236,6 +243,7 @@ async def generate_pairings(
             user=current_user,
             source_item_id=item_id,
             num_pairings=request.num_pairings,
+            occasion=request.occasion or DEFAULT_PAIRING_OCCASION,
         )
     except InsufficientItemsError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_ITEMS_FOR_PAIRING") from e
@@ -245,7 +253,7 @@ async def generate_pairings(
             "AI_PAIRINGS_DISABLED",
             "Internal AI is disabled; pairings are deferred to an external agent.",
         ) from None
-    except AIGenerationError as e:
+    except (AIGenerationError, AIRecommendationError) as e:
         logger.error(f"AI pairing generation error: {e}")
         raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE") from e
     except ValueError as e:
@@ -366,7 +374,9 @@ async def create_external_pairing(
     await db.commit()
 
     full = await service.get_full_outfit(outfit.id)
-    return pairing_to_response(full)
+    return pairing_to_response(full).model_copy(
+        update={"warnings": await outfit_warnings(db, full)}
+    )
 
 
 @router.delete("/{pairing_id}", status_code=status.HTTP_204_NO_CONTENT)

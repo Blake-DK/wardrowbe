@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from enum import StrEnum
 from typing import TypeVar
 from uuid import UUID
@@ -18,11 +18,13 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
     OutfitStatus,
+    OutfitWear,
     UserFeedback,
 )
 from app.models.user import User
 from app.schemas.outfit import FeedbackRequest
 from app.services.item_service import ItemService
+from app.services.outfit_model import set_status
 from app.services.studio_service import StudioService
 from app.utils.errors import CodedHTTPException
 from app.utils.timezone import get_user_today
@@ -84,7 +86,8 @@ def _is_worn():
 
 
 def _wears() -> Subquery:
-    # An outfit's wears are its own worn record plus the worn copies made from it by wear-today.
+    # An outfit's wears are its own worn record, the worn copies "Wear today" made of it before
+    # outfit_wears existed, and the rows it writes there now.
     own = (
         select(Outfit.id.label("outfit_id"), UserFeedback.worn_at)
         .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
@@ -99,7 +102,8 @@ def _wears() -> Subquery:
             _is_worn(),
         )
     )
-    return union_all(own, copies).subquery("wears")
+    logged = select(OutfitWear.outfit_id, OutfitWear.worn_on.label("worn_at"))
+    return union_all(own, copies, logged).subquery("wears")
 
 
 def _wear_aggregates(wears: Subquery):
@@ -139,8 +143,7 @@ class OutfitService:
                 status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
             )
 
-        outfit.status = new_status
-        outfit.responded_at = datetime.utcnow()
+        set_status(outfit, new_status)
         await self.db.commit()
 
         refreshed = await self.db.execute(
@@ -199,7 +202,10 @@ class OutfitService:
             clauses.append(Outfit.source_item_id.is_(None))
 
         if filters.worn is not None:
-            worn = Outfit.feedback.has(_is_worn())
+            worn = or_(
+                Outfit.feedback.has(_is_worn()),
+                exists().where(OutfitWear.outfit_id == Outfit.id),
+            )
             clauses.append(worn if filters.worn else ~worn)
 
         if filters.not_worn is not None:
@@ -297,6 +303,47 @@ class OutfitService:
             stats[outfit_id] = WearStats(count=count, last_worn_at=last_worn_at)
         return stats
 
+    async def list_wears(self, outfit_id: UUID) -> list[dict]:
+        """Every day this look was worn, newest first: logged wears and the older worn copies."""
+        logged = await self.db.execute(
+            select(OutfitWear.id, OutfitWear.worn_on).where(OutfitWear.outfit_id == outfit_id)
+        )
+        copies = await self.db.execute(
+            select(Outfit.id, UserFeedback.worn_at, UserFeedback.rating)
+            .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+            .where(Outfit.cloned_from_outfit_id == outfit_id, Outfit.scheduled_for.is_not(None))
+            .where(_is_worn())
+        )
+        wears = [
+            {"id": wear_id, "worn_on": worn_on, "copy_outfit_id": None, "rating": None}
+            for wear_id, worn_on in logged.all()
+        ] + [
+            {"id": copy_id, "worn_on": worn_at, "copy_outfit_id": copy_id, "rating": rating}
+            for copy_id, worn_at, rating in copies.all()
+        ]
+        return sorted(wears, key=lambda w: w["worn_on"], reverse=True)
+
+    async def worn_saved_looks(
+        self, user_id: UUID, date_from: date | None, date_to: date | None
+    ) -> list[tuple[date, Outfit]]:
+        """Saved looks worn in a date range through "Wear today", for the calendar."""
+        query = (
+            select(OutfitWear.worn_on, Outfit)
+            .join(Outfit, Outfit.id == OutfitWear.outfit_id)
+            .where(Outfit.user_id == user_id)
+            .options(
+                selectinload(Outfit.items).selectinload(OutfitItem.item),
+                selectinload(Outfit.feedback),
+                selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
+            )
+            .order_by(OutfitWear.worn_on.desc())
+        )
+        if date_from:
+            query = query.where(OutfitWear.worn_on >= date_from)
+        if date_to:
+            query = query.where(OutfitWear.worn_on <= date_to)
+        return [(worn_on, outfit) for worn_on, outfit in (await self.db.execute(query)).all()]
+
     async def verify_family_access(self, current_user: User, family_member_id: UUID) -> UUID:
         if not current_user.family_id:
             raise CodedHTTPException(
@@ -326,8 +373,7 @@ class OutfitService:
 
         if request.accepted is not None:
             feedback.accepted = request.accepted
-            outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
-            outfit.responded_at = datetime.utcnow()
+            set_status(outfit, OutfitStatus.accepted if request.accepted else OutfitStatus.rejected)
 
         if request.rating is not None:
             feedback.rating = request.rating

@@ -485,6 +485,10 @@ export interface Outfit {
   status: OutfitStatus;
   name: string | null;
   replaces_outfit_id: string | null;
+  // suggestion, saved, worn or replacement; missing on rows from before it was recorded.
+  kind?: string | null;
+  // What the outfit rules say about a hand-built or authored outfit (it is saved anyway).
+  warnings?: string[];
   cloned_from_outfit_id: string | null;
   source: OutfitSource;
   reasoning: string | null;

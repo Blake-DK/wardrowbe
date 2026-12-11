@@ -61,9 +61,7 @@
     "lookbookTemplate": "Modello lookbook",
     "notWornYet": "Questo look non è ancora stato indossato. Clicca «Indossa oggi» per registrarlo.",
     "saveToLookbook": "Salva nel lookbook",
-    "seeAll": "Vedi tutto",
     "stylingTip": "Suggerimento:",
-    "undated": "Non datato",
     "wearToday": "Indossa oggi",
     "wearTodayError": "Impossibile segnare come indossato oggi",
     "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}",
@@ -74,7 +72,10 @@
     "notesPlaceholder": "Come indossarlo, ad es. nodo mezzo Windsor, maniche risvoltate una volta",
     "notesSaved": "Note salvate",
     "notesSaveError": "Impossibile salvare le note",
-    "notFound": "Questo outfit non è stato trovato. Forse è stato eliminato, oppure appartiene a qualcun altro."
+    "notFound": "Questo outfit non è stato trovato. Forse è stato eliminato, oppure appartiene a qualcun altro.",
+    "removeWear": "Rimuovi",
+    "wearRemoved": "Utilizzo rimosso",
+    "wearRemoveError": "Impossibile rimuovere questo utilizzo. Riprova tra poco."
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

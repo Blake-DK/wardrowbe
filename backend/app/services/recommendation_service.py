@@ -16,6 +16,7 @@ from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
+    OutfitKind,
     OutfitSource,
     OutfitStatus,
     TimeOfDay,
@@ -37,6 +38,7 @@ from app.services.item_scorer import (
     stays_above_hot_threshold,
     temperature_band,
 )
+from app.services.outfit_model import create_outfit
 from app.services.suggestion_cache import pop_suggestion, push_suggestions
 from app.services.weather_service import (
     GeocodingServiceError,
@@ -833,6 +835,7 @@ class RecommendationService:
         vibe: str | None = None,
         number_map: dict[int, UUID] | None = None,
         rules: SuggestionRules | None = None,
+        source_item_id: UUID | None = None,
     ) -> Outfit:
         valid_ids = canonical_item_order(item_ids, item_type_map)
         if_cooler, if_warmer = resolve_layer_extras(
@@ -850,9 +853,21 @@ class RecommendationService:
         reasoning = outfit_data.get("headline") or outfit_data.get("reasoning")
         style_notes = outfit_data.get("styling_tip") or outfit_data.get("style_notes")
 
-        outfit = Outfit(
+        layers = outfit_data.get("layers", {})
+        layer_types = {
+            item_id: next(
+                (name for name, layer_id in layers.items() if layer_id == str(item_id)), None
+            )
+            for item_id in valid_ids
+        }
+        outfit = await create_outfit(
+            self.db,
             user_id=user.id,
+            item_ids=valid_ids,
             occasion=occasion,
+            source=source,
+            kind=OutfitKind.suggestion,
+            layer_types=layer_types,
             vibe=vibe,
             weather_data=weather.to_dict(),
             scheduled_for=scheduled_date or get_user_today(user),
@@ -863,28 +878,8 @@ class RecommendationService:
             if_warmer_item_id=if_warmer,
             formality=labels.formality if labels else None,
             season=labels.season if labels else None,
-            source=source,
-            status=OutfitStatus.pending,
+            source_item_id=source_item_id,
         )
-
-        self.db.add(outfit)
-        await self.db.flush()
-
-        layers = outfit_data.get("layers", {})
-        for position, item_id in enumerate(valid_ids):
-            layer_type = None
-            for layer_name, layer_id in layers.items():
-                if layer_id == str(item_id):
-                    layer_type = layer_name
-                    break
-
-            outfit_item = OutfitItem(
-                outfit_id=outfit.id,
-                item_id=item_id,
-                position=position,
-                layer_type=layer_type,
-            )
-            self.db.add(outfit_item)
 
         await self.db.commit()
         await self.db.refresh(outfit)
@@ -895,6 +890,7 @@ class RecommendationService:
             .options(
                 selectinload(Outfit.items).selectinload(OutfitItem.item),
                 selectinload(Outfit.feedback),
+                selectinload(Outfit.source_item),
                 selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
             )
         )
@@ -916,6 +912,7 @@ class RecommendationService:
         single_outfit: bool = False,
         scheduled_date: date | None = None,
         vibe: str | None = None,
+        source_item_id: UUID | None = None,
     ) -> list[Outfit]:
         # Guard first so deferral is unconditional, before any location/weather work.
         require_internal_ai("text")
@@ -1097,6 +1094,7 @@ class RecommendationService:
                     scheduled_date,
                     number_map=number_map,
                     rules=rules,
+                    source_item_id=source_item_id,
                 )
                 return [outfit]
 
@@ -1277,6 +1275,7 @@ class RecommendationService:
                     vibe,
                     number_map=number_map,
                     rules=rules,
+                    source_item_id=source_item_id,
                 )
                 for od, item_ids in chosen
             ]

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 
 import { api } from '@/lib/api';
@@ -50,6 +50,39 @@ export function useWearToday(templateId: string) {
     mutationFn: (payload: { scheduled_for?: string | null }) =>
       api.post<Outfit>(`/outfits/${templateId}/wear-today`, payload),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
+      qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
+      qc.invalidateQueries({ queryKey: queryKeys.outfit(templateId) });
+      invalidateEveryItemWearCache(qc);
+    },
+  });
+}
+
+export interface OutfitWear {
+  id: string;
+  worn_on: string;
+  // Set on a wear saved as a worn copy of the look (before wears were logged on the look).
+  copy_outfit_id: string | null;
+  rating: number | null;
+}
+
+export function useOutfitWears(outfitId: string, enabled: boolean) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: queryKeys.outfitWears(outfitId),
+    queryFn: () => api.get<{ wears: OutfitWear[] }>(`/outfits/${outfitId}/wears`),
+    enabled: enabled && !!outfitId && status !== 'loading',
+  });
+}
+
+export function useRemoveOutfitWear(outfitId: string) {
+  const qc = useQueryClient();
+  useSetTokenIfAvailable();
+  return useMutation({
+    mutationFn: (wearId: string) => api.delete(`/outfits/${outfitId}/wears/${wearId}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.outfit(outfitId) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
       invalidateEveryItemWearCache(qc);
