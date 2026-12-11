@@ -28,6 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
+import { OutfitWeatherStrip } from '@/components/outfits/outfit-weather-strip';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { useDeleteOutfit, useOutfit } from '@/lib/hooks/use-outfits';
 import {
@@ -155,7 +156,7 @@ export default function OutfitDetailPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight capitalize">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         <div className="flex items-center gap-2 mt-2">
           <Badge variant="outline" className="capitalize">
             {occasionLabel(outfit.occasion)}
@@ -228,6 +229,8 @@ export default function OutfitDetailPage() {
       </div>
 
       <LineageCard outfit={outfit} />
+
+      <OutfitWeatherStrip outfit={outfit} />
 
       <NoFootwearNote outfit={outfit} />
 

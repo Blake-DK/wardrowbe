@@ -20,6 +20,7 @@ from app.services.recommendation_service import (
     fill_best_partial,
     format_temp_range_text,
     get_time_of_day,
+    layer_types_by_role,
     resolve_outfit_items,
     suggestion_context,
 )
@@ -1441,3 +1442,15 @@ async def test_recently_suggested_counts_this_weeks_ai_suggestions_only(db_sessi
     counts = await RecommendationService(db_session)._get_recently_suggested_counts(test_user)
 
     assert counts == {flats.id: 2, shirt.id: 1}
+
+
+def test_layer_badges_come_from_the_item_types_of_a_layered_look():
+    shirt, jacket, chinos = uuid4(), uuid4(), uuid4()
+    types = {shirt: "shirt", jacket: "jacket", chinos: "pants"}
+    assert layer_types_by_role([shirt, jacket, chinos], types) == {
+        shirt: "base",
+        jacket: "outer",
+        chinos: None,
+    }
+    # A shirt and trousers alone are not layered, so they carry no badge.
+    assert layer_types_by_role([shirt, chinos], types) == {shirt: None, chinos: None}

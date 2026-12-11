@@ -66,7 +66,7 @@ export function JoinedSchedules() {
   const describe = useDescribeError();
   const { data: joined } = useJoinedSchedules();
   const leave = useLeaveSchedule();
-  if (!joined || joined.length === 0) return null;
+  if (!joined) return null;
 
   const takeMeOff = async (id: string) => {
     try {
@@ -87,6 +87,9 @@ export function JoinedSchedules() {
         <CardDescription>{t('schedule.joined.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {joined.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t('schedule.joined.none')}</p>
+        )}
         {joined.map((schedule) => (
           <div key={schedule.id} className="p-4 border rounded-lg flex items-center justify-between gap-3">
             <div>

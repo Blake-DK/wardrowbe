@@ -8,6 +8,7 @@ from app.models.preference import UserPreference
 from app.services.item_scorer import (
     _formality_score,
     _pair_bonus,
+    _palette_score,
     _preference_score,
     _recency_score,
     _season_score,
@@ -862,3 +863,11 @@ def test_rank_by_fit_ranks_a_learned_avoided_colour_last():
         grey.id,
         orange.id,
     ]
+
+
+def test_a_set_brief_lifts_its_colours_and_sinks_other_strong_ones():
+    palette = ["navy", "white", "gray"]
+    assert _palette_score(_item(primary_color="gray"), palette) > 1
+    assert _palette_score(_item(primary_color="black"), palette) == 1
+    assert _palette_score(_item(primary_color="burgundy"), palette) < 1
+    assert _palette_score(_item(primary_color="burgundy"), None) == 1

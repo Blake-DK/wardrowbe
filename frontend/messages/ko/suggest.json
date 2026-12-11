@@ -88,6 +88,7 @@
     "feelsLikeInline": "(체감 {temp}°)",
     "rainChance": "강수 확률 {chance}%",
     "windSpeed": "풍속 {speed} km/h",
+    "forecastFor": "{day} 예보",
     "whenSuggested": "추천 당시 날씨, {time}"
   },
   "weatherHints": {

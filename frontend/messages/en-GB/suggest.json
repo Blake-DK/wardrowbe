@@ -88,6 +88,7 @@
     "feelsLikeInline": "(feels {temp}°)",
     "rainChance": "{chance}% rain",
     "windSpeed": "{speed} km/h",
+    "forecastFor": "Forecast for {day}",
     "whenSuggested": "Weather when suggested, {time}"
   },
   "weatherHints": {

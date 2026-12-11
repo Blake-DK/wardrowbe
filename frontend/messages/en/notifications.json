@@ -103,6 +103,7 @@
       "title": "Schedules you're in",
       "description": "Family members' schedules that dress you too. You get your own look and your own notification.",
       "whose": "{name}'s schedule, {day}",
+      "none": "Nobody has added you to their schedule yet. When someone ticks you on theirs, it shows here.",
       "takeMeOff": "Take me off",
       "takenOff": "You're off that schedule",
       "takeOffFailed": "Could not take you off the schedule"

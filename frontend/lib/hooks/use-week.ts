@@ -33,7 +33,7 @@ export function useSuggestForDay() {
   useSetTokenIfAvailable();
   return useMutation({
     mutationFn: ({ occasion, day }: { occasion: string; day: string }) =>
-      api.post<Outfit>('/outfits/suggest', { occasion, target_date: day }),
+      api.post<Outfit[]>('/outfits/suggest-options', { occasion, target_date: day }),
     onSuccess: () => invalidateOutfitCaches(queryClient),
   });
 }

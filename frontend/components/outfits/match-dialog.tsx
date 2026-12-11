@@ -18,6 +18,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { BriefFields, EMPTY_BRIEF } from '@/components/outfits/brief-fields';
+import type { DayWhen } from '@/components/outfits/week-view';
 import { useDescribeError } from '@/lib/errors';
 import { useFamily } from '@/lib/hooks/use-family';
 import { useStartGroup } from '@/lib/hooks/use-outfit-groups';
@@ -27,11 +28,13 @@ import { useOccasionLabel } from '@/lib/hooks/use-translated-constants';
 export function MatchDialog({
   day,
   dayTitle,
+  dayWhen,
   occasion,
   onClose,
 }: {
   day: string;
   dayTitle: string;
+  dayWhen: DayWhen;
   occasion: string;
   onClose: () => void;
 }) {
@@ -68,7 +71,7 @@ export function MatchDialog({
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            {t('description', { occasion: occasionLabel(occasion), day: dayTitle })}
+            {t('description', { occasion: occasionLabel(occasion), day: dayTitle, when: dayWhen })}
           </DialogDescription>
         </DialogHeader>
         <fieldset className="space-y-2">

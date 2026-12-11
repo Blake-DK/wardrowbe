@@ -43,6 +43,7 @@ vi.mock('@/lib/hooks/use-studio', () => ({
   useRemoveOutfitWear: () => ({ mutate: removeWear, isPending: false }),
 }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserToday: () => () => '2026-10-05' }))
+vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
 vi.mock('@/components/shared/lineage-card', () => ({ LineageCard: () => null }))
 vi.mock('@/components/outfit-try-on', () => ({ OutfitTryOnCard: () => null }))
 vi.mock('@/components/shared/clone-to-lookbook-dialog', () => ({

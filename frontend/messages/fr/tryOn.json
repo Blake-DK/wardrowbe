@@ -87,6 +87,7 @@
     "again": "Réessayer",
     "leftOut": "Chaque vêtement est enfilé à tour de rôle, en commençant par la première couche. Les chaussures, sacs et accessoires sont laissés de côté.",
     "progress": "{done} vêtement(s) sur {total}",
+    "starting": "Préparation…",
     "hint": "Chaque vêtement prend de 30 secondes à une minute environ. Vous pouvez quitter cette page : vous recevrez une notification quand ce sera prêt.",
     "failedOn": "{item} n'a pas pu être enfilé.",
     "lastGood": "L'image montre les vêtements précédents.",

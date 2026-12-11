@@ -282,6 +282,18 @@ def cached_suggestion_fits(
     )
 
 
+LAYER_BY_ROLE = {"base_top": "base", "mid_layer": "mid", "outer_layer": "outer"}
+
+
+def layer_types_by_role(item_ids: list[UUID], item_type_map: dict[UUID, str]) -> dict:
+    """Base, mid or outer for each top of a layered look, from its type; nothing when the
+    look has no layer over its top, where a "Base layer" badge would say nothing."""
+    roles = {iid: ITEM_ROLE.get(item_type_map.get(iid, "")) for iid in item_ids}
+    if not any(role in LAYER_ROLES for role in roles.values()):
+        return dict.fromkeys(item_ids)
+    return {iid: LAYER_BY_ROLE.get(role) for iid, role in roles.items()}
+
+
 def resolve_outfit_items(
     outfit_data: dict,
     number_map: dict[int, UUID],
@@ -854,13 +866,7 @@ class RecommendationService:
         reasoning = outfit_data.get("headline") or outfit_data.get("reasoning")
         style_notes = outfit_data.get("styling_tip") or outfit_data.get("style_notes")
 
-        layers = outfit_data.get("layers", {})
-        layer_types = {
-            item_id: next(
-                (name for name, layer_id in layers.items() if layer_id == str(item_id)), None
-            )
-            for item_id in valid_ids
-        }
+        layer_types = layer_types_by_role(valid_ids, item_type_map)
         outfit = await create_outfit(
             self.db,
             user_id=user.id,
@@ -917,6 +923,7 @@ class RecommendationService:
         source_item_id: UUID | None = None,
         group_brief: str | None = None,
         group_id: UUID | None = None,
+        palette: list[str] | None = None,
     ) -> list[Outfit]:
         # Guard first so deferral is unconditional, before any location/weather work.
         require_internal_ai("text")
@@ -1139,6 +1146,7 @@ class RecommendationService:
             recently_worn_dates=recently_worn_dates,
             mandatory_item_ids=set(include_items) if include_items else None,
             recently_suggested=recently_suggested,
+            palette=palette,
         )
 
         # Format enriched prompt
@@ -1340,6 +1348,7 @@ class RecommendationService:
         vibe: str | None = None,
         group_brief: str | None = None,
         group_id: UUID | None = None,
+        palette: list[str] | None = None,
     ) -> Outfit:
         outfits = await self.generate_recommendations(
             user=user,
@@ -1355,6 +1364,7 @@ class RecommendationService:
             vibe=vibe,
             group_brief=group_brief,
             group_id=group_id,
+            palette=palette,
         )
         return outfits[0]
 

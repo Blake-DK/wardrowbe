@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { MatchDialog } from '@/components/outfits/match-dialog';
-import { dayTitle, upcomingDays } from '@/components/outfits/week-view';
+import { OutfitWeatherStrip } from '@/components/outfits/outfit-weather-strip';
+import { dayTitle, dayWhen, upcomingDays } from '@/components/outfits/week-view';
 import { useFamily } from '@/lib/hooks/use-family';
 import { useUserToday } from '@/lib/hooks/use-user';
 import {
@@ -314,6 +315,7 @@ function OutfitCard({
 }) {
   const typeLabel = useTypeLabel();
   const layerLabel = useLayerLabel();
+  const colorLabel = useColorLabel();
   return (
     <Card className="overflow-hidden flex flex-col h-full">
       <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 border-b">
@@ -379,11 +381,18 @@ function OutfitCard({
                   <p className="text-xs sm:text-sm font-medium truncate">
                     {item.name || typeLabel(item.type)}
                   </p>
-                  {item.layer_type && (
-                    <Badge variant="secondary" className="text-[10px] mt-0.5">
-                      {layerLabel(item.layer_type)}
-                    </Badge>
-                  )}
+                  <div className="flex flex-wrap gap-1 mt-0.5">
+                    {item.layer_type && (
+                      <Badge variant="secondary" className="text-[10px]">
+                        {layerLabel(item.layer_type)}
+                      </Badge>
+                    )}
+                    {item.primary_color && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {colorLabel(item.primary_color)}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </Link>
             );
@@ -456,7 +465,6 @@ function OutfitResultsView({
   t: Translator;
 }) {
   const locale = useLocale();
-  const conditionLabel = useWeatherConditionLabel();
   const occasionLabel = useOccasionLabel();
   const currentOutfit = outfits[activeOptionIndex] || outfits[0];
 
@@ -486,33 +494,7 @@ function OutfitResultsView({
       </div>
 
       {/* The weather saved with the suggestion, which can differ from the current reading. */}
-      {currentOutfit?.weather && (
-        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground p-3 rounded-lg bg-muted/50">
-          <span className="w-full text-xs">
-            {t('weather.whenSuggested', {
-              time: new Date(currentOutfit.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
-            })}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Thermometer className="h-4 w-4" />
-            <span>{formatTemp(currentOutfit.weather.temperature, temperatureUnit)}</span>
-            <span className="text-xs opacity-70">{t('weather.feelsLikeInline', { temp: displayValue(currentOutfit.weather.feels_like, temperatureUnit) })}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Droplets className="h-4 w-4" />
-            <span>{t('weather.rainChance', { chance: currentOutfit.weather.precipitation_chance })}</span>
-          </div>
-          {typeof currentOutfit.weather.wind_speed === 'number' && (
-            <div className="flex items-center gap-1.5">
-              <Wind className="h-4 w-4" />
-              <span>{t('weather.windSpeed', { speed: Math.round(currentOutfit.weather.wind_speed) })}</span>
-            </div>
-          )}
-          <Badge variant="outline">
-            {conditionLabel(currentOutfit.weather.condition)}
-          </Badge>
-        </div>
-      )}
+      {currentOutfit && <OutfitWeatherStrip outfit={currentOutfit} />}
 
       {/* Options Switcher Bar (when multiple outfits exist) */}
       {outfits.length > 1 && (
@@ -868,6 +850,7 @@ function SuggestContent() {
                 <MatchDialog
                   day={chosenDay}
                   dayTitle={chosenDayTitle}
+                  dayWhen={dayWhen(days.indexOf(chosenDay))}
                   occasion={selectedOccasion}
                   onClose={() => setMatching(false)}
                 />

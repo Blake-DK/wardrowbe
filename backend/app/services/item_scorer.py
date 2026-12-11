@@ -638,6 +638,25 @@ def _pair_bonus(
     return min(0.15, count * 0.05)
 
 
+# A matching set's brief names two or three colours. Pieces in them go up the list and pieces
+# in other strong colours go down, so the prompt is led by what meets the brief; neutrals are
+# left as they are because they go with any brief.
+PALETTE_NEUTRALS = {"black", "white", "gray", "navy", "beige", "cream", "brown", "khaki"}
+PALETTE_MATCH = 1.4
+PALETTE_CLASH = 0.4
+
+
+def _palette_score(item: ClothingItem, palette: list[str] | None) -> float:
+    if not palette:
+        return 1.0
+    colour = (item.primary_color or "").lower()
+    if colour in {c.lower() for c in palette}:
+        return PALETTE_MATCH
+    if not colour or colour in PALETTE_NEUTRALS:
+        return 1.0
+    return PALETTE_CLASH
+
+
 def score_items(
     items: list[ClothingItem],
     weather: WeatherData,
@@ -650,6 +669,7 @@ def score_items(
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
     recently_suggested: dict[UUID, int] | None = None,
+    palette: list[str] | None = None,
 ) -> list[ScoredItem]:
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
     if preferences and preferences.avoid_repeat_days is not None:
@@ -682,7 +702,7 @@ def score_items(
             else _suggested_score(times_suggested)
         )
 
-        total = ws * fs * ss * rs * ps * us * sg
+        total = ws * fs * ss * rs * ps * us * sg * _palette_score(item, palette)
 
         scored.append(
             ScoredItem(
