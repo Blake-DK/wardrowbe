@@ -178,26 +178,47 @@ export function useOutfit(outfitId: string | undefined) {
   });
 }
 
-export function useAcceptOutfit() {
+// Why the person accepted or dismissed an outfit; all optional (backend app/utils/answer_reasons.py).
+export const ACCEPT_REASONS = ['go_well_together', 'right_for_weather', 'comfortable', 'other'] as const;
+export const DISMISS_REASONS = [
+  'dont_go_together',
+  'not_my_style',
+  'dont_like_item',
+  'wrong_weather',
+  'wrong_occasion',
+  'item_unavailable',
+  'other',
+] as const;
+
+export interface AnswerReason {
+  reason_code?: string;
+  reason_note?: string;
+  reason_item_id?: string;
+}
+
+// An outfit id answers in one tap with no body, as before; { outfitId, reason } adds a reason.
+type AnswerArg = string | { outfitId: string; reason: AnswerReason };
+
+function useAnswerOutfit(path: 'accept' | 'reject') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/accept`),
-    onSuccess: (_, outfitId) => {
-      invalidateOutfitCaches(queryClient, outfitId);
+    mutationFn: (arg: AnswerArg) =>
+      typeof arg === 'string'
+        ? api.post<Outfit>(`/outfits/${arg}/${path}`)
+        : api.post<Outfit>(`/outfits/${arg.outfitId}/${path}`, arg.reason),
+    onSuccess: (_, arg) => {
+      invalidateOutfitCaches(queryClient, typeof arg === 'string' ? arg : arg.outfitId);
     },
   });
 }
 
-export function useRejectOutfit() {
-  const queryClient = useQueryClient();
+export function useAcceptOutfit() {
+  return useAnswerOutfit('accept');
+}
 
-  return useMutation({
-    mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
-    onSuccess: (_, outfitId) => {
-      invalidateOutfitCaches(queryClient, outfitId);
-    },
-  });
+export function useRejectOutfit() {
+  return useAnswerOutfit('reject');
 }
 
 export function useSubmitFeedback() {

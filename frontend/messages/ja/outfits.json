@@ -282,5 +282,30 @@
     "againFailed": "もう一度提案できませんでした。少し待ってからもう一度お試しください。",
     "notFound": "このおそろいのセットは存在しないか、別の家族のものです。",
     "backToWeek": "週に戻る"
+  },
+  "answerReason": {
+    "acceptTitle": "どこが気に入りましたか？",
+    "dismissTitle": "見送った理由は？",
+    "description": "回答は保存されました。理由は任意で、今後の提案に役立ちます。",
+    "reasons": "理由",
+    "whichItem": "どのアイテム？（任意）",
+    "noteLabel": "メモ",
+    "notePlaceholder": "ほかに何か？（任意）",
+    "skip": "スキップ",
+    "save": "理由を保存",
+    "saved": "ありがとう。理由を保存しました",
+    "saveFailed": "理由を保存できませんでした",
+    "codes": {
+      "go_well_together": "組み合わせが良い",
+      "right_for_weather": "天気に合っている",
+      "comfortable": "着心地が良い",
+      "other": "その他",
+      "dont_go_together": "組み合わせが合わない",
+      "not_my_style": "好みのスタイルではない",
+      "dont_like_item": "気に入らないアイテムがある",
+      "wrong_weather": "天気に合わない",
+      "wrong_occasion": "場面に合わない",
+      "item_unavailable": "洗濯中か手元にないアイテムがある"
+    }
   }
 }

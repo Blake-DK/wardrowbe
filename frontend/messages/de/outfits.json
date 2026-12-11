@@ -282,5 +282,30 @@
     "againFailed": "Kein neuer Vorschlag möglich. Versuch es gleich noch einmal.",
     "notFound": "Diese abgestimmten Looks gibt es nicht mehr oder sie gehören einer anderen Familie.",
     "backToWeek": "Zurück zur Woche"
+  },
+  "answerReason": {
+    "acceptTitle": "Was hat dir gefallen?",
+    "dismissTitle": "Warum nicht dieses?",
+    "description": "Deine Antwort ist gespeichert. Ein Grund ist freiwillig und hilft künftigen Vorschlägen.",
+    "reasons": "Gründe",
+    "whichItem": "Welches Teil? (optional)",
+    "noteLabel": "Deine Notiz",
+    "notePlaceholder": "Sonst noch etwas? (optional)",
+    "skip": "Überspringen",
+    "save": "Grund speichern",
+    "saved": "Danke, Grund gespeichert",
+    "saveFailed": "Der Grund konnte nicht gespeichert werden",
+    "codes": {
+      "go_well_together": "Passt gut zusammen",
+      "right_for_weather": "Passt zum Wetter",
+      "comfortable": "Bequem",
+      "other": "Etwas anderes",
+      "dont_go_together": "Passt nicht zusammen",
+      "not_my_style": "Nicht mein Stil",
+      "dont_like_item": "Ein Teil gefällt mir nicht",
+      "wrong_weather": "Passt nicht zum Wetter",
+      "wrong_occasion": "Passt nicht zum Anlass",
+      "item_unavailable": "Ein Teil ist in der Wäsche oder nicht greifbar"
+    }
   }
 }

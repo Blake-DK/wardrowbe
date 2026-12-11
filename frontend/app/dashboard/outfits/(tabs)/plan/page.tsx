@@ -58,6 +58,7 @@ import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
 import { useAcceptOutfit, useOutfits, useRejectOutfit } from '@/lib/hooks/use-outfits';
+import { askAnswerReason } from '@/components/answer-reason';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
@@ -709,6 +710,7 @@ function SuggestContent() {
 
     try {
       await acceptOutfit.mutateAsync(outfitToAccept.id);
+      askAnswerReason(outfitToAccept, true);
       // Every option was already persisted, so the ones left over are marked skipped rather
       // than rejected: rejecting would auto-exclude their items from today's suggestions,
       // and those items mostly overlap with the outfit just accepted.
@@ -734,6 +736,7 @@ function SuggestContent() {
 
     try {
       await rejectOutfit.mutateAsync(outfitToReject.id);
+      askAnswerReason(outfitToReject, false);
     } catch (err) {
       console.error('Reject error:', err);
     }

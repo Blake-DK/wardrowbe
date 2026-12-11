@@ -194,5 +194,6 @@
   "PLAN_DATE_OUT_OF_RANGE": "請選擇從今天到六天後的某一天。",
   "OUTFIT_GROUP_NOT_FOUND": "這個搭配組合已不存在或屬於其他家庭。",
   "GROUP_MEMBER_NOT_IN_FAMILY": "搭配組合中的每個人都必須是你的家人。",
-  "ACT_AS_CHILD": "兒童帳戶不能切換到其他人。"
+  "ACT_AS_CHILD": "兒童帳戶不能切換到其他人。",
+  "REASON_ITEM_NOT_IN_OUTFIT": "這件單品不在這套搭配裡。"
 }

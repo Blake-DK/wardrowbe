@@ -78,7 +78,7 @@
   "noPhotoYet": "写真はまだありません",
   "actedBy": {
     "accepted": "承認した人: {name}",
-    "rejected": "却下した人: {name}",
+    "rejected": "見送った人: {name}",
     "skipped": "スキップした人: {name}",
     "answered": "回答した人: {name}",
     "feedback": "フィードバックした人: {name}",

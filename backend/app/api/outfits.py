@@ -33,6 +33,8 @@ from app.models.outfit import (
 from app.models.user import User
 from app.schemas.outfit import (
     MAX_AUTHORING_TEXT_LENGTH,
+    AcceptRequest,
+    DismissRequest,
     FeedbackRequest,
     Occasion,
     OutfitAttributeFields,
@@ -44,7 +46,7 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.services.outfit_check_service import OutfitCheck, OutfitCheckService
-from app.services.outfit_model import outfit_warnings, set_status
+from app.services.outfit_model import outfit_warnings
 from app.services.outfit_service import OutfitListFilters, OutfitService, OutfitSort, parse_enum_csv
 from app.services.recommendation_service import (
     AIRecommendationError,
@@ -1042,27 +1044,11 @@ async def accept_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    body: AcceptRequest | None = None,
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
+    outfit = await OutfitService(db).answer(
+        current_user, outfit_id, (body or AcceptRequest()).feedback()
     )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
-    set_status(outfit, OutfitStatus.accepted)
-    await db.commit()
-    await db.refresh(outfit)
-
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
     )
@@ -1073,29 +1059,12 @@ async def reject_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    body: DismissRequest | None = None,
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
+    outfit = await OutfitService(db).answer(
+        current_user, outfit_id, (body or DismissRequest()).feedback()
     )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
-    set_status(outfit, OutfitStatus.rejected)
-    await db.commit()
-    await db.refresh(outfit)
-
     await clear_suggestions(current_user.id, outfit.occasion)
-
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
     )

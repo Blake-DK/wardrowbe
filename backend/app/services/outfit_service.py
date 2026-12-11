@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -26,11 +27,14 @@ from app.models.schedule import Schedule
 from app.models.user import User
 from app.schemas.outfit import FeedbackRequest
 from app.services.item_service import ItemService
+from app.services.learning_service import LearningService
 from app.services.outfit_model import set_status
 from app.services.studio_service import StudioService
 from app.utils.acting import acted_by
 from app.utils.errors import CodedHTTPException
 from app.utils.timezone import get_user_today
+
+logger = logging.getLogger(__name__)
 
 
 class OutfitSort(StrEnum):
@@ -148,7 +152,9 @@ class OutfitService:
 
         set_status(outfit, new_status)
         await self.db.commit()
+        return await self._load_full(outfit_id)
 
+    async def _load_full(self, outfit_id: UUID) -> Outfit:
         refreshed = await self.db.execute(
             select(Outfit)
             .where(Outfit.id == outfit_id)
@@ -157,8 +163,31 @@ class OutfitService:
                 selectinload(Outfit.feedback),
                 selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
             )
+            .execution_options(populate_existing=True)
         )
         return refreshed.scalar_one()
+
+    async def answer(self, user: User, outfit_id: UUID, request: FeedbackRequest) -> Outfit:
+        """Accept or Dismiss, with or without a reason, from the web, MCP or a matching set: the
+        status through set_status, the answer and its reason as feedback, then pair learning."""
+        outfit = await self.db.scalar(
+            select(Outfit)
+            .where(and_(Outfit.id == outfit_id, Outfit.user_id == user.id))
+            .options(selectinload(Outfit.feedback), selectinload(Outfit.items))
+            .with_for_update(of=Outfit)
+        )
+        if not outfit:
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+            )
+        await self.apply_feedback(user, outfit, request)
+        await self.db.commit()
+        try:
+            await LearningService(self.db).process_feedback(outfit_id, user.id)
+        except Exception:
+            logger.exception("learning process_feedback failed for outfit %s", outfit_id)
+            await self.db.rollback()
+        return await self._load_full(outfit_id)
 
     def _build_filter_clauses(self, filters: OutfitListFilters) -> list:
         clauses = [Outfit.user_id == filters.user_id]
@@ -459,7 +488,19 @@ class OutfitService:
         feedback.given_by_id = acted_by(self.db)
 
         if request.accepted is not None:
+            if request.reason_item_id is not None and request.reason_item_id not in {
+                outfit_item.item_id for outfit_item in outfit.items
+            }:
+                raise CodedHTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    "REASON_ITEM_NOT_IN_OUTFIT",
+                    "The item given as the reason is not in this outfit",
+                )
             feedback.accepted = request.accepted
+            # A new answer replaces the reason given with the last one.
+            feedback.reason_code = request.reason_code
+            feedback.reason_note = (request.reason_note or "").strip() or None
+            feedback.reason_item_id = request.reason_item_id
             set_status(outfit, OutfitStatus.accepted if request.accepted else OutfitStatus.rejected)
 
         if request.rating is not None:

@@ -282,5 +282,30 @@
     "againFailed": "Impossible de suggérer à nouveau. Réessayez dans un instant.",
     "notFound": "Cet ensemble assorti n'existe plus ou appartient à une autre famille.",
     "backToWeek": "Retour à la semaine"
+  },
+  "answerReason": {
+    "acceptTitle": "Qu'est-ce qui vous a plu ?",
+    "dismissTitle": "Pourquoi pas celle-ci ?",
+    "description": "Votre réponse est enregistrée. Une raison est facultative et aide les prochaines suggestions.",
+    "reasons": "Raisons",
+    "whichItem": "Quel article ? (facultatif)",
+    "noteLabel": "Votre note",
+    "notePlaceholder": "Autre chose ? (facultatif)",
+    "skip": "Passer",
+    "save": "Enregistrer la raison",
+    "saved": "Merci, raison enregistrée",
+    "saveFailed": "Impossible d'enregistrer la raison",
+    "codes": {
+      "go_well_together": "Les pièces vont bien ensemble",
+      "right_for_weather": "Adaptée à la météo",
+      "comfortable": "Confortable",
+      "other": "Autre chose",
+      "dont_go_together": "Les pièces ne vont pas ensemble",
+      "not_my_style": "Pas mon style",
+      "dont_like_item": "Je n'aime pas un des articles",
+      "wrong_weather": "Pas adaptée à la météo",
+      "wrong_occasion": "Pas adaptée à l'occasion",
+      "item_unavailable": "Un article est au lavage ou pas sous la main"
+    }
   }
 }

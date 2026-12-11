@@ -13,6 +13,7 @@ import { AiRouteGuard } from '@/components/ai-route-guard';
 import { OfflineIndicator } from '@/components/offline-indicator';
 import { UploadQueueIndicator } from '@/components/upload-queue-indicator';
 import { ImageLightbox } from '@/components/image-lightbox';
+import { AnswerReasonHost } from '@/components/answer-reason';
 import { LightboxProvider } from '@/lib/lightbox-context';
 import { useAuth } from '@/lib/hooks/use-auth';
 import { loadCustomItemTypes } from '@/lib/custom-item-types';
@@ -78,6 +79,7 @@ export default function DashboardLayout({
         <OfflineIndicator />
         <UploadQueueIndicator />
         <ImageLightbox />
+        <AnswerReasonHost />
       </div>
     </LightboxProvider>
   );

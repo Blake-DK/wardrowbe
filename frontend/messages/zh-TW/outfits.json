@@ -282,5 +282,30 @@
     "againFailed": "無法再次建議，請稍後再試。",
     "notFound": "這個搭配組合已不存在或屬於其他家庭。",
     "backToWeek": "返回本週"
+  },
+  "answerReason": {
+    "acceptTitle": "你喜歡哪一點？",
+    "dismissTitle": "為什麼不要這套？",
+    "description": "你的回答已儲存。原因可填可不填，會幫助以後的推薦。",
+    "reasons": "原因",
+    "whichItem": "哪一件？（選填）",
+    "noteLabel": "你的備註",
+    "notePlaceholder": "還有別的嗎？（選填）",
+    "skip": "略過",
+    "save": "儲存原因",
+    "saved": "謝謝，原因已儲存",
+    "saveFailed": "無法儲存原因",
+    "codes": {
+      "go_well_together": "搭配得好",
+      "right_for_weather": "適合今天的天氣",
+      "comfortable": "穿著舒服",
+      "other": "其他",
+      "dont_go_together": "搭配不協調",
+      "not_my_style": "不是我的風格",
+      "dont_like_item": "不喜歡其中一件",
+      "wrong_weather": "不適合今天的天氣",
+      "wrong_occasion": "不適合這個場合",
+      "item_unavailable": "有一件在洗或不在手邊"
+    }
   }
 }

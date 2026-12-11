@@ -78,7 +78,7 @@
   "noPhotoYet": "暂无照片",
   "actedBy": {
     "accepted": "由{name}接受",
-    "rejected": "由{name}拒绝",
+    "rejected": "由{name}关闭",
     "skipped": "由{name}跳过",
     "answered": "由{name}回答",
     "feedback": "来自{name}的反馈",

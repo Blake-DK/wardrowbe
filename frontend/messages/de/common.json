@@ -78,7 +78,7 @@
   "noPhotoYet": "Noch kein Foto",
   "actedBy": {
     "accepted": "Angenommen von {name}",
-    "rejected": "Abgelehnt von {name}",
+    "rejected": "Verworfen von {name}",
     "skipped": "Übersprungen von {name}",
     "answered": "Beantwortet von {name}",
     "feedback": "Feedback von {name}",

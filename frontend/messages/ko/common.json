@@ -78,7 +78,7 @@
   "noPhotoYet": "아직 사진 없음",
   "actedBy": {
     "accepted": "수락한 사람: {name}",
-    "rejected": "거절한 사람: {name}",
+    "rejected": "닫은 사람: {name}",
     "skipped": "건너뛴 사람: {name}",
     "answered": "응답한 사람: {name}",
     "feedback": "피드백한 사람: {name}",

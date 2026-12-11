@@ -90,17 +90,36 @@ def register(mcp: MCPServer) -> None:
 
     @mcp.tool()
     async def respond_to_outfit(
-        outfit_id: UUID, response: Literal["accepted", "rejected", "skipped"]
+        outfit_id: UUID,
+        response: Literal["accepted", "rejected", "skipped"],
+        reason_code: str | None = None,
+        reason_note: str | None = None,
+        reason_item_id: UUID | None = None,
     ) -> dict:
         """Record the user's answer to an outfit suggestion: accepted (they will
-        wear it), rejected (they dislike it; trains future suggestions away from
-        it), or skipped (not today; no preference recorded). rejected and skipped
-        also discard the cached suggestions for that occasion. For ratings or a
-        comment use submit_outfit_feedback."""
+        wear it), rejected (Dismiss: they don't want it), or skipped (not today;
+        no preference recorded). rejected and skipped also discard the cached
+        suggestions for that occasion.
+        Optionally say why, only when the user said so (never guess): reason_code
+        for accepted is go_well_together, right_for_weather, comfortable or other;
+        for rejected dont_go_together, not_my_style, dont_like_item (with
+        reason_item_id, the item they dislike), wrong_weather, wrong_occasion,
+        item_unavailable (in the wash or not to hand) or other. reason_note is the
+        user's own words. The reason decides what future suggestions learn: a
+        weather, occasion or unavailable-item reason does not count against the
+        combination. For ratings or a comment use submit_outfit_feedback."""
+        reason = present(
+            reason_code=reason_code, reason_note=reason_note, reason_item_id=reason_item_id
+        )
+        if response == "skipped" and reason:
+            raise ToolError("A reason goes with accepted or rejected, not skipped")
         async with tool_context() as ctx:
-            outfit = await OutfitService(ctx.db).set_status(
-                outfit_id, ctx.user.id, OutfitStatus(response)
-            )
+            service = OutfitService(ctx.db)
+            if response == "skipped":
+                outfit = await service.set_status(outfit_id, ctx.user.id, OutfitStatus.skipped)
+            else:
+                request = validated(FeedbackRequest, {"accepted": response == "accepted", **reason})
+                outfit = await service.answer(ctx.user, outfit_id, request)
             if response in ("rejected", "skipped"):
                 await clear_suggestions(ctx.user.id, outfit.occasion)
             return await outfit_dump(ctx, outfit)

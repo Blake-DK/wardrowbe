@@ -34,6 +34,20 @@ function ActedByName({ id, kind, className }: { id: string; kind: ActedByKind; c
   return <span className={className}>{t(kind, { name })}</span>;
 }
 
+// Accept and Dismiss also write feedback (with the reason), and the answer has its own "by" line,
+// so the feedback's line shows only when the feedback says more: a rating, a comment or a wear.
+export function feedbackGivenBy(
+  feedback?: {
+    given_by_id?: string | null;
+    rating?: number | null;
+    comment?: string | null;
+    worn_at?: string | null;
+  } | null
+): string | null {
+  if (!feedback || !(feedback.rating || feedback.comment || feedback.worn_at)) return null;
+  return feedback.given_by_id ?? null;
+}
+
 export function answerKind(status: string): ActedByKind {
   return status === 'accepted' || status === 'rejected' || status === 'skipped'
     ? status
