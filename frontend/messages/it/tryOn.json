@@ -22,7 +22,10 @@
     "chooseFile": "Scegli una foto del capo",
     "changeFile": "Scegli un'altra foto",
     "uploadHint": "Una foto nitida del solo capo funziona meglio.",
-    "notWearable": "Questo articolo non si può provare. Scegli una parte sopra, una parte sotto, un abito o una tuta."
+    "notWearable": "Questo articolo non si può provare. Scegli una parte sopra, una parte sotto, un abito o una tuta.",
+    "pickHint": "Scegli un capo, o più capi per provarli insieme.",
+    "several": "{count} capi scelti. Ognuno va dove indica il suo tipo: prima top e pantaloni, poi giacche e cappotti. Scarpe, borse e accessori sono esclusi.",
+    "tooMany": "Puoi scegliere fino a {max} capi."
   },
   "category": {
     "label": "Dove va",

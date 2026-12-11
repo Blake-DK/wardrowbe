@@ -14,7 +14,7 @@ from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -29,7 +29,11 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.signed_urls import sign_image_url, sign_optional
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
-from app.workers.outfit_try_on import outfit_items, outfit_try_on_job_timeout_seconds
+from app.workers.outfit_try_on import (
+    outfit_items,
+    outfit_try_on_job_timeout_seconds,
+    picked_items,
+)
 from app.workers.queues import IMAGE_QUEUE
 from app.workers.settings import get_redis_settings
 
@@ -358,7 +362,10 @@ async def delete_try_on(try_on_id: UUID, db: DbSession, current_user: CurrentUse
 
 class OutfitTryOnResponse(BaseModel):
     id: UUID
-    outfit_id: UUID
+    # A saved look's try-on, or None for items picked on the Try on page.
+    outfit_id: UUID | None
+    # The picked items' names, in the order picked (empty for a saved look).
+    item_names: list[str] = []
     status: GarmentTryOnStatus
     # "2 of 4 garments": done of garments.
     garments: int
@@ -374,10 +381,11 @@ class OutfitTryOnResponse(BaseModel):
     completed_at: datetime | None
 
 
-def _outfit_response(row: OutfitTryOn) -> OutfitTryOnResponse:
+def _outfit_response(row: OutfitTryOn, item_names: list[str] | None = None) -> OutfitTryOnResponse:
     return OutfitTryOnResponse(
         id=row.id,
         outfit_id=row.outfit_id,
+        item_names=item_names or [],
         status=row.status,
         garments=row.garments,
         done=row.done,
@@ -423,25 +431,25 @@ async def start_outfit_try_on(
             "TRY_ON_NO_GARMENTS",
             "This outfit has no clothes that can be tried on",
         )
-    # One outfit at a time per person.
-    cutoff = _outfit_try_on_cutoff()
+    row = await _queue_outfit_try_on(db, OutfitTryOn(user_id=current_user.id, outfit_id=outfit.id))
+    return _outfit_response(row)
+
+
+async def _queue_outfit_try_on(db: DbSession, row: OutfitTryOn) -> OutfitTryOn:
+    """Store and queue a whole-outfit try-on; refused while one of the person's is running."""
     running = await db.scalar(
         select(OutfitTryOn.id).where(
-            OutfitTryOn.user_id == current_user.id,
+            OutfitTryOn.user_id == row.user_id,
             OutfitTryOn.status.in_([s.value for s in ACTIVE]),
-            OutfitTryOn.created_at > cutoff,
+            OutfitTryOn.created_at > _outfit_try_on_cutoff(),
         )
     )
     if running is not None:
         raise CodedHTTPException(
             status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "A try-on is already running"
         )
-    row = OutfitTryOn(
-        user_id=current_user.id,
-        outfit_id=outfit.id,
-        status=GarmentTryOnStatus.pending.value,
-        created_at=datetime.now(UTC),
-    )
+    row.status = GarmentTryOnStatus.pending.value
+    row.created_at = datetime.now(UTC)
     db.add(row)
     await db.commit()
     await db.refresh(row)
@@ -452,7 +460,7 @@ async def start_outfit_try_on(
         row.status = GarmentTryOnStatus.failed.value
         row.error_code = "TRY_ON_QUEUE_FAILED"
         await db.commit()
-    return _outfit_response(row)
+    return row
 
 
 @router.get(
@@ -471,18 +479,114 @@ async def get_outfit_try_on(
         .order_by(OutfitTryOn.created_at.desc())
         .limit(1)
     )
-    if (
-        row is not None
-        and row.status in [s.value for s in ACTIVE]
-        and row.created_at <= _outfit_try_on_cutoff()
-    ):
-        # Its job died with the worker; show it as failed so the person can try again.
+    if row is not None and _mark_if_stale(row):
+        await db.commit()
+    return _outfit_response(row) if row else None
+
+
+def _mark_if_stale(row: OutfitTryOn) -> bool:
+    """A running row older than its job's timeout died with its worker: show it as failed so
+    the person can try again. True when it changed."""
+    if row.status in [s.value for s in ACTIVE] and row.created_at <= _outfit_try_on_cutoff():
         row.status = GarmentTryOnStatus.failed.value
         row.error_code = "TRY_ON_TIMED_OUT"
         row.current_item_id = None
         row.completed_at = datetime.now(UTC)
+        return True
+    return False
+
+
+# --- Several items picked on the Try on page ---------------------------------------------------
+
+MAX_PICKED = 8
+
+
+class PickedTryOnRequest(BaseModel):
+    item_ids: Annotated[list[UUID], Field(min_length=2, max_length=MAX_PICKED)]
+
+
+async def _picked_responses(db: DbSession, rows: list[OutfitTryOn]) -> list[OutfitTryOnResponse]:
+    ids = {i for row in rows for i in row.item_ids or []}
+    names = {}
+    if ids:
+        items = await db.scalars(select(ClothingItem).where(ClothingItem.id.in_(ids)))
+        names = {item.id: item.name or item.type for item in items}
+    return [
+        _outfit_response(row, [names[i] for i in row.item_ids or [] if i in names]) for row in rows
+    ]
+
+
+@router.post(
+    "/try-on-picks",
+    response_model=OutfitTryOnResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=ENABLED,
+)
+async def start_picked_try_on(
+    body: PickedTryOnRequest, db: DbSession, current_user: CurrentUser
+) -> OutfitTryOnResponse:
+    """Try on several of the person's items together, like a saved look, in the background."""
+    _refuse_child(current_user)
+    if await db.get(TryOnPhoto, current_user.id) is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_NO_PHOTO", "Add your full-body photo first"
+        )
+    item_ids = list(dict.fromkeys(body.item_ids))
+    items = await picked_items(db, current_user.id, item_ids)
+    if len(items) != len(item_ids):
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    if not outfit_garments(items):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "TRY_ON_NO_GARMENTS",
+            "None of these items can be tried on",
+        )
+    row = await _queue_outfit_try_on(db, OutfitTryOn(user_id=current_user.id, item_ids=item_ids))
+    return (await _picked_responses(db, [row]))[0]
+
+
+@router.get("/try-on-picks", response_model=list[OutfitTryOnResponse], dependencies=ENABLED)
+async def list_picked_try_ons(
+    db: DbSession, current_user: CurrentUser
+) -> list[OutfitTryOnResponse]:
+    """The person's try-ons of picked items, newest first."""
+    rows = list(
+        await db.scalars(
+            select(OutfitTryOn)
+            .where(OutfitTryOn.user_id == current_user.id, OutfitTryOn.outfit_id.is_(None))
+            .order_by(OutfitTryOn.created_at.desc())
+            .limit(100)
+        )
+    )
+    # Every row is checked (no short-circuit), then one commit.
+    stale = [row for row in rows if _mark_if_stale(row)]
+    if stale:
         await db.commit()
-    return _outfit_response(row) if row else None
+    return await _picked_responses(db, rows)
+
+
+@router.delete("/try-on-picks/{try_on_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_picked_try_on(
+    try_on_id: UUID, db: DbSession, current_user: CurrentUser
+) -> Response:
+    row = await db.scalar(
+        select(OutfitTryOn).where(
+            OutfitTryOn.id == try_on_id,
+            OutfitTryOn.user_id == current_user.id,
+            OutfitTryOn.outfit_id.is_(None),
+        )
+    )
+    if row is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "TRY_ON_NOT_FOUND", "Try-on not found")
+    if row.status == GarmentTryOnStatus.processing.value:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "Wait for this try-on to finish"
+        )
+    paths = row.file_paths
+    await db.delete(row)
+    await db.commit()
+    _delete_files(paths)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def _outfit_try_on_cutoff() -> datetime:

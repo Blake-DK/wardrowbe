@@ -190,7 +190,10 @@ export function useDeleteTryOn() {
 // Whole-outfit try-on: each clothing garment rendered in turn onto the person's photo.
 export interface OutfitTryOn {
   id: string;
-  outfit_id: string;
+  // Null for items picked together on the Try on page.
+  outfit_id: string | null;
+  // The picked items' names, in the order picked (empty for a saved look).
+  item_names: string[];
   status: TryOnStatus;
   garments: number;
   done: number;
@@ -225,5 +228,41 @@ export function useStartOutfitTryOn(outfitId: string) {
       return api.post<OutfitTryOn>(`/try-on/outfits/${outfitId}`);
     },
     onSuccess: (row) => queryClient.setQueryData(queryKeys.tryOn.outfit(outfitId), row),
+  });
+}
+
+// Several items picked on the Try on page and tried on together, newest first; polls while one
+// renders.
+export function usePickedTryOns() {
+  const ready = useReady();
+  return useQuery({
+    queryKey: queryKeys.tryOn.picked,
+    queryFn: () => api.get<OutfitTryOn[]>('/try-on-picks'),
+    enabled: ready,
+    refetchInterval: (query) => (query.state.data?.some(isRunning) ? 5000 : false),
+  });
+}
+
+export function useStartPickedTryOn() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (itemIds: string[]) => {
+      token();
+      return api.post<OutfitTryOn>('/try-on-picks', { item_ids: itemIds });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.picked }),
+  });
+}
+
+export function useDeletePickedTryOn() {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (id: string) => {
+      token();
+      return api.delete(`/try-on-picks/${id}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.picked }),
   });
 }

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from uuid import UUID
 
 import pytest
 
@@ -231,3 +232,113 @@ class TestApi:
 
         assert response.status_code == 404
         assert response.json()["error_code"] == "OUTFIT_NOT_FOUND"
+
+
+@pytest.mark.usefixtures("enabled")
+class TestPickedItems:
+    @pytest.fixture(autouse=True)
+    def queue(self, monkeypatch):
+        enqueue = AsyncMock()
+        monkeypatch.setattr("app.api.try_on._enqueue", enqueue)
+        return enqueue
+
+    async def test_picked_items_are_queued_listed_and_deleted(
+        self, client, auth_headers, db_session, test_user, make_item, storage, queue
+    ):
+        _, ids = await _outfit(db_session, test_user, make_item, storage, ["coat", "jeans"])
+        picked = [str(ids["jeans"]), str(ids["coat"])]
+
+        started = await client.post(
+            "/api/v1/try-on-picks", json={"item_ids": picked}, headers=auth_headers
+        )
+        busy = await client.post(
+            "/api/v1/try-on-picks", json={"item_ids": picked}, headers=auth_headers
+        )
+        listed = await client.get("/api/v1/try-on-picks", headers=auth_headers)
+
+        assert started.status_code == 202, started.text
+        body = started.json()
+        assert body["outfit_id"] is None
+        assert body["status"] == "pending"
+        assert len(body["item_names"]) == 2
+        assert queue.call_args.args[1] == "generate_outfit_try_on"
+        assert busy.status_code == 409
+        assert [row["id"] for row in listed.json()] == [body["id"]]
+
+        row = await db_session.get(OutfitTryOn, UUID(body["id"]))
+        row.status = "completed"
+        await db_session.commit()
+        removed = await client.delete(f"/api/v1/try-on-picks/{body['id']}", headers=auth_headers)
+        assert removed.status_code == 204
+        assert (await client.get("/api/v1/try-on-picks", headers=auth_headers)).json() == []
+
+    async def test_one_item_is_not_enough(
+        self, client, auth_headers, db_session, test_user, make_item, storage
+    ):
+        _, ids = await _outfit(db_session, test_user, make_item, storage, ["jeans"])
+
+        response = await client.post(
+            "/api/v1/try-on-picks", json={"item_ids": [str(ids["jeans"])]}, headers=auth_headers
+        )
+
+        assert response.status_code == 422
+
+    async def test_another_persons_item_is_not_found(
+        self, client, auth_headers, db_session, test_user, other_user, make_item, storage
+    ):
+        _, mine = await _outfit(db_session, test_user, make_item, storage, ["jeans"])
+        _, theirs = await _outfit(db_session, other_user, make_item, storage, ["t-shirt"])
+
+        response = await client.post(
+            "/api/v1/try-on-picks",
+            json={"item_ids": [str(mine["jeans"]), str(theirs["t-shirt"])]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 404
+        assert response.json()["error_code"] == "ITEM_NOT_FOUND"
+
+    async def test_shoes_and_bags_alone_cannot_be_tried_on(
+        self, client, auth_headers, db_session, test_user, make_item, storage
+    ):
+        _, ids = await _outfit(db_session, test_user, make_item, storage, ["sneakers", "bag"])
+
+        response = await client.post(
+            "/api/v1/try-on-picks",
+            json={"item_ids": [str(i) for i in ids.values()]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "TRY_ON_NO_GARMENTS"
+
+
+@pytest.mark.usefixtures("enabled")
+async def test_picked_items_render_like_an_outfit_and_link_to_the_try_on_page(
+    db_session, session_maker, test_user, make_item, storage, monkeypatch
+):
+    _, ids = await _outfit(db_session, test_user, make_item, storage, ["coat", "jeans", "t-shirt"])
+    row = OutfitTryOn(
+        user_id=test_user.id, item_ids=[ids["coat"], ids["t-shirt"], ids["jeans"]], status="pending"
+    )
+    db_session.add(row)
+    await db_session.commit()
+    render, calls = _fake_render()
+    monkeypatch.setattr(try_on, "render", render)
+    sent = []
+    monkeypatch.setattr(
+        outfit_worker.NotificationDispatcher,
+        "deliver",
+        AsyncMock(side_effect=lambda user_id, message: sent.append(message) or []),
+    )
+
+    result = await generate_outfit_try_on({"db_session_factory": session_maker}, str(row.id))
+
+    assert result["status"] == "completed", result
+    # Tops and bottoms in the order picked, the coat last as the outer layer.
+    assert [(category, outer) for _, category, outer in calls] == [
+        ("upper", False),
+        ("lower", False),
+        ("upper", True),
+    ]
+    assert sent[0].url.endswith("/dashboard/try-on")

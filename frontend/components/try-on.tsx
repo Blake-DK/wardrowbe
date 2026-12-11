@@ -23,11 +23,15 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import {
   TRY_ON_ARMS,
   TRY_ON_CATEGORIES,
+  type OutfitTryOn,
   type TryOn,
   type TryOnArms,
   type TryOnCategory,
   isRunning,
+  useDeletePickedTryOn,
   useDeleteTryOn,
+  usePickedTryOns,
+  useStartPickedTryOn,
   useStartTryOn,
   useTryOnAvailable,
   useTryOnDefaults,
@@ -74,18 +78,27 @@ export function TryOnView({ initialItemId }: { initialItemId?: string | null }) 
 
 type Source = 'wardrobe' | 'upload';
 
+// Up to this many wardrobe items can be tried on together, as the API allows.
+export const MAX_PICKED = 8;
+
 function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
   const t = useTranslations('tryOn');
   const describeError = useDescribeError();
   const { data: photo, isLoading: photoLoading } = useTryOnPhoto();
   const { data: history } = useTryOns();
+  const { data: pickedHistory } = usePickedTryOns();
   const start = useStartTryOn();
+  const startPicked = useStartPickedTryOn();
   const [source, setSource] = useState<Source>('wardrobe');
-  const [itemId, setItemId] = useState<string | null>(initialItemId);
+  const [itemIds, setItemIds] = useState<string[]>(initialItemId ? [initialItemId] : []);
+  // Several items go on together, each where its type says; one item keeps the settings below.
+  const several = source === 'wardrobe' && itemIds.length > 1;
+  const itemId = itemIds.length === 1 ? itemIds[0] : null;
   const [garment, setGarment] = useState<File | null>(null);
   const [category, setCategory] = useState<TryOnCategory>('upper');
   const [arms, setArms] = useState<TryOnArms>('repaint');
   const [latestId, setLatestId] = useState<string | null>(null);
+  const [latestPickedId, setLatestPickedId] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const { data: defaults, isFetched: defaultsFetched } = useTryOnDefaults(
     source === 'wardrobe' ? itemId : null
@@ -99,21 +112,43 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
     }
   }, [defaults]);
 
-  const selectedIds = useMemo(() => new Set(itemId ? [itemId] : []), [itemId]);
-  const running = history?.some(isRunning) ?? false;
+  const selectedIds = useMemo(() => new Set(itemIds), [itemIds]);
+  const running =
+    (history?.some(isRunning) ?? false) || (pickedHistory?.some(isRunning) ?? false);
   const latest = history?.find((row) => row.id === latestId) ?? null;
+  const latestPicked = pickedHistory?.find((row) => row.id === latestPickedId) ?? null;
+  const shown: TryOn | OutfitTryOn | null = latestPicked ?? latest;
   const notWearable = source === 'wardrobe' && !!itemId && defaultsFetched && defaults === null;
   const ready =
-    !!photo && !running && (source === 'wardrobe' ? !!itemId && !notWearable : !!garment);
+    !!photo &&
+    !running &&
+    (source === 'wardrobe' ? several || (!!itemId && !notWearable) : !!garment);
+
+  const toggleItem = (item: Item) => {
+    if (itemIds.includes(item.id)) {
+      setItemIds(itemIds.filter((id) => id !== item.id));
+    } else if (itemIds.length >= MAX_PICKED) {
+      toast.error(t('garment.tooMany', { max: MAX_PICKED }));
+    } else {
+      setItemIds([...itemIds, item.id]);
+    }
+  };
 
   const generate = async () => {
     try {
+      if (several) {
+        const row = await startPicked.mutateAsync(itemIds);
+        setLatestPickedId(row.id);
+        setLatestId(null);
+        return;
+      }
       const row = await start.mutateAsync(
         source === 'wardrobe'
           ? { itemId: itemId!, category, arms }
           : { garment: garment!, category, arms }
       );
       setLatestId(row.id);
+      setLatestPickedId(null);
     } catch (error) {
       toast.error(describeError(error, t('startError')));
     }
@@ -168,12 +203,17 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
           </div>
 
           {source === 'wardrobe' ? (
-            <ItemPicker
-              selectedIds={selectedIds}
-              onToggle={(item: Item) => setItemId(item.id === itemId ? null : item.id)}
-              hideNeedsWash={false}
-              heightClass="h-[300px]"
-            />
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {several ? t('garment.several', { count: itemIds.length }) : t('garment.pickHint')}
+              </p>
+              <ItemPicker
+                selectedIds={selectedIds}
+                onToggle={toggleItem}
+                hideNeedsWash={false}
+                heightClass="h-[300px]"
+              />
+            </div>
           ) : (
             <div className="space-y-2">
               <input
@@ -199,7 +239,7 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
             </p>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={several ? 'hidden' : 'grid gap-4 sm:grid-cols-2'}>
             <div className="space-y-2">
               <Label>{t('category.label')}</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as TryOnCategory)}>
@@ -232,15 +272,23 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
             </div>
           </div>
 
-          <Button onClick={generate} disabled={!ready || start.isPending} className="w-full">
-            {start.isPending || running ? (
+          <Button
+            onClick={generate}
+            disabled={!ready || start.isPending || startPicked.isPending}
+            className="w-full"
+          >
+            {start.isPending || startPicked.isPending || running ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Wand2 className="mr-2 h-4 w-4" />
             )}
             {running ? t('generating') : t('generate')}
           </Button>
-          {running && <p className="text-sm text-muted-foreground">{t('timeHint')}</p>}
+          {running && (
+            <p className="text-sm text-muted-foreground">
+              {several || latestPicked ? t('outfit.hint') : t('timeHint')}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -248,21 +296,21 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
         <CardHeader>
           <CardTitle>{t('result.title')}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-2">
           <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-md border bg-muted">
-            {latest?.status === 'completed' && latest.result_url ? (
+            {shown?.status === 'completed' && shown.result_url ? (
               <Image
-                src={latest.result_url}
-                alt={t('result.alt')}
+                src={shown.result_url}
+                alt={latestPicked ? t('outfit.alt') : t('result.alt')}
                 fill
                 className="object-contain"
                 sizes="(max-width: 1024px) 100vw, 400px"
               />
-            ) : latest && isRunning(latest) ? (
+            ) : shown && isRunning(shown) ? (
               <Loader2 className="absolute inset-0 m-auto h-8 w-8 animate-spin text-muted-foreground" />
-            ) : latest?.status === 'failed' ? (
+            ) : shown?.status === 'failed' ? (
               <p className="absolute inset-0 m-auto h-fit px-4 text-center text-sm text-destructive">
-                {t(`errors.${errorKey(latest.error_code)}`)}
+                {t(`errors.${errorKey(shown.error_code)}`)}
               </p>
             ) : (
               <Image
@@ -274,6 +322,13 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
               />
             )}
           </div>
+          {latestPicked && isRunning(latestPicked) && (
+            <p className="text-center text-sm text-muted-foreground" role="status">
+              {latestPicked.garments
+                ? t('outfit.progress', { done: latestPicked.done, total: latestPicked.garments })
+                : t('outfit.starting')}
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -302,6 +357,14 @@ function TryOnHistory() {
   const t = useTranslations('tryOn');
   const [category, setCategory] = useState<TryOnCategory | 'all'>('all');
   const { data, isLoading } = useTryOns(category);
+  const { data: picked } = usePickedTryOns();
+  // Items tried on together have no single "where it goes", so they show under All only.
+  const rows = useMemo(() => {
+    const single = (data ?? []).map((row) => ({ kind: 'single' as const, row }));
+    const together =
+      category === 'all' ? (picked ?? []).map((row) => ({ kind: 'picked' as const, row })) : [];
+    return [...single, ...together].sort((a, b) => b.row.created_at.localeCompare(a.row.created_at));
+  }, [data, picked, category]);
 
   return (
     <div className="space-y-4">
@@ -322,24 +385,52 @@ function TryOnHistory() {
       </div>
       {isLoading ? (
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      ) : !data?.length ? (
+      ) : !rows.length ? (
         <p className="text-muted-foreground">{t('history.empty')}</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {data.map((row) => (
-            <HistoryCard key={row.id} row={row} />
-          ))}
+          {rows.map((entry) =>
+            entry.kind === 'single' ? (
+              <SingleHistoryCard key={entry.row.id} row={entry.row} />
+            ) : (
+              <PickedHistoryCard key={entry.row.id} row={entry.row} />
+            )
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function HistoryCard({ row }: { row: TryOn }) {
+function SingleHistoryCard({ row }: { row: TryOn }) {
+  const t = useTranslations('tryOn');
+  const remove = useDeleteTryOn();
+  return (
+    <HistoryCard
+      row={row}
+      label={`${row.item_name || t('history.uploaded')} · ${t(`category.${row.category}`)}`}
+      remove={remove}
+    />
+  );
+}
+
+function PickedHistoryCard({ row }: { row: OutfitTryOn }) {
+  const remove = useDeletePickedTryOn();
+  return <HistoryCard row={row} label={row.item_names.join(', ')} remove={remove} />;
+}
+
+function HistoryCard({
+  row,
+  label,
+  remove,
+}: {
+  row: TryOn | OutfitTryOn;
+  label: string;
+  remove: { mutateAsync: (id: string) => Promise<unknown>; isPending: boolean };
+}) {
   const t = useTranslations('tryOn');
   const locale = useLocale();
   const describeError = useDescribeError();
-  const remove = useDeleteTryOn();
 
   const onDelete = async () => {
     try {
@@ -370,8 +461,8 @@ function HistoryCard({ row }: { row: TryOn }) {
       </div>
       <CardContent className="space-y-1 p-3 text-sm">
         <p className="font-medium">{t(`status.${row.status}`)}</p>
-        <p className="truncate text-muted-foreground">
-          {row.item_name || t('history.uploaded')} · {t(`category.${row.category}`)}
+        <p className="truncate text-muted-foreground" title={label}>
+          {label}
         </p>
         <p className="text-muted-foreground">
           {formatShortDate(row.created_at, locale)}

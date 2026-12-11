@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
+from app.models.item import ClothingItem
 from app.models.outfit import OutfitItem
 from app.models.try_on import GarmentTryOnStatus, OutfitTryOn, TryOnPhoto
 from app.models.user import User
@@ -49,6 +50,22 @@ async def outfit_items(db, outfit_id: UUID) -> list:
     return [row.item for row in rows if row.item is not None]
 
 
+async def picked_items(db, user_id: UUID, item_ids: list[UUID]) -> list:
+    """The person's own items among item_ids, in the order picked; deleted ones are hidden by
+    the soft-delete filter."""
+    rows = await db.scalars(
+        select(ClothingItem).where(ClothingItem.id.in_(item_ids), ClothingItem.user_id == user_id)
+    )
+    found = {item.id: item for item in rows}
+    return [found[i] for i in item_ids if i in found]
+
+
+async def try_on_items(db, row: OutfitTryOn) -> list:
+    if row.outfit_id is not None:
+        return await outfit_items(db, row.outfit_id)
+    return await picked_items(db, row.user_id, row.item_ids or [])
+
+
 def _delete_files(paths: list[str | None]) -> None:
     try:
         ImageService().delete_images({p: p for p in paths if p})
@@ -71,13 +88,18 @@ async def _fail(db, row: OutfitTryOn, code: str, item_id: UUID | None = None) ->
 
 
 async def _notify_ready(db, row: OutfitTryOn) -> None:
+    if row.outfit_id is not None:
+        link, label = f"/dashboard/outfits/{row.outfit_id}", "View outfit"
+        data = {"screen": "outfit", "outfit_id": str(row.outfit_id)}
+    else:
+        link, label, data = "/dashboard/try-on", "View try-on", {"screen": "try_on"}
     message = NotificationMessage(
         title="Your outfit try-on is ready",
         body="See how the whole outfit looks on you.",
-        url=get_settings().app_link(f"/dashboard/outfits/{row.outfit_id}"),
-        url_label="View outfit",
+        url=get_settings().app_link(link),
+        url_label=label,
         tags=["shirt"],
-        data={"screen": "outfit", "outfit_id": str(row.outfit_id)},
+        data=data,
     )
     try:
         dispatcher = NotificationDispatcher(db)
@@ -85,7 +107,7 @@ async def _notify_ready(db, row: OutfitTryOn) -> None:
         if results:
             payload = {
                 "type": "outfit_try_on",
-                "outfit_id": str(row.outfit_id),
+                "outfit_id": str(row.outfit_id) if row.outfit_id else None,
                 "title": message.title,
                 "body": message.body,
             }
@@ -135,7 +157,7 @@ async def _generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
         photo = await db.get(TryOnPhoto, row.user_id)
         if photo is None:
             return await _fail(db, row, "TRY_ON_MISSING_PHOTO")
-        garments = try_on_service.outfit_garments(await outfit_items(db, row.outfit_id))
+        garments = try_on_service.outfit_garments(await try_on_items(db, row))
         if not garments:
             return await _fail(db, row, "TRY_ON_NO_GARMENTS")
 
