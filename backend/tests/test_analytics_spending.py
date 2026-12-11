@@ -68,6 +68,9 @@ async def test_spending_is_empty_without_prices(client: AsyncClient, test_user, 
         "total": 0.0,
         "priced_items": 0,
         "average": None,
+        "cost_per_wear": None,
+        "best_value": [],
+        "least_value": [],
         "by_year": [],
         "undated_total": 0.0,
         "undated_count": 0,
@@ -115,3 +118,35 @@ async def test_total_items_counts_what_the_wardrobe_lists(
     wardrobe = response.json()["wardrobe"]
     assert wardrobe["total_items"] == 2
     assert wardrobe["items_by_status"]["archived"] == 1
+
+
+@pytest.mark.asyncio
+async def test_cost_per_wear_splits_the_price_over_the_wears(
+    client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+):
+    db_session.add_all(
+        [
+            _item(test_user.id, "jeans", "60.00", None, wear_count=30, name="Everyday jeans"),
+            _item(test_user.id, "coat", "90.00", None, wear_count=3, name="Wool coat"),
+            _item(test_user.id, "shirt", "50.00", None, name="Party shirt"),
+            # Not counted: no longer in the wardrobe.
+            _item(test_user.id, "coat", "500.00", None, wear_count=1, is_archived=True),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/api/v1/analytics", headers=auth_headers)
+
+    spending = response.json()["spending"]
+    # 200 spent over 33 wears.
+    assert spending["cost_per_wear"] == 6.06
+    assert [(i["name"], i["cost_per_wear"]) for i in spending["best_value"]] == [
+        ("Everyday jeans", 2.0),
+        ("Wool coat", 30.0),
+    ]
+    # Never worn counts as one wear, so the unworn shirt is the costliest per wear.
+    assert [(i["name"], i["cost_per_wear"]) for i in spending["least_value"]] == [
+        ("Party shirt", 50.0),
+        ("Wool coat", 30.0),
+        ("Everyday jeans", 2.0),
+    ]
