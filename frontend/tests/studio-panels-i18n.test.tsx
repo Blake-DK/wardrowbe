@@ -9,6 +9,10 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   api: { post },
 }))
 vi.mock('sonner', () => ({ toast }))
+vi.mock('@/lib/hooks/use-studio', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/hooks/use-studio')>()),
+  useRuleWarnings: () => ({ data: undefined }),
+}))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 // The global next-intl mock drops the namespace and ICU values, so this one keeps both to
 // prove each label comes from the catalogs rather than from raw values.

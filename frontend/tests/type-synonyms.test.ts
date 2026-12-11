@@ -14,7 +14,7 @@ function labels(locale: string): Record<string, string> {
 
 describe('type synonyms', () => {
   it('match the English and British English type labels', () => {
-    const values = CLOTHING_TYPES.map((t) => t.value)
+    const values: string[] = CLOTHING_TYPES.map((t) => t.value)
     const expected: Record<string, string> = {}
     for (const locale of ['en', 'en-GB']) {
       const names = labels(locale)

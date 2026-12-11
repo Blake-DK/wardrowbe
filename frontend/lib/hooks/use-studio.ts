@@ -37,7 +37,7 @@ export function useRuleWarnings(itemIds: string[], occasion: string | null) {
   const { status } = useSession();
   useSetTokenIfAvailable();
   return useQuery({
-    queryKey: [...queryKeys.outfits.all, 'rules-check', itemIds, occasion] as const,
+    queryKey: queryKeys.outfits.rulesCheck(itemIds, occasion),
     queryFn: () =>
       api
         .post<{ warnings: OutfitWarning[] }>('/outfits/rules-check', { items: itemIds, occasion })
