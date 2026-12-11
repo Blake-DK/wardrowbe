@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
+import { ActedBy, answerKind } from '@/components/acted-by';
 
 function getInitials(name: string) {
   return name
@@ -107,6 +108,14 @@ function FeedOutfitCard({
         {/* AI reasoning */}
         {outfit.reasoning && (
           <p className="text-sm text-muted-foreground">{outfit.reasoning}</p>
+        )}
+
+        {/* Who answered or gave feedback, when someone switched to this member to do it */}
+        {(outfit.answered_by_id || outfit.feedback?.given_by_id) && (
+          <div className="flex flex-col gap-0.5">
+            <ActedBy id={outfit.answered_by_id} kind={answerKind(outfit.status)} />
+            <ActedBy id={outfit.feedback?.given_by_id} kind="feedback" />
+          </div>
         )}
 
         {/* Family ratings summary */}

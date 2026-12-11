@@ -18,6 +18,7 @@ from uuid import UUID
 
 from sqlalchemy import and_, func, not_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import object_session
 
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import (
@@ -29,6 +30,7 @@ from app.models.outfit import (
     OutfitWear,
     UserFeedback,
 )
+from app.utils.acting import acted_by
 from app.utils.garment_vocabulary import ITEM_ROLE
 from app.utils.outfit_rules import outfit_labels, outfit_problems
 
@@ -148,14 +150,16 @@ async def create_outfit(
 
 
 def set_status(outfit: Outfit, new_status: OutfitStatus) -> None:
-    """Accept, dismiss, skip or expire: the only place an outfit's answer is written."""
+    """Accept, dismiss, skip or expire: the only place an outfit's answer is written, with who
+    answered when someone switched to the owner to do it."""
     outfit.status = new_status
     if new_status != OutfitStatus.expired:
         outfit.responded_at = datetime.now(UTC).replace(tzinfo=None)
+        outfit.answered_by_id = acted_by(object_session(outfit))
 
 
 async def log_saved_look_wear(db: AsyncSession, outfit: Outfit, worn_on: date) -> OutfitWear:
-    wear = OutfitWear(outfit_id=outfit.id, worn_on=worn_on)
+    wear = OutfitWear(outfit_id=outfit.id, worn_on=worn_on, logged_by_id=acted_by(db))
     db.add(wear)
     await db.flush()
     return wear
@@ -210,6 +214,17 @@ def rejected_clause():
 
 def answered_clause():
     return or_(accepted_clause(), rejected_clause())
+
+
+def given_by_owner():
+    """The outfit's answer and feedback came from its owner. When someone switched to the owner
+    to answer or give feedback (answered_by_id or given_by_id set), the outfit teaches the owner's
+    learning nothing: their style profile, pair scores and AI style notes all filter on this.
+    Analytics and status still count it."""
+    return and_(
+        Outfit.answered_by_id.is_(None),
+        not_(Outfit.feedback.has(UserFeedback.given_by_id.is_not(None))),
+    )
 
 
 def outfit_accepted(outfit: Outfit) -> bool | None:

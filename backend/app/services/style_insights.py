@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.models.learning import StyleInsight
 from app.models.outfit import Outfit, OutfitItem, UserFeedback
 from app.models.user import User
-from app.services.outfit_model import answered_clause, outfit_accepted
+from app.services.outfit_model import answered_clause, given_by_owner, outfit_accepted
 from app.services.photo_search import (
     _final_json,
     _json_format,
@@ -144,6 +144,7 @@ async def outfit_summary(db: AsyncSession, user_id: UUID) -> list[dict]:
         .where(
             Outfit.user_id == user_id,
             or_(answered_clause(), UserFeedback.rating.is_not(None)),
+            given_by_owner(),
         )
         .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
         .options(selectinload(Outfit.feedback))

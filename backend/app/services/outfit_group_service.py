@@ -24,6 +24,7 @@ from app.models.user import User
 from app.services.ai_service import AIService, require_internal_ai
 from app.services.recommendation_service import RecommendationService
 from app.services.studio_service import load_full_outfit
+from app.utils.acting import acted_by
 from app.utils.ai_json import parse_ai_json
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import COLORS, FORMALITY, canonical_primary_color
@@ -205,7 +206,8 @@ class OutfitGroupService:
             brief = await propose_brief(self.db, current_user, members, occasion)
         group = OutfitGroup(
             family_id=current_user.family_id,
-            created_by=current_user.id,
+            # The person who really started it, also when switched to a family member.
+            created_by=acted_by(self.db) or current_user.id,
             occasion=occasion,
             day=day,
             formality=brief.formality,

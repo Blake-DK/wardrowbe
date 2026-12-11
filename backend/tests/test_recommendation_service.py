@@ -839,6 +839,7 @@ class TestIncludeItems:
                 o.vibe = None
                 o.scheduled_for = None
                 o.status = MagicMock(value="pending")
+                o.answered_by_id = None
                 o.name = None
                 o.replaces_outfit_id = None
                 o.cloned_from_outfit_id = None

@@ -75,5 +75,15 @@
   "wardrobePrivate": "Il tuo guardaroba è privato: mai condiviso né venduto",
   "you": "Tu",
   "youreOffline": "Sei offline",
-  "noPhotoYet": "Ancora nessuna foto"
+  "noPhotoYet": "Ancora nessuna foto",
+  "actedBy": {
+    "accepted": "Accettato da {name}",
+    "rejected": "Rifiutato da {name}",
+    "skipped": "Saltato da {name}",
+    "answered": "Risposto da {name}",
+    "feedback": "Feedback di {name}",
+    "logged": "Registrato da {name}",
+    "rated": "Dato da {name}",
+    "someone": "qualcun altro"
+  }
 }

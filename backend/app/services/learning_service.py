@@ -31,9 +31,10 @@ from app.models.learning import (
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
-from app.services.outfit_model import answered_clause, outfit_accepted
+from app.services.outfit_model import answered_clause, given_by_owner, outfit_accepted
 from app.services.style_insights import RUN_KEY as AI_RUN_KEY
 from app.services.style_insights import ai_insights
+from app.utils.acting import acted_by
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
@@ -66,18 +67,22 @@ def _top_occasion_colors(counts: dict[str, int]) -> list[str]:
 
 
 # Accepted and rejected are defined once, in outfit_model; studio outfits stay pending with
-# feedback.accepted set, and a worn outfit counts as accepted.
-_HAS_PROFILE_SIGNAL = answered_clause()
+# feedback.accepted set, and a worn outfit counts as accepted. Answers and feedback given on the
+# owner's behalf (Switch person) teach nothing.
+_HAS_PROFILE_SIGNAL = and_(answered_clause(), given_by_owner())
 
 
 def _outfit_accepted(outfit: Outfit) -> bool:
     return outfit_accepted(outfit) is True
 
 
-_HAS_PAIR_SIGNAL = or_(
-    UserFeedback.accepted.is_not(None),
-    UserFeedback.worn_at.is_not(None),
-    UserFeedback.rating.is_not(None),
+_HAS_PAIR_SIGNAL = and_(
+    or_(
+        UserFeedback.accepted.is_not(None),
+        UserFeedback.worn_at.is_not(None),
+        UserFeedback.rating.is_not(None),
+    ),
+    given_by_owner(),
 )
 
 
@@ -200,6 +205,7 @@ class LearningService:
             worn_at=worn_at,
             rating=rating,
             comment=comment,
+            given_by_id=acted_by(self.db),
         )
 
     async def process_feedback(

@@ -522,6 +522,7 @@ export interface WearHistoryEntry {
   worn_at: string;
   occasion?: string;
   notes?: string;
+  logged_by_id?: string | null;
   outfit?: {
     id: string;
     occasion: string;

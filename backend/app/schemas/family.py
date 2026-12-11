@@ -16,6 +16,8 @@ class FamilyMember(BaseModel):
     email: str
     avatar_url: str | None = None
     role: FamilyRole
+    # adult, child or None (Settings -> About you); a child cannot use Switch person.
+    life_stage: str | None = None
     created_at: datetime
 
 

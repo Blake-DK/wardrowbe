@@ -44,6 +44,7 @@ import { formatDate, formatRelativeDate } from '@/lib/utils';
 import { OUTFIT_TABS } from '@/lib/outfit-routes';
 import { OutfitVoting } from '@/components/outfit-voting';
 import { OutfitStatusIcon } from '@/components/outfit-status';
+import { ActedBy, answerKind } from '@/components/acted-by';
 import { FeedbackDialog } from '@/components/feedback-dialog';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
 import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
@@ -174,10 +175,20 @@ export default function OutfitDetailPage() {
             {th('card.vibe', { vibe: outfit.vibe })}
           </p>
         )}
+        {outfit.answered_by_id && (
+          <p className="mt-1">
+            <ActedBy id={outfit.answered_by_id} kind={answerKind(outfit.status)} />
+          </p>
+        )}
         {outfit.feedback?.rating && (
           <div className="mt-2">
             <StarRatingDisplay value={outfit.feedback.rating} />
           </div>
+        )}
+        {outfit.feedback?.given_by_id && (
+          <p className="mt-1">
+            <ActedBy id={outfit.feedback.given_by_id} kind="feedback" />
+          </p>
         )}
         <div className="mt-3 max-w-xs">
           <OutfitVoting outfit={outfit} onFeedback={() => setRating(true)} />
@@ -373,7 +384,9 @@ export default function OutfitDetailPage() {
                     href={`/dashboard/outfits/${wear.copy_outfit_id}`}
                     className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50"
                   >
-                    <span className="text-sm">{day}</span>
+                    <span className="text-sm">
+                      {day} <ActedBy id={wear.logged_by_id} kind="logged" />
+                    </span>
                     {wear.rating && (
                       <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
@@ -386,7 +399,9 @@ export default function OutfitDetailPage() {
                     key={wear.id}
                     className="flex items-center justify-between rounded-lg border px-3 py-2"
                   >
-                    <span className="text-sm">{day}</span>
+                    <span className="text-sm">
+                      {day} <ActedBy id={wear.logged_by_id} kind="logged" />
+                    </span>
                     <Button
                       variant="ghost"
                       size="sm"

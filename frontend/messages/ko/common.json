@@ -75,5 +75,15 @@
   "wardrobePrivate": "옷장 정보는 비공개이며 공유되거나 판매되지 않아요",
   "you": "나",
   "youreOffline": "오프라인 상태예요",
-  "noPhotoYet": "아직 사진 없음"
+  "noPhotoYet": "아직 사진 없음",
+  "actedBy": {
+    "accepted": "수락한 사람: {name}",
+    "rejected": "거절한 사람: {name}",
+    "skipped": "건너뛴 사람: {name}",
+    "answered": "응답한 사람: {name}",
+    "feedback": "피드백한 사람: {name}",
+    "logged": "기록한 사람: {name}",
+    "rated": "평가한 사람: {name}",
+    "someone": "다른 사람"
+  }
 }
