@@ -113,16 +113,17 @@ async def test_respond_to_outfit_with_a_reason_stores_it_and_sets_the_status(
     call_tool, db_session, make_outfit, test_user
 ):
     outfit = await make_outfit(test_user)
+    outfit_id = outfit.id
     item_id = str(
         await db_session.scalar(
-            select(OutfitItem.item_id).where(OutfitItem.outfit_id == outfit.id).limit(1)
+            select(OutfitItem.item_id).where(OutfitItem.outfit_id == outfit_id).limit(1)
         )
     )
 
     result = await call_tool(
         "respond_to_outfit",
         {
-            "outfit_id": str(outfit.id),
+            "outfit_id": str(outfit_id),
             "response": "rejected",
             "reason_code": "dont_like_item",
             "reason_item_id": item_id,
@@ -133,7 +134,7 @@ async def test_respond_to_outfit_with_a_reason_stores_it_and_sets_the_status(
     assert result["status"] == "rejected"
     db_session.expire_all()
     feedback = await db_session.scalar(
-        select(UserFeedback).where(UserFeedback.outfit_id == outfit.id)
+        select(UserFeedback).where(UserFeedback.outfit_id == outfit_id)
     )
     assert (feedback.accepted, feedback.reason_code, feedback.reason_note) == (
         False,
