@@ -55,10 +55,11 @@ def _no_lock(monkeypatch):
     monkeypatch.setattr(outfit_worker, "distributed_lock", no_lock)
 
 
-async def _outfit(db_session, user, make_item, storage, types, deleted=()):
+async def _outfit(db_session, user, make_item, storage, types, deleted=(), photo=True):
     images = ImageService(storage_path=str(storage))
-    photo = images.store_try_on_image(user.id, jpeg("green"))
-    db_session.add(TryOnPhoto(user_id=user.id, **photo))
+    if photo:
+        stored = images.store_try_on_image(user.id, jpeg("green"))
+        db_session.add(TryOnPhoto(user_id=user.id, **stored))
     items = []
     for item_type in types:
         path = images.store_try_on_image(user.id, jpeg("yellow"))["image_path"]
@@ -108,6 +109,7 @@ async def _reload(db_session, row_id):
 async def test_each_garment_is_rendered_onto_the_last_result_and_deleted_items_are_skipped(
     db_session, session_maker, test_user, make_item, storage, monkeypatch
 ):
+    user_id = test_user.id
     outfit, ids = await _outfit(
         db_session, test_user, make_item, storage, ["coat", "sneakers", "jeans", "t-shirt", "hoodie"],
         deleted={"hoodie"},
@@ -130,7 +132,7 @@ async def test_each_garment_is_rendered_onto_the_last_result_and_deleted_items_a
     assert (storage / row.result_path).exists()
     # Only the finished image is kept: the steps on the way were removed.
     # Each stored image is two files: the photo, the five garment photos and the result.
-    assert len(list((storage / str(test_user.id) / "try-on").iterdir())) == 2 * (1 + 5 + 1)
+    assert len(list((storage / str(user_id) / "try-on").iterdir())) == 2 * (1 + 5 + 1)
     notify.assert_awaited_once()
 
 
@@ -182,7 +184,7 @@ class TestApi:
         self, client, auth_headers, db_session, test_user, make_item, storage, queue
     ):
         first, _ = await _outfit(db_session, test_user, make_item, storage, ["jeans", "t-shirt"])
-        second, _ = await _outfit(db_session, test_user, make_item, storage, ["dress"])
+        second, _ = await _outfit(db_session, test_user, make_item, storage, ["dress"], photo=False)
 
         started = await client.post(f"/api/v1/try-on/outfits/{first.id}", headers=auth_headers)
         busy = await client.post(f"/api/v1/try-on/outfits/{second.id}", headers=auth_headers)

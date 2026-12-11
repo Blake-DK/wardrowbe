@@ -50,6 +50,7 @@ vi.mock('@/lib/hooks/use-studio', () => ({
 }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserToday: () => () => '2026-10-05' }))
 vi.mock('@/components/shared/lineage-card', () => ({ LineageCard: () => null }))
+vi.mock('@/components/outfit-try-on', () => ({ OutfitTryOnCard: () => null }))
 vi.mock('@/components/shared/clone-to-lookbook-dialog', () => ({
   CloneToLookbookDialog: () => null,
 }))
