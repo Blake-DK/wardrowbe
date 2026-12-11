@@ -41,8 +41,33 @@ class Schedule(Base):
 
     # Relationship
     user: Mapped["User"] = relationship("User", back_populates="schedules")
+    # Other family members the schedule dresses too: when it runs it makes a matching set.
+    member_links: Mapped[list["ScheduleMember"]] = relationship(
+        "ScheduleMember", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    @property
+    def member_ids(self) -> list[uuid.UUID]:
+        return [link.user_id for link in self.member_links]
 
     __table_args__ = (
         # One schedule per user per day
         {"sqlite_autoincrement": True},
     )
+
+
+class ScheduleMember(Base):
+    """A family member a schedule dresses besides its owner; they can take themselves off."""
+
+    __tablename__ = "schedule_members"
+
+    schedule_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("schedules.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    added_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

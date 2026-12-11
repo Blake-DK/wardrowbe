@@ -36,6 +36,13 @@ export interface Schedule {
   notify_day_before: boolean;
   created_at: string;
   updated_at: string;
+  // Other family members it dresses too; with any, it makes a matching set.
+  member_ids?: string[];
+}
+
+// Someone else's schedule that dresses you too ("Schedules you're in").
+export interface JoinedSchedule extends Schedule {
+  owner_name: string;
 }
 
 export function useNotificationSettings() {
@@ -156,6 +163,7 @@ export function useCreateSchedule() {
       occasion: string;
       enabled: boolean;
       notify_day_before?: boolean;
+      member_ids?: string[];
     }) => {
       applySessionToken(session);
       return api.post<Schedule>('/notifications/schedules', data);
@@ -176,7 +184,13 @@ export function useUpdateSchedule() {
       data,
     }: {
       id: string;
-      data: Partial<{ notification_time: string; occasion: string; enabled: boolean; notify_day_before: boolean }>;
+      data: Partial<{
+        notification_time: string;
+        occasion: string;
+        enabled: boolean;
+        notify_day_before: boolean;
+        member_ids: string[];
+      }>;
     }) => {
       applySessionToken(session);
       return api.patch<Schedule>(`/notifications/schedules/${id}`, data);
@@ -202,3 +216,30 @@ export function useDeleteSchedule() {
   });
 }
 
+
+export function useJoinedSchedules() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.joinedSchedules,
+    queryFn: () => api.get<JoinedSchedule[]>('/notifications/schedules/joined'),
+    enabled: status !== 'loading',
+  });
+}
+
+// Take me off: stop being dressed by someone else's schedule.
+export function useLeaveSchedule() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      applySessionToken(session);
+      return api.delete(`/notifications/schedules/${id}/members/me`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.schedules });
+    },
+  });
+}

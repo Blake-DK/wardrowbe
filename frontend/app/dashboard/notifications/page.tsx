@@ -61,6 +61,7 @@ import { useOccasionLabel, useOccasions } from '@/lib/hooks/use-translated-const
 import { useTranslations } from 'next-intl';
 import { useDescribeError } from '@/lib/errors';
 import { AddChannelDialog, ChannelFormData } from '@/components/notifications/add-channel-dialog';
+import { JoinedSchedules, ScheduleMembersPicker } from '@/components/notifications/schedule-members';
 
 const DAY_KEYS = [
   { value: 0, key: 'monday' as const },
@@ -76,11 +77,13 @@ function ScheduleCard({
   schedule,
   onToggle,
   onToggleDayBefore,
+  onMembersChange,
   onDelete,
 }: {
   schedule: Schedule;
   onToggle: (enabled: boolean) => void;
   onToggleDayBefore: (notify_day_before: boolean) => void;
+  onMembersChange: (member_ids: string[]) => void;
   onDelete: () => void;
 }) {
   const t = useTranslations('notifications');
@@ -140,6 +143,11 @@ function ScheduleCard({
           </span>
         )}
       </div>
+      <ScheduleMembersPicker
+        idPrefix={`members-${schedule.id}`}
+        value={schedule.member_ids ?? []}
+        onChange={onMembersChange}
+      />
     </div>
   );
 }
@@ -150,6 +158,7 @@ interface ScheduleFormData {
   occasion: string;
   enabled: boolean;
   notify_day_before: boolean;
+  member_ids: string[];
 }
 
 function AddScheduleDialog({
@@ -167,6 +176,7 @@ function AddScheduleDialog({
   const [occasion, setOccasion] = useState('casual');
   const [notifyDayBefore, setNotifyDayBefore] = useState(false);
   const [dayOfWeek, setDayOfWeek] = useState<number>(0);
+  const [memberIds, setMemberIds] = useState<string[]>([]);
 
   // Calculate which day notification comes on
   const notifyDay = notifyDayBefore
@@ -182,12 +192,14 @@ function AddScheduleDialog({
         occasion,
         enabled: true,
         notify_day_before: notifyDayBefore,
+        member_ids: memberIds,
       });
       // Close and reset on success
       setOpen(false);
       setTime('07:00');
       setOccasion('casual');
       setNotifyDayBefore(false);
+      setMemberIds([]);
     } catch {
       // Error handled by parent via toast
     }
@@ -198,6 +210,7 @@ function AddScheduleDialog({
     setTime('07:00');
     setOccasion('casual');
     setNotifyDayBefore(false);
+    setMemberIds([]);
   };
 
   return (
@@ -272,6 +285,7 @@ function AddScheduleDialog({
                 onCheckedChange={setNotifyDayBefore}
               />
             </div>
+            <ScheduleMembersPicker idPrefix="new-schedule" value={memberIds} onChange={setMemberIds} />
             {notifyDayBefore && (
               <p className="text-sm text-muted-foreground bg-muted/30 p-2 rounded">
                 {t('schedule.notifyDayBeforeInfo', { notifyDay: notifyDay ? t(`days.${notifyDay.key}`) : '', time, outfitDay: (() => { const d = DAY_KEYS.find(d => d.value === dayOfWeek); return d ? t(`days.${d.key}`) : ''; })() })}
@@ -373,6 +387,15 @@ export default function NotificationsPage() {
     try {
       await updateSchedule.mutateAsync({ id, data: { notify_day_before } });
       toast.success(notify_day_before ? t('schedule.willNotifyDayBefore') : t('schedule.willNotifySameDay'));
+    } catch (error: unknown) {
+      toast.error(describe(error, t('updateFailed')));
+    }
+  };
+
+  const handleMembersChange = async (id: string, member_ids: string[]) => {
+    try {
+      await updateSchedule.mutateAsync({ id, data: { member_ids } });
+      toast.success(t('schedule.members.saved'));
     } catch (error: unknown) {
       toast.error(describe(error, t('updateFailed')));
     }
@@ -492,6 +515,7 @@ export default function NotificationsPage() {
                     schedule={schedule}
                     onToggle={(enabled) => handleToggleSchedule(schedule.id, enabled)}
                     onToggleDayBefore={(notify_day_before) => handleToggleDayBefore(schedule.id, notify_day_before)}
+                    onMembersChange={(member_ids) => handleMembersChange(schedule.id, member_ids)}
                     onDelete={() => setDeleteConfirm({ type: 'schedule', id: schedule.id })}
                   />
                 ));
@@ -500,6 +524,9 @@ export default function NotificationsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Other people's schedules that dress you too */}
+      <JoinedSchedules />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteConfirm} onOpenChange={(open) => !open && setDeleteConfirm(null)}>

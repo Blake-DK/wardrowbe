@@ -93,7 +93,20 @@
     "timeLabel": "時間",
     "title": "配送排程",
     "willNotifyDayBefore": "將於前一天通知",
-    "willNotifySameDay": "將於當天通知"
+    "willNotifySameDay": "將於當天通知",
+    "members": {
+      "label": "也為家庭成員搭配",
+      "hint": "勾選任何人後會產生配套搭配:每人收到自己的搭配和通知,只回答自己的那份。",
+      "saved": "已更新成員"
+    },
+    "joined": {
+      "title": "你參與的排程",
+      "description": "也為你搭配的家庭成員排程。你會收到自己的搭配和通知。",
+      "whose": "{name} 的排程,{day}",
+      "takeMeOff": "把我移出",
+      "takenOff": "你已移出該排程",
+      "takeOffFailed": "無法將你移出排程"
+    }
   },
   "subtitle": "設定接收穿搭推薦的方式和時間",
   "title": "通知",

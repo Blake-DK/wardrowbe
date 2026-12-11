@@ -93,7 +93,20 @@
     "timeLabel": "시간",
     "title": "전송 일정",
     "willNotifyDayBefore": "전날 알림",
-    "willNotifySameDay": "당일 알림"
+    "willNotifySameDay": "당일 알림",
+    "members": {
+      "label": "가족 코디도 함께",
+      "hint": "누군가를 선택하면 맞춤 세트가 됩니다. 각자 자기 룩과 알림을 받고 자기 것만 답해요.",
+      "saved": "사람을 업데이트했어요"
+    },
+    "joined": {
+      "title": "참여 중인 일정",
+      "description": "내 코디도 만드는 가족의 일정이에요. 내 룩과 내 알림을 받아요.",
+      "whose": "{name}님의 일정, {day}",
+      "takeMeOff": "나 빼기",
+      "takenOff": "그 일정에서 빠졌어요",
+      "takeOffFailed": "일정에서 빼지 못했어요"
+    }
   },
   "subtitle": "코디 추천을 받는 방법과 시간을 설정하세요",
   "title": "알림",

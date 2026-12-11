@@ -93,7 +93,20 @@
     "timeLabel": "Ora",
     "title": "Programma di consegna",
     "willNotifyDayBefore": "Notifica il giorno prima",
-    "willNotifySameDay": "Notifica lo stesso giorno"
+    "willNotifySameDay": "Notifica lo stesso giorno",
+    "members": {
+      "label": "Vesti anche i familiari",
+      "hint": "Se selezioni qualcuno, si crea un set abbinato: ognuno riceve il proprio look e la propria notifica e risponde solo al suo.",
+      "saved": "Persone aggiornate"
+    },
+    "joined": {
+      "title": "Programmazioni di cui fai parte",
+      "description": "Programmazioni dei familiari che vestono anche te. Ricevi il tuo look e la tua notifica.",
+      "whose": "Programmazione di {name}, {day}",
+      "takeMeOff": "Toglimi",
+      "takenOff": "Non fai più parte di quella programmazione",
+      "takeOffFailed": "Impossibile toglierti dalla programmazione"
+    }
   },
   "subtitle": "Configura come e quando ricevi i suggerimenti di outfit",
   "title": "Notifiche",

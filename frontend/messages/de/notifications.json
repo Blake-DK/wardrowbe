@@ -93,7 +93,20 @@
     "timeLabel": "Uhrzeit",
     "title": "Zeitplan",
     "willNotifyDayBefore": "Benachrichtigung am Vortag",
-    "willNotifySameDay": "Benachrichtigung am selben Tag"
+    "willNotifySameDay": "Benachrichtigung am selben Tag",
+    "members": {
+      "label": "Auch Familienmitglieder einkleiden",
+      "hint": "Wenn jemand angehakt ist, entsteht ein passendes Set: Jede Person bekommt ihren eigenen Look und ihre eigene Benachrichtigung und beantwortet nur ihren.",
+      "saved": "Personen aktualisiert"
+    },
+    "joined": {
+      "title": "Zeitpläne, in denen du bist",
+      "description": "Zeitpläne von Familienmitgliedern, die auch dich einkleiden. Du bekommst deinen eigenen Look und deine eigene Benachrichtigung.",
+      "whose": "Zeitplan von {name}, {day}",
+      "takeMeOff": "Mich austragen",
+      "takenOff": "Du bist aus dem Zeitplan ausgetragen",
+      "takeOffFailed": "Austragen aus dem Zeitplan fehlgeschlagen"
+    }
   },
   "subtitle": "Konfiguriere, wie und wann du Outfit-Empfehlungen erhältst",
   "title": "Benachrichtigungen",

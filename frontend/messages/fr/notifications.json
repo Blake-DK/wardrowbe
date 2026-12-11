@@ -93,7 +93,20 @@
     "timeLabel": "Heure",
     "title": "Horaires de livraison",
     "willNotifyDayBefore": "Notification la veille",
-    "willNotifySameDay": "Notification le jour même"
+    "willNotifySameDay": "Notification le jour même",
+    "members": {
+      "label": "Habiller aussi des membres de la famille",
+      "hint": "Si quelqu'un est coché, cela crée un ensemble assorti : chaque personne reçoit sa propre tenue et sa propre notification, et ne répond que pour la sienne.",
+      "saved": "Personnes mises à jour"
+    },
+    "joined": {
+      "title": "Programmations dont vous faites partie",
+      "description": "Les programmations de membres de la famille qui vous habillent aussi. Vous recevez votre propre tenue et votre propre notification.",
+      "whose": "Programmation de {name}, {day}",
+      "takeMeOff": "Me retirer",
+      "takenOff": "Vous ne faites plus partie de cette programmation",
+      "takeOffFailed": "Impossible de vous retirer de la programmation"
+    }
   },
   "subtitle": "Configurez comment et quand vous recevez des recommandations de tenues",
   "title": "Notifications",

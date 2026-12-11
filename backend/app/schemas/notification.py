@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.email import EmailAddress
 from app.schemas.outfit import Occasion
@@ -148,8 +148,13 @@ class ScheduleBase(BaseModel):
         return v
 
 
+# A schedule dresses its owner and up to this many other family members (a matching set).
+MAX_SCHEDULE_MEMBERS = 5
+
+
 class ScheduleCreate(ScheduleBase):
-    pass
+    # Other family members to dress with the owner; with any, the schedule makes a matching set.
+    member_ids: list[UUID] = Field(default_factory=list, max_length=MAX_SCHEDULE_MEMBERS)
 
 
 class ScheduleUpdate(BaseModel):
@@ -158,6 +163,8 @@ class ScheduleUpdate(BaseModel):
     occasion: Occasion | None = None
     enabled: bool | None = None
     notify_day_before: bool | None = None
+    # Replaces the members when given; [] takes everyone else off.
+    member_ids: list[UUID] | None = Field(default=None, max_length=MAX_SCHEDULE_MEMBERS)
 
     @field_validator("notification_time")
     @classmethod
@@ -184,6 +191,8 @@ class ScheduleResponse(BaseModel):
     notify_day_before: bool
     created_at: datetime
     updated_at: datetime
+    # The other family members it dresses (not the owner).
+    member_ids: list[UUID] = []
 
     class Config:
         from_attributes = True
@@ -224,3 +233,9 @@ class TestNotificationResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class JoinedScheduleResponse(ScheduleResponse):
+    """A schedule someone else made that dresses you too ("Schedules you're in")."""
+
+    owner_name: str
