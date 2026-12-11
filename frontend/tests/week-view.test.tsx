@@ -99,7 +99,7 @@ describe('WeekView', () => {
 
     await waitFor(() =>
       expect(calls('POST')).toContainEqual({
-        url: '/api/v1/outfits/suggest',
+        url: '/api/v1/outfits/suggest-options',
         body: { occasion: 'office', target_date: '2026-12-10' },
       }),
     )

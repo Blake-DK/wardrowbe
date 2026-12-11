@@ -49,6 +49,7 @@ vi.mock('@/lib/hooks/use-studio', () => ({
   useRemoveOutfitWear: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserToday: () => () => '2026-10-05' }))
+vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
 vi.mock('@/components/shared/lineage-card', () => ({ LineageCard: () => null }))
 vi.mock('@/components/outfit-try-on', () => ({ OutfitTryOnCard: () => null }))
 vi.mock('@/components/shared/clone-to-lookbook-dialog', () => ({
@@ -251,5 +252,36 @@ describe('outfit detail source label', () => {
       'href',
       '/dashboard/outfits/saved',
     )
+  })
+
+  it('shows the forecast a look for a later day was made with', () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+      wardrobe: messages('en', 'wardrobe'),
+      suggest: messages('en', 'suggest'),
+    }
+    const saved = { ...outfit }
+    Object.assign(outfit, {
+      created_at: '2026-10-03T09:00:00Z',
+      weather: {
+        temperature: 18,
+        feels_like: 17,
+        humidity: 60,
+        precipitation_chance: 10,
+        condition: 'sunny',
+        wind_speed: 14,
+      },
+    })
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByText(/^Forecast for/)).toBeInTheDocument()
+    expect(screen.getByText('14 km/h')).toBeInTheDocument()
+    Object.assign(outfit, saved)
   })
 })

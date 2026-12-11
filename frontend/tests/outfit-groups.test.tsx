@@ -69,7 +69,13 @@ beforeEach(() => {
 describe('the Who picker', () => {
   it('starts a set for the people ticked, with the AI proposing the brief', async () => {
     renderWithClient(
-      <MatchDialog day="2026-12-12" dayTitle="Saturday" occasion="casual" onClose={vi.fn()} />,
+      <MatchDialog
+        day="2026-12-12"
+        dayTitle="Saturday"
+        dayWhen="other"
+        occasion="casual"
+        onClose={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByLabelText('Rowan'))
