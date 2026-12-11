@@ -221,65 +221,6 @@ class ItemPairScore(Base):
     item2: Mapped["ClothingItem"] = relationship("ClothingItem", foreign_keys=[item2_id])
 
 
-class OutfitPerformance(Base):
-    """
-    No longer read or written: pair learning and the style profile work from feedback directly.
-    The table stays until a later migration drops it (once it is checked on live).
-
-    Tracks outfit performance metrics for learning.
-
-    This is a denormalized table that stores computed metrics
-    about each outfit's performance for faster querying during
-    learning computations.
-    """
-
-    __tablename__ = "outfit_performances"
-
-    outfit_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("outfits.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-
-    # Computed performance score (0-1, higher = better)
-    performance_score: Mapped[Decimal] = mapped_column(Numeric(5, 4), default=0)
-
-    # Component scores
-    acceptance_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
-    rating_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
-    wear_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
-
-    # Context at time of recommendation (denormalized for analysis)
-    occasion: Mapped[str] = mapped_column(String(50))
-    weather_temp: Mapped[int | None] = mapped_column(Integer)
-    weather_condition: Mapped[str | None] = mapped_column(String(50))
-
-    # Item type composition (for pattern analysis)
-    # Format: {"top": "shirt", "bottom": "jeans", "shoes": "sneakers"}
-    item_composition: Mapped[dict] = mapped_column(JSONB, default=dict)
-
-    # Color composition
-    # Format: {"primary_colors": ["blue", "gray"], "color_harmony": "complementary"}
-    color_composition: Mapped[dict] = mapped_column(JSONB, default=dict)
-
-    # Was this outfit modified before wearing?
-    was_modified: Mapped[bool] = mapped_column(default=False)
-    modification_notes: Mapped[str | None] = mapped_column(Text)
-
-    computed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-
-    # Relationships
-    user: Mapped["User"] = relationship("User")
-
-
 class StyleInsight(Base):
     """
     Generated insights about user's style patterns.
