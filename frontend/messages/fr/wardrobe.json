@@ -601,9 +601,9 @@
   },
   "gaps": {
     "title": "Manques de garde-robe",
-    "description": "Les basiques qui vous manquent peut-être, et une liste d'achats pour la suite.",
+    "description": "Les basiques qui vous manquent peut-être, et des idées pour vos prochains achats.",
     "listTitle": "Liste d'achats",
-    "listEmpty": "Rien sur votre liste pour l'instant. Ajoutez un basique ci-dessous ou saisissez quelque chose.",
+    "listEmpty": "Rien sur votre liste pour l'instant. Saisissez quelque chose ou ajoutez un basique depuis Manques de garde-robe.",
     "addPlaceholder": "Ce que vous voulez, par ex. un pull marine",
     "add": "Ajouter",
     "markBought": "Acheté",
@@ -688,7 +688,9 @@
     "scanHint": "Photographiez une étiquette en magasin. Elle rejoint votre liste d'achats et nous la cherchons en ligne.",
     "scanReading": "Lecture de l'étiquette…",
     "scanAdded": "{title} est sur votre liste d'achats. Recherche en ligne…",
-    "scanFailed": "Impossible de lire l'étiquette. Réessayez avec l'étiquette bien à plat et nette."
+    "scanFailed": "Impossible de lire l'étiquette. Réessayez avec l'étiquette bien à plat et nette.",
+    "listDescription": "Ce que vous voulez acheter ensuite, et ce que vous avez acheté récemment.",
+    "openList": "Ouvrir la liste d'achats"
   },
   "duplicates": {
     "title": "Doublons possibles",

@@ -7,6 +7,7 @@ import {
   Home,
   LayoutGrid,
   Lightbulb,
+  ListChecks,
   ScanSearch,
   Settings,
   Shirt,
@@ -29,6 +30,7 @@ export interface NavEntry {
 
 const TRY_ON_ROUTE = '/dashboard/try-on';
 export const OUTFITS_ROUTE = '/dashboard/outfits';
+export const SHOPPING_LIST_ROUTE = '/dashboard/shopping-list';
 
 // The sidebar and the phone drawer list the same pages.
 export function useNavigation(): { primary: NavEntry[]; secondary: NavEntry[] } {
@@ -42,7 +44,8 @@ export function useNavigation(): { primary: NavEntry[]; secondary: NavEntry[] } 
     { name: t('outfits'), href: OUTFITS_ROUTE, icon: LayoutGrid },
     { name: t('insights'), href: INSIGHTS.style, icon: Lightbulb },
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
-    { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ShoppingBag },
+    { name: t('shoppingList'), href: SHOPPING_LIST_ROUTE, icon: ShoppingBag },
+    { name: t('wardrobeGaps'), href: '/dashboard/gaps', icon: ListChecks },
     { name: t('tryOn'), href: TRY_ON_ROUTE, icon: Wand2 },
     { name: t('photoMatching'), href: PHOTO_MATCHING_ROUTE, icon: ScanSearch },
     { name: t('duplicates'), href: '/dashboard/duplicates', icon: Copy },

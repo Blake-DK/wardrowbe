@@ -69,7 +69,22 @@ describe.each(Object.entries(NAVS))('the %s', (_, ui) => {
   })
 })
 
+describe.each(Object.entries(NAVS))('the %s', (_, ui) => {
+  it('has one Shopping list entry, on its own page', () => {
+    mockFeatures({ ai_ui_enabled: true })
+    renderWithClient(ui())
+    expect(hrefs().filter((href) => href === '/dashboard/shopping-list')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /shoppingList/ })).toHaveAttribute('href', '/dashboard/shopping-list')
+  })
+})
+
 describe.each(['desktop sidebar', 'mobile sidebar'] as const)('the %s', (name) => {
+  it('still lists Wardrobe gaps', () => {
+    mockFeatures({ ai_ui_enabled: true })
+    renderWithClient(NAVS[name]())
+    expect(screen.getByRole('link', { name: /wardrobeGaps/ })).toHaveAttribute('href', '/dashboard/gaps')
+  })
+
   it('lists Insights right after Outfits', () => {
     mockFeatures({ ai_ui_enabled: true })
     renderWithClient(NAVS[name]())

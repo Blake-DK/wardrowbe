@@ -601,9 +601,9 @@
   },
   "gaps": {
     "title": "Lacune del guardaroba",
-    "description": "I capi base che forse ti mancano e una lista della spesa per i prossimi acquisti.",
+    "description": "I capi base che forse ti mancano e idee per i prossimi acquisti.",
     "listTitle": "Lista della spesa",
-    "listEmpty": "Ancora niente nella lista. Aggiungi un capo base qui sotto o scrivi qualcosa.",
+    "listEmpty": "Ancora niente nella lista. Scrivi qualcosa o aggiungi un capo base da Lacune del guardaroba.",
     "addPlaceholder": "Qualcosa che vuoi, ad es. un maglione blu navy",
     "add": "Aggiungi",
     "markBought": "Comprato",
@@ -688,7 +688,9 @@
     "scanHint": "Fotografa un'etichetta in negozio. Finisce nella lista della spesa e lo cerchiamo online.",
     "scanReading": "Lettura dell'etichetta…",
     "scanAdded": "{title} è nella tua lista della spesa. Lo cerchiamo online…",
-    "scanFailed": "Impossibile leggere l'etichetta. Riprova con l'etichetta piatta e a fuoco."
+    "scanFailed": "Impossibile leggere l'etichetta. Riprova con l'etichetta piatta e a fuoco.",
+    "listDescription": "Cosa vuoi comprare dopo e cosa hai comprato di recente.",
+    "openList": "Apri la lista della spesa"
   },
   "duplicates": {
     "title": "Possibili duplicati",
