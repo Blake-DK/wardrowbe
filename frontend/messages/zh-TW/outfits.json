@@ -225,5 +225,27 @@
     "ifWarmer": "變暖時：脫掉{item}",
     "swapCooler": "變涼時：把{current}換成{item}",
     "noFootwear": "這套搭配沒有鞋子：衣櫥裡目前沒有適合這個場合和天氣的鞋子。"
+  },
+  "week": {
+    "intro": "接下來七天。回覆建議、把儲存的搭配放到某一天，或請求新的建議。",
+    "today": "今天",
+    "tomorrow": "明天",
+    "suggest": "建議",
+    "suggesting": "正在建議…",
+    "suggestFailed": "無法取得建議，請稍後再試。",
+    "nothingPlanned": "還沒有安排。",
+    "everyWeek": "每週",
+    "occasion": "場合",
+    "putSavedLook": "放入儲存的搭配",
+    "pickSavedLook": "選擇儲存的搭配",
+    "pickSavedLookDescription": "將放在{day}。一套搭配一次只能放在一天。",
+    "noSavedLooks": "你還沒有儲存的搭配。可以在目錄或工作室中儲存。",
+    "planned": "已加入{day}",
+    "planFailed": "無法變更日期，請稍後再試。",
+    "removeFromDay": "從這一天移除",
+    "removedFromDay": "已從這一天移除",
+    "worn": "已穿",
+    "moreOptions": "更多建議方式",
+    "failed": "無法載入你的一週安排，請稍後再試。"
   }
 }

@@ -75,6 +75,8 @@ class Outfit(Base):
     # The person's own words for the mood they wanted, from Suggest Outfit; None when not given.
     vibe: Mapped[str | None] = mapped_column(String(200), nullable=True)
     scheduled_for: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # The day a saved look (no scheduled_for) is put on in the Week view; one day at a time.
+    planned_for: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
 
     # AI output
     reasoning: Mapped[str | None] = mapped_column(Text)

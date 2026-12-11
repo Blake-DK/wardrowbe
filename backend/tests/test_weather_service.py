@@ -641,6 +641,18 @@ class TestGetTomorrowWeather:
         assert result.temperature == 22.5
 
 
+class TestGetDayWeather:
+    @pytest.mark.asyncio
+    async def test_reads_the_asked_day_of_the_forecast(self, weather_service, mock_redis):
+        mock_response = _mock_response(json_data=SAMPLE_FORECAST_RESPONSE)
+        with patch("httpx.AsyncClient.get", return_value=mock_response) as get:
+            result = await weather_service.get_day_weather(40.71, -74.01, 0)
+
+        assert result.temperature == 13.0  # avg of 8.0 and 18.0
+        assert result.feels_like == 18.0
+        assert get.call_args.kwargs["params"]["forecast_days"] == 1
+
+
 class TestCheckHealth:
     @pytest.mark.asyncio
     async def test_healthy(self, weather_service):

@@ -225,5 +225,27 @@
     "ifWarmer": "Se fa più caldo: togli {item}",
     "swapCooler": "Se si rinfresca: sostituisci {current} con {item}",
     "noFootwear": "Nessuna scarpa in questo outfit: nel guardaroba non ce ne sono adatte a questa occasione e a questo meteo al momento."
+  },
+  "week": {
+    "intro": "I prossimi sette giorni. Rispondi a un suggerimento, metti un look salvato su un giorno o chiedine uno.",
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "suggest": "Suggerisci",
+    "suggesting": "Sto suggerendo…",
+    "suggestFailed": "Impossibile ottenere un suggerimento. Riprova tra poco.",
+    "nothingPlanned": "Ancora niente in programma.",
+    "everyWeek": "Ogni settimana",
+    "occasion": "Occasione",
+    "putSavedLook": "Metti qui un look salvato",
+    "pickSavedLook": "Scegli un look salvato",
+    "pickSavedLookDescription": "Va su {day}. Un look può stare su un solo giorno alla volta.",
+    "noSavedLooks": "Non hai ancora look salvati. Salvane uno dal Catalogo o dallo Studio.",
+    "planned": "Aggiunto a {day}",
+    "planFailed": "Impossibile cambiare il giorno. Riprova tra poco.",
+    "removeFromDay": "Togli da questo giorno",
+    "removedFromDay": "Tolto dal giorno",
+    "worn": "Indossato",
+    "moreOptions": "Altri modi per suggerire",
+    "failed": "Impossibile caricare la tua settimana. Riprova tra poco."
   }
 }

@@ -225,5 +225,27 @@
     "ifWarmer": "따뜻해지면: {item} 벗기",
     "swapCooler": "쌀쌀해지면: {current} 대신 {item}",
     "noFootwear": "이 코디에는 신발이 없어요: 지금 옷장에 이 상황과 날씨에 맞는 신발이 없어요."
+  },
+  "week": {
+    "intro": "앞으로 7일이에요. 제안에 답하거나, 저장한 룩을 날짜에 넣거나, 새로 제안받으세요.",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "suggest": "제안받기",
+    "suggesting": "제안하는 중…",
+    "suggestFailed": "제안을 받지 못했어요. 잠시 후 다시 시도하세요.",
+    "nothingPlanned": "아직 계획이 없어요.",
+    "everyWeek": "매주",
+    "occasion": "상황",
+    "putSavedLook": "저장한 룩 넣기",
+    "pickSavedLook": "저장한 룩 고르기",
+    "pickSavedLookDescription": "{day}에 들어가요. 한 룩은 한 번에 하루에만 넣을 수 있어요.",
+    "noSavedLooks": "아직 저장한 룩이 없어요. 카탈로그나 스튜디오에서 저장하세요.",
+    "planned": "{day}에 추가했어요",
+    "planFailed": "날짜를 바꾸지 못했어요. 잠시 후 다시 시도하세요.",
+    "removeFromDay": "이 날에서 빼기",
+    "removedFromDay": "날짜에서 뺐어요",
+    "worn": "착용함",
+    "moreOptions": "다른 제안 방법",
+    "failed": "이번 주를 불러오지 못했어요. 잠시 후 다시 시도하세요."
   }
 }

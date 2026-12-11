@@ -94,13 +94,13 @@ describe.each(['desktop sidebar', 'mobile sidebar'] as const)('the %s', (name) =
 })
 
 describe('Outfits tabs', () => {
-  it('shows Plan, Calendar and Saved with the AI on', async () => {
+  it('shows Week, Calendar and Catalogue', async () => {
     mockFeatures({ ai_ui_enabled: true })
     nav.pathname = '/dashboard/outfits/saved'
     renderWithClient(<OutfitsTabsLayout>body</OutfitsTabsLayout>)
     await waitFor(() =>
       expect(hrefs()).toEqual([
-        '/dashboard/outfits/plan',
+        '/dashboard/outfits/week',
         '/dashboard/outfits/calendar',
         '/dashboard/outfits/saved',
       ]),
@@ -108,12 +108,16 @@ describe('Outfits tabs', () => {
     expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/dashboard/outfits/saved')
   })
 
-  it('drops Plan with the AI off', async () => {
-    mockFeatures({ ai_ui_enabled: false })
-    nav.pathname = '/dashboard/outfits/saved'
+  it('keeps Week lit on the fuller Suggest form', async () => {
+    mockFeatures({ ai_ui_enabled: true })
+    nav.pathname = '/dashboard/outfits/plan'
     renderWithClient(<OutfitsTabsLayout>body</OutfitsTabsLayout>)
-    await waitFor(() => expect(hrefs()).not.toContain('/dashboard/outfits/plan'))
-    expect(hrefs()).toContain('/dashboard/outfits/saved')
+    await waitFor(() =>
+      expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
+        'href',
+        '/dashboard/outfits/week',
+      ),
+    )
   })
 })
 
@@ -144,8 +148,8 @@ describe('Insights', () => {
 
 describe('/dashboard/outfits', () => {
   it.each([
-    ['', true, '/dashboard/outfits/plan'],
-    ['', false, '/dashboard/outfits/saved'],
+    ['', true, '/dashboard/outfits/week'],
+    ['', false, '/dashboard/outfits/week'],
     ['view=calendar', true, '/dashboard/outfits/calendar'],
     ['filter=my-looks', true, '/dashboard/outfits/saved?filter=my-looks'],
   ])('with "%s" and AI %s opens %s', async (query, aiUiEnabled, target) => {

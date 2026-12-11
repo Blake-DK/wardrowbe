@@ -225,5 +225,27 @@
     "ifWarmer": "Wenn es wärmer wird: {item} ausziehen",
     "swapCooler": "Wenn es kühler wird: {current} gegen {item} tauschen",
     "noFootwear": "Keine Schuhe in diesem Outfit: Im Kleiderschrank passen gerade keine zu diesem Anlass und Wetter."
+  },
+  "week": {
+    "intro": "Die nächsten sieben Tage. Beantworte einen Vorschlag, leg einen gespeicherten Look auf einen Tag oder lass dir einen vorschlagen.",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "suggest": "Vorschlagen",
+    "suggesting": "Wird vorgeschlagen…",
+    "suggestFailed": "Kein Vorschlag möglich. Versuch es gleich noch einmal.",
+    "nothingPlanned": "Noch nichts geplant.",
+    "everyWeek": "Jede Woche",
+    "occasion": "Anlass",
+    "putSavedLook": "Gespeicherten Look hierher legen",
+    "pickSavedLook": "Gespeicherten Look wählen",
+    "pickSavedLookDescription": "Er kommt auf {day}. Ein Look kann jeweils nur auf einem Tag liegen.",
+    "noSavedLooks": "Du hast noch keine gespeicherten Looks. Speichere einen im Katalog oder im Studio.",
+    "planned": "Zu {day} hinzugefügt",
+    "planFailed": "Der Tag konnte nicht geändert werden. Versuch es gleich noch einmal.",
+    "removeFromDay": "Von diesem Tag nehmen",
+    "removedFromDay": "Vom Tag genommen",
+    "worn": "Getragen",
+    "moreOptions": "Mehr Vorschlagsoptionen",
+    "failed": "Deine Woche konnte nicht geladen werden. Versuch es gleich noch einmal."
   }
 }

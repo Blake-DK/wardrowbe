@@ -190,5 +190,6 @@
   "INVALID_BIRTH_YEAR": "미래가 아닌 출생 연도를 입력하세요.",
   "WASH_DATE_IN_FUTURE": "세탁 날짜는 오늘 이후일 수 없습니다.",
   "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다.",
-  "OUTFIT_WEAR_NOT_FOUND": "이 착용 기록은 이미 삭제되었어요."
+  "OUTFIT_WEAR_NOT_FOUND": "이 착용 기록은 이미 삭제되었어요.",
+  "PLAN_DATE_OUT_OF_RANGE": "오늘부터 6일 후까지의 날을 고르세요."
 }
