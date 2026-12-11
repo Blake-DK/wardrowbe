@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitGroup
+from app.models.outfit import Outfit, OutfitGroup, OutfitSource
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIService, require_internal_ai
@@ -199,8 +199,13 @@ class OutfitGroupService:
         occasion: str,
         day: date,
         brief: GroupBrief | None,
+        source: OutfitSource = OutfitSource.on_demand,
+        schedule_id: UUID | None = None,
     ) -> tuple[OutfitGroup, dict[UUID, str]]:
-        """Make the set and a look for each member; returns the error code of any that failed."""
+        """Make the set and a look for each member; returns the error code of any that failed.
+
+        A schedule's set (schedule_id) is made by the worker, so it starts as the schedule's
+        owner."""
         require_internal_ai("text")
         if brief is None:
             brief = await propose_brief(self.db, current_user, members, occasion)
@@ -213,14 +218,21 @@ class OutfitGroupService:
             formality=brief.formality,
             palette=brief.palette,
             style_word=brief.style_word,
+            schedule_id=schedule_id,
         )
         self.db.add(group)
         await self.db.commit()
-        return group, await self.suggest(group, members)
+        return group, await self.suggest(group, members, source=source)
 
-    async def suggest(self, group: OutfitGroup, members: list[User]) -> dict[UUID, str]:
+    async def suggest(
+        self,
+        group: OutfitGroup,
+        members: list[User],
+        source: OutfitSource = OutfitSource.on_demand,
+    ) -> dict[UUID, str]:
         """A new look for each member against the set's brief. One person's failure (no
-        location, too few clothes) does not stop the others; their error codes come back."""
+        location, too few clothes) does not stop the others; their error codes come back and
+        are kept on the set (failed_members), replacing these members' earlier ones."""
         require_internal_ai("text")
         section = group_brief(group).prompt_section()
         failed: dict[UUID, str] = {}
@@ -232,6 +244,7 @@ class OutfitGroupService:
                     scheduled_date=group.day,
                     group_brief=section,
                     group_id=group.id,
+                    source=source,
                 )
             # Suggest's errors (no location, too few clothes, the AI) come before anything is
             # written, so the next person can still be dressed.
@@ -239,7 +252,15 @@ class OutfitGroupService:
                 code = getattr(e, "code", None) or "AI_SERVICE_UNAVAILABLE"
                 logger.warning(f"Matching look for {member.id} failed: {code}")
                 failed[member.id] = code
+        asked = {str(m.id) for m in members}
+        kept = {k: v for k, v in (group.failed_members or {}).items() if k not in asked}
+        group.failed_members = {**kept, **{str(k): v for k, v in failed.items()}} or None
+        await self.db.commit()
         return failed
+
+    def failures(self, group: OutfitGroup) -> dict[UUID, str]:
+        """The error code of each person the set's last try could not dress."""
+        return {UUID(k): v for k, v in (group.failed_members or {}).items()}
 
     async def looks(self, group: OutfitGroup) -> list[Outfit]:
         """Every look made for the set, newest first."""

@@ -14,6 +14,7 @@ from app.models.notification import Notification, NotificationSettings
 from app.models.user import User
 from app.schemas.notification import (
     ExpoPushConfig,
+    JoinedScheduleResponse,
     MessageResponse,
     NotificationChannel,
     NotificationResponse,
@@ -27,6 +28,7 @@ from app.schemas.notification import (
 )
 from app.services.notification_providers import ChannelConfigFailure, channel_config_failure
 from app.services.notification_service import NotificationService
+from app.services.outfit_service import OutfitService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 
@@ -249,6 +251,41 @@ async def list_schedules(
     return schedules
 
 
+async def _check_members(db, current_user: User, member_ids: list[UUID] | None) -> None:
+    # Only people in the owner's family can be added; anyone else is refused (403).
+    for member_id in dict.fromkeys(member_ids or []):
+        if member_id != current_user.id:
+            await OutfitService(db).verify_family_access(current_user, member_id)
+
+
+@router.get("/schedules/joined", response_model=list[JoinedScheduleResponse])
+async def list_joined_schedules(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: DbSession,
+):
+    """Schedules other family members made that dress you too ("Schedules you're in")."""
+    schedules = await NotificationService(db).schedules_joined(current_user.id)
+    return [
+        JoinedScheduleResponse(
+            **ScheduleResponse.model_validate(s).model_dump(), owner_name=s.user.display_name
+        )
+        for s in schedules
+    ]
+
+
+@router.delete("/schedules/{schedule_id}/members/me", response_model=MessageResponse)
+async def leave_schedule(
+    schedule_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: DbSession,
+):
+    """Take me off: stop being dressed by someone else's schedule."""
+    if not await NotificationService(db).leave_schedule(schedule_id, current_user.id):
+        raise _schedule_not_found()
+    await db.commit()
+    return MessageResponse(message="Taken off the schedule")
+
+
 @router.post("/schedules", response_model=ScheduleResponse, status_code=201)
 async def create_schedule(
     data: ScheduleCreate,
@@ -256,6 +293,7 @@ async def create_schedule(
     db: DbSession,
 ):
     service = NotificationService(db)
+    await _check_members(db, current_user, data.member_ids)
     try:
         schedule = await service.create_schedule(
             user_id=current_user.id,
@@ -264,6 +302,7 @@ async def create_schedule(
             occasion=data.occasion,
             enabled=data.enabled,
             notify_day_before=data.notify_day_before,
+            member_ids=data.member_ids,
         )
     except ValueError as e:
         raise http_error(409, e, "DUPLICATE_SCHEDULE") from None
@@ -294,6 +333,7 @@ async def update_schedule(
 ):
     service = NotificationService(db)
     patch = data.model_dump(exclude_unset=True)
+    await _check_members(db, current_user, patch.get("member_ids"))
     raw_notification_time = patch.get("notification_time")
     schedule = await service.update_schedule(
         schedule_id=schedule_id,
@@ -305,6 +345,7 @@ async def update_schedule(
         occasion=patch.get("occasion"),
         enabled=patch.get("enabled"),
         notify_day_before=patch.get("notify_day_before"),
+        member_ids=patch.get("member_ids"),
     )
     if not schedule:
         raise _schedule_not_found()

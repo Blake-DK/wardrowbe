@@ -93,7 +93,20 @@
     "timeLabel": "時間",
     "title": "配信スケジュール",
     "willNotifyDayBefore": "前日に通知します",
-    "willNotifySameDay": "当日に通知します"
+    "willNotifySameDay": "当日に通知します",
+    "members": {
+      "label": "家族のコーデも作る",
+      "hint": "誰かを選ぶとおそろいセットになります。各自が自分のコーデと通知を受け取り、自分の分だけ回答します。",
+      "saved": "メンバーを更新しました"
+    },
+    "joined": {
+      "title": "参加しているスケジュール",
+      "description": "あなたのコーデも作る家族のスケジュールです。自分のコーデと通知が届きます。",
+      "whose": "{name}さんのスケジュール・{day}",
+      "takeMeOff": "自分を外す",
+      "takenOff": "スケジュールから外れました",
+      "takeOffFailed": "スケジュールから外せませんでした"
+    }
   },
   "subtitle": "コーデのおすすめを受け取る方法とタイミングを設定",
   "title": "通知",

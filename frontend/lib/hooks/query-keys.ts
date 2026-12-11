@@ -116,4 +116,6 @@ export const queryKeys = {
   notificationSettings: ['notification-settings'] as const,
   ntfyDefaults: ['ntfy-defaults'] as const,
   schedules: ['schedules'] as const,
+  // Other people's schedules that dress you too; under schedules, so one invalidation covers both.
+  joinedSchedules: ['schedules', 'joined'] as const,
 };

@@ -86,6 +86,8 @@ async def _response(
     db, current_user: User, group: OutfitGroup, failed: dict[UUID, str] | None = None
 ) -> GroupResponse:
     service = OutfitGroupService(db)
+    # Failures kept on the set (a schedule's set has no answer to carry them), then this try's.
+    failed = {**service.failures(group), **(failed or {})}
     newest: dict[UUID, OutfitResponse] = {}
     for outfit in await service.looks(group):
         newest.setdefault(outfit.user_id, outfit_to_response(outfit))

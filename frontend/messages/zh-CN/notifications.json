@@ -93,7 +93,20 @@
     "timeLabel": "时间",
     "title": "推送时间表",
     "willNotifyDayBefore": "将提前一天通知",
-    "willNotifySameDay": "将当天通知"
+    "willNotifySameDay": "将当天通知",
+    "members": {
+      "label": "也为家庭成员搭配",
+      "hint": "勾选任何人后会生成配套搭配:每人收到自己的搭配和通知,只回答自己的那份。",
+      "saved": "已更新成员"
+    },
+    "joined": {
+      "title": "你参与的计划",
+      "description": "也为你搭配的家庭成员计划。你会收到自己的搭配和通知。",
+      "whose": "{name} 的计划,{day}",
+      "takeMeOff": "把我移出",
+      "takenOff": "你已移出该计划",
+      "takeOffFailed": "无法将你移出计划"
+    }
   },
   "subtitle": "设置接收穿搭推荐的方式和时间",
   "title": "通知",

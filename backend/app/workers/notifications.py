@@ -11,13 +11,14 @@ from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.learning import UserLearningProfile
 from app.models.notification import Notification, NotificationStatus
-from app.models.outfit import Outfit, OutfitSource, OutfitStatus, TimeOfDay
-from app.models.schedule import Schedule
+from app.models.outfit import Outfit, OutfitGroup, OutfitSource, OutfitStatus, TimeOfDay
+from app.models.schedule import Schedule, ScheduleMember
 from app.models.user import User
 from app.services.ai_service import AIDisabledError
 from app.services.learning_service import LearningService
 from app.services.notification_providers import NotificationMessage
 from app.services.notification_service import NotificationDispatcher
+from app.services.outfit_group_service import OutfitGroupService
 from app.services.recommendation_service import InsufficientWardrobeError, RecommendationService
 from app.services.weather_service import WeatherService
 from app.utils.redis_lock import distributed_lock
@@ -154,6 +155,93 @@ async def _has_notification(db: AsyncSession, outfit_id: UUID) -> bool:
     return result.first() is not None
 
 
+async def _schedule_members(db: AsyncSession, schedule: Schedule, owner: User) -> list[User]:
+    """The other people a schedule dresses who are still active and in the owner's family."""
+    if owner.family_id is None:
+        return []
+    result = await db.execute(
+        select(User)
+        .join(ScheduleMember, ScheduleMember.user_id == User.id)
+        .options(selectinload(User.preferences))
+        .where(
+            ScheduleMember.schedule_id == schedule.id,
+            User.id != owner.id,
+            User.family_id == owner.family_id,
+            User.is_active.is_(True),
+        )
+        .order_by(ScheduleMember.created_at, User.id)
+    )
+    return list(result.scalars().all())
+
+
+async def _scheduled_set(
+    ctx: dict,
+    db: AsyncSession,
+    schedule: Schedule,
+    people: list[User],
+    target_date: date,
+    enqueued_at: datetime,
+) -> dict:
+    """A schedule with family members makes a matching set (PR 102's service): each person's
+    look from their own wardrobe, location and weather, and each notified about their own look
+    through their own notification settings. One person's failure is kept on the set and does
+    not stop the others."""
+    owner = people[0]
+    group = None
+    if ctx.get("job_try", 1) > 1:
+        group = await db.scalar(
+            select(OutfitGroup)
+            .where(
+                OutfitGroup.schedule_id == schedule.id,
+                OutfitGroup.day == target_date,
+                OutfitGroup.created_at >= enqueued_at,
+            )
+            .order_by(OutfitGroup.created_at.desc())
+            .limit(1)
+        )
+    if group is None:
+        group, _ = await OutfitGroupService(db).start(
+            owner,
+            people,
+            schedule.occasion,
+            target_date,
+            None,
+            source=OutfitSource.scheduled,
+            schedule_id=schedule.id,
+        )
+
+    dispatcher = NotificationDispatcher(db)
+    looks = (
+        await db.execute(
+            select(Outfit.id, Outfit.user_id)
+            .where(Outfit.group_id == group.id)
+            .order_by(Outfit.created_at.desc())
+        )
+    ).all()
+    newest: dict[UUID, UUID] = {}
+    for outfit_id, user_id in looks:
+        newest.setdefault(user_id, outfit_id)
+    notified = []
+    for user_id, outfit_id in newest.items():
+        # A retry must not send twice; someone with no channels just finds their look in the app.
+        if await _has_notification(db, outfit_id) or not await dispatcher.enabled_channels(user_id):
+            continue
+        await dispatcher.send_outfit_notification(user_id=str(user_id), outfit_id=str(outfit_id))
+        notified.append(str(user_id))
+    await db.commit()
+
+    logger.info(
+        f"Processed schedule {schedule.id} as matching set {group.id}: "
+        f"{len(newest)} looks, {len(notified)} notified, failed={group.failed_members}"
+    )
+    return {
+        "status": "sent",
+        "group_id": str(group.id),
+        "notified": notified,
+        "failed": dict(group.failed_members or {}),
+    }
+
+
 async def process_scheduled_notification(ctx: dict, schedule_id: str):
     logger.info(f"Processing scheduled notification for schedule {schedule_id}")
 
@@ -175,17 +263,23 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
             logger.warning(f"User {schedule.user_id} not found or deleted, skipping")
             return {"status": "skipped", "reason": "user_not_found"}
 
-        dispatcher = NotificationDispatcher(db)
-        if not await dispatcher.enabled_channels(schedule.user_id):
-            logger.warning(f"No enabled channels for user {schedule.user_id}, skipping")
-            return {"status": "skipped", "reason": "no_channels"}
-
         is_for_tomorrow = schedule.notify_day_before
         # Retries keep the original enqueue time, so the target date cannot move past midnight
         # between tries and only an outfit made by this job counts as an earlier try's.
         enqueued_at = ctx.get("enqueue_time") or datetime.now(UTC)
         user_today = enqueued_at.astimezone(get_user_timezone(user)).date()
         target_date = user_today + timedelta(days=1) if is_for_tomorrow else user_today
+
+        members = await _schedule_members(db, schedule, user)
+        if members:
+            return await _scheduled_set(
+                ctx, db, schedule, [user, *members], target_date, enqueued_at
+            )
+
+        dispatcher = NotificationDispatcher(db)
+        if not await dispatcher.enabled_channels(schedule.user_id):
+            logger.warning(f"No enabled channels for user {schedule.user_id}, skipping")
+            return {"status": "skipped", "reason": "no_channels"}
 
         # The outfit is committed before it is sent, so a retry must not generate a second one,
         # and once a notification row exists the dispatcher's own retry job owns delivery.

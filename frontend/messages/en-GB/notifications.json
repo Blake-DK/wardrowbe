@@ -93,7 +93,20 @@
     "timeLabel": "Time",
     "title": "Delivery Schedule",
     "willNotifyDayBefore": "Will notify day before",
-    "willNotifySameDay": "Will notify same day"
+    "willNotifySameDay": "Will notify same day",
+    "members": {
+      "label": "Dress family members too",
+      "hint": "With anyone ticked, this makes a matching set: each person gets their own look and their own notification, and answers only their own.",
+      "saved": "People updated"
+    },
+    "joined": {
+      "title": "Schedules you're in",
+      "description": "Family members' schedules that dress you too. You get your own look and your own notification.",
+      "whose": "{name}'s schedule, {day}",
+      "takeMeOff": "Take me off",
+      "takenOff": "You're off that schedule",
+      "takeOffFailed": "Could not take you off the schedule"
+    }
   },
   "subtitle": "Configure how and when you receive outfit suggestions",
   "title": "Notifications",

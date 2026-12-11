@@ -65,6 +65,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['learning.all', queryKeys.learning.all, ['learning']],
     ['notificationSettings', queryKeys.notificationSettings, ['notification-settings']],
     ['schedules', queryKeys.schedules, ['schedules']],
+    ['joinedSchedules', queryKeys.joinedSchedules, ['schedules', 'joined']],
   ])('%s', (_name, actual, expected) => {
     expect(actual).toStrictEqual(expected)
   })

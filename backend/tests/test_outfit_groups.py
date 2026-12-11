@@ -60,7 +60,7 @@ async def _wardrobe(db_session, user_id, colour="navy"):
 def _fake_suggest(db_session, wardrobes, fail_for=()):
     """Stands in for Suggest: one look per person from their own items, in the set."""
 
-    async def suggest(*, user, occasion, scheduled_date, group_brief, group_id):
+    async def suggest(*, user, occasion, scheduled_date, group_brief, group_id, source=None):
         if user.id in fail_for:
             raise InsufficientWardrobeError("few")
         outfit = await create_outfit(

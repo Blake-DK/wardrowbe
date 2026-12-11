@@ -10,7 +10,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.config import get_settings
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus
-from app.models.schedule import Schedule
+from app.models.schedule import Schedule, ScheduleMember
 from app.models.user import User
 from app.schemas.notification import NotificationChannel
 from app.services.notification_providers import (
@@ -23,6 +23,7 @@ from app.services.notification_providers import (
     format_temperature,
     send_via_channel,
 )
+from app.utils.acting import acted_by
 from app.utils.errors import CodedValueError
 from app.utils.timezone import get_user_today
 
@@ -166,6 +167,7 @@ class NotificationService:
         occasion: str,
         enabled: bool,
         notify_day_before: bool,
+        member_ids: list[UUID] | None = None,
     ) -> Schedule:
         existing = await self.db.execute(
             select(Schedule).where(
@@ -189,6 +191,7 @@ class NotificationService:
             enabled=enabled,
             notify_day_before=notify_day_before,
         )
+        self.set_members(schedule, member_ids or [])
         self.db.add(schedule)
         await self.db.flush()
         await self.db.refresh(schedule)
@@ -203,6 +206,7 @@ class NotificationService:
         occasion: str | None = None,
         enabled: bool | None = None,
         notify_day_before: bool | None = None,
+        member_ids: list[UUID] | None = None,
     ) -> Schedule | None:
         schedule = await self.get_schedule_by_id(schedule_id, user_id)
         if not schedule:
@@ -218,10 +222,45 @@ class NotificationService:
             schedule.enabled = enabled
         if notify_day_before is not None:
             schedule.notify_day_before = notify_day_before
+        if member_ids is not None:
+            self.set_members(schedule, member_ids)
 
         await self.db.flush()
         await self.db.refresh(schedule)
         return schedule
+
+    def set_members(self, schedule: Schedule, member_ids: list[UUID]) -> None:
+        """Dress these family members too (checked by the caller); the owner is never listed.
+        Links already there are kept, so who added them stays."""
+        wanted = [m for m in dict.fromkeys(member_ids) if m != schedule.user_id]
+        have = set(schedule.member_ids)
+        # The real person adding them, also when switched to the schedule's owner.
+        added_by = acted_by(self.db) or schedule.user_id
+        schedule.member_links = [
+            link for link in schedule.member_links if link.user_id in wanted
+        ] + [ScheduleMember(user_id=m, added_by_id=added_by) for m in wanted if m not in have]
+
+    async def schedules_joined(self, user_id: UUID) -> list[Schedule]:
+        """Schedules other people made that dress this person too."""
+        result = await self.db.execute(
+            select(Schedule)
+            .join(ScheduleMember, ScheduleMember.schedule_id == Schedule.id)
+            .where(ScheduleMember.user_id == user_id)
+            .options(selectinload(Schedule.user))
+            .order_by(Schedule.day_of_week, Schedule.notification_time)
+        )
+        return list(result.scalars().all())
+
+    async def leave_schedule(self, schedule_id: UUID, user_id: UUID) -> bool:
+        """Take this person off someone else's schedule."""
+        schedule = await self.db.get(Schedule, schedule_id)
+        links = schedule.member_links if schedule else []
+        link = next((link for link in links if link.user_id == user_id), None)
+        if link is None:
+            return False
+        links.remove(link)
+        await self.db.flush()
+        return True
 
     async def delete_schedule(self, schedule_id: UUID, user_id: UUID) -> bool:
         schedule = await self.get_schedule_by_id(schedule_id, user_id)

@@ -86,6 +86,12 @@ class OutfitGroup(Base):
     formality: Mapped[str | None] = mapped_column(String(50), nullable=True)
     palette: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     style_word: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # The schedule that made the set; empty for a set started by hand.
+    schedule_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("schedules.id", ondelete="SET NULL"), nullable=True
+    )
+    # {user id: error code} for each person no look could be made for this time.
+    failed_members: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
