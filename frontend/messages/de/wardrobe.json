@@ -601,9 +601,9 @@
   },
   "gaps": {
     "title": "Garderobenlücken",
-    "description": "Basics, die dir vielleicht fehlen, und eine Einkaufsliste für deine nächsten Käufe.",
+    "description": "Basics, die dir vielleicht fehlen, und Ideen für deine nächsten Käufe.",
     "listTitle": "Einkaufsliste",
-    "listEmpty": "Noch nichts auf deiner Liste. Füge unten ein Basic hinzu oder gib etwas ein.",
+    "listEmpty": "Noch nichts auf deiner Liste. Gib etwas ein oder füge ein Basic unter Garderobenlücken hinzu.",
     "addPlaceholder": "Etwas, das du möchtest, z. B. ein marineblauer Pullover",
     "add": "Hinzufügen",
     "markBought": "Gekauft",
@@ -688,7 +688,9 @@
     "scanHint": "Fotografiere im Laden ein Etikett. Es kommt auf deine Einkaufsliste und wir suchen es online.",
     "scanReading": "Etikett wird gelesen…",
     "scanAdded": "{title} steht auf deiner Einkaufsliste. Wir suchen es online…",
-    "scanFailed": "Das Etikett konnte nicht gelesen werden. Versuch es noch einmal, flach und scharf."
+    "scanFailed": "Das Etikett konnte nicht gelesen werden. Versuch es noch einmal, flach und scharf.",
+    "listDescription": "Was du als Nächstes kaufen willst und was du zuletzt gekauft hast.",
+    "openList": "Einkaufsliste öffnen"
   },
   "duplicates": {
     "title": "Mögliche Duplikate",
