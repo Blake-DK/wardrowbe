@@ -219,7 +219,22 @@ async def _generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
         row.status = GarmentTryOnStatus.completed.value
         row.current_item_id = None
         row.completed_at = datetime.now(UTC)
+        # A look shows only its newest try-on, so the finished one replaces the ones before it.
+        older = []
+        if row.outfit_id is not None:
+            older = list(
+                await db.scalars(
+                    select(OutfitTryOn).where(
+                        OutfitTryOn.outfit_id == row.outfit_id,
+                        OutfitTryOn.user_id == row.user_id,
+                        OutfitTryOn.id != row.id,
+                    )
+                )
+            )
+            for old in older:
+                await db.delete(old)
         await db.commit()
+        _delete_files([path for old in older for path in old.file_paths])
         await _notify_ready(db, row)
         return {"status": "completed", "garments": row.garments, "seconds": row.duration_seconds}
     finally:

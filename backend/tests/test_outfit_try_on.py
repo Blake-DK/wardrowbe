@@ -1,6 +1,8 @@
 """Whole-outfit try-on: every clothing garment rendered in turn, base layers first. ComfyUI is
 never called: the single-garment render is replaced by a fake."""
 
+import os
+import time
 from datetime import UTC, datetime
 from functools import partial
 from types import SimpleNamespace
@@ -8,12 +10,14 @@ from unittest.mock import AsyncMock
 from uuid import UUID
 
 import pytest
+from sqlalchemy import func, select
 
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.try_on import OutfitTryOn, TryOnPhoto
 from app.services import try_on
 from app.services.image_service import ImageService
 from app.services.try_on import TryOnError, outfit_garments
+from app.services.try_on_files import purge_unused_try_on_files
 from app.workers import outfit_try_on as outfit_worker
 from app.workers.outfit_try_on import generate_outfit_try_on
 from tests.test_try_on import enabled, jpeg, no_lock  # noqa: F401
@@ -382,3 +386,96 @@ class TestOnePerLayer:
         )
 
         assert response.status_code == 202, response.text
+
+
+@pytest.mark.usefixtures("enabled")
+class TestTryOnFiles:
+    async def _row(self, db_session, user, outfit, storage, name, status="completed"):
+        folder = storage / str(user.id) / "try-on"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{name}.jpg").write_bytes(b"x")
+        row = OutfitTryOn(
+            user_id=user.id,
+            outfit_id=outfit.id,
+            status=status,
+            result_path=f"{user.id}/try-on/{name}.jpg",
+        )
+        db_session.add(row)
+        await db_session.commit()
+        return folder / f"{name}.jpg"
+
+    async def test_delete_removes_the_looks_try_ons_and_their_files(
+        self, client, auth_headers, db_session, test_user, make_item, storage
+    ):
+        outfit, _ = await _outfit(db_session, test_user, make_item, storage, ["t-shirt"])
+        first = await self._row(db_session, test_user, outfit, storage, "first")
+        second = await self._row(db_session, test_user, outfit, storage, "second")
+
+        response = await client.delete(f"/api/v1/try-on/outfits/{outfit.id}", headers=auth_headers)
+
+        assert response.status_code == 204
+        assert not first.exists() and not second.exists()
+        left = await db_session.scalar(
+            select(func.count()).select_from(OutfitTryOn).where(OutfitTryOn.outfit_id == outfit.id)
+        )
+        assert left == 0
+
+    async def test_delete_waits_for_a_running_try_on(
+        self, client, auth_headers, db_session, test_user, make_item, storage
+    ):
+        outfit, _ = await _outfit(db_session, test_user, make_item, storage, ["t-shirt"])
+        path = await self._row(db_session, test_user, outfit, storage, "busy", "processing")
+
+        response = await client.delete(f"/api/v1/try-on/outfits/{outfit.id}", headers=auth_headers)
+
+        assert response.status_code == 409
+        assert path.exists()
+
+    async def test_the_nightly_sweep_deletes_only_old_files_nothing_uses(
+        self, db_session, test_user, make_item, storage
+    ):
+        outfit, _ = await _outfit(db_session, test_user, make_item, storage, ["t-shirt"])
+        kept = await self._row(db_session, test_user, outfit, storage, "kept")
+        folder = kept.parent
+        stale, fresh = folder / "stale.jpg", folder / "fresh.jpg"
+        stale.write_bytes(b"x")
+        fresh.write_bytes(b"x")
+        day_ago = time.time() - 2 * 24 * 3600
+        for path in (kept, stale):
+            os.utime(path, (day_ago, day_ago))
+
+        deleted = await purge_unused_try_on_files(db_session, storage)
+
+        assert deleted == 1
+        assert kept.exists() and fresh.exists() and not stale.exists()
+
+
+@pytest.mark.usefixtures("enabled")
+async def test_a_finished_try_on_replaces_the_looks_older_ones(
+    db_session, session_maker, test_user, make_item, storage, monkeypatch
+):
+    outfit, _ = await _outfit(db_session, test_user, make_item, storage, ["t-shirt"])
+    images = ImageService(storage_path=str(storage))
+    old_paths = images.store_try_on_image(test_user.id, jpeg("red"))
+    old = OutfitTryOn(
+        user_id=test_user.id,
+        outfit_id=outfit.id,
+        status="completed",
+        result_path=old_paths["image_path"],
+        result_medium_path=old_paths["medium_path"],
+    )
+    db_session.add(old)
+    await db_session.commit()
+    old_id = old.id
+    row_id = (await _row(db_session, test_user, outfit)).id
+    render, _ = _fake_render()
+    monkeypatch.setattr(try_on, "render", render)
+    monkeypatch.setattr(outfit_worker, "_notify_ready", AsyncMock())
+
+    result = await generate_outfit_try_on({"db_session_factory": session_maker}, str(row_id))
+
+    assert result["status"] == "completed", result
+    assert await _reload(db_session, old_id) is None
+    assert not (storage / old_paths["image_path"]).exists()
+    assert not (storage / old_paths["medium_path"]).exists()
+    assert (await _reload(db_session, row_id)).status == "completed"
