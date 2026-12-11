@@ -48,6 +48,7 @@ import { ActedBy, answerKind, feedbackGivenBy } from '@/components/acted-by';
 import { FeedbackDialog } from '@/components/feedback-dialog';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
 import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
+import { OutfitTryOnCard } from '@/components/outfit-try-on';
 
 export default function OutfitDetailPage() {
   const typeLabel = useTypeLabel();
@@ -283,6 +284,8 @@ export default function OutfitDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <OutfitTryOnCard outfitId={outfit.id} items={outfit.items} />
 
       <Card>
         <CardContent className="p-4 space-y-3">

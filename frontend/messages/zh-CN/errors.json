@@ -195,5 +195,6 @@
   "OUTFIT_GROUP_NOT_FOUND": "这个搭配组合已不存在或属于其他家庭。",
   "GROUP_MEMBER_NOT_IN_FAMILY": "搭配组合中的每个人都必须是你的家人。",
   "ACT_AS_CHILD": "儿童账户不能切换到其他人。",
-  "REASON_ITEM_NOT_IN_OUTFIT": "这件单品不在这套搭配里。"
+  "REASON_ITEM_NOT_IN_OUTFIT": "这件单品不在这套搭配里。",
+  "TRY_ON_NO_GARMENTS": "这套搭配没有可试穿的衣服。鞋子、包和配饰不包括在内。"
 }

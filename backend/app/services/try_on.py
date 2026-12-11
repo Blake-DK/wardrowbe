@@ -53,6 +53,25 @@ def try_on_defaults(item_type: str | None, subtype: str | None = None) -> tuple[
     return None
 
 
+# The order garments go on in a whole-outfit try-on: base layers (top and bottom, or a dress),
+# then mid layers, then the outer layer. Within a rank, the outfit's own order.
+LAYER_RANK = {"base_top": 0, "bottom": 0, "full_body": 0, "mid_layer": 1, "outer_layer": 2}
+
+
+def outfit_garments(items: list) -> list[tuple[object, str, str]]:
+    """(item, category, arms) for each clothing garment of an outfit, in the order they go on.
+    Shoes, bags and accessories (anything try_on_defaults cannot place) are left out."""
+    ranked = []
+    for position, item in enumerate(items):
+        found = try_on_defaults(item.type, item.subtype)
+        if found is None:
+            continue
+        rank = LAYER_RANK.get(ITEM_ROLE.get((item.type or "").lower(), ""), 0)
+        ranked.append((rank, position, item, *found))
+    ranked.sort(key=lambda r: (r[0], r[1]))
+    return [(item, category, arms) for _, _, item, category, arms in ranked]
+
+
 @cache
 def _workflow_text(path: str) -> str:
     return Path(path).read_text()

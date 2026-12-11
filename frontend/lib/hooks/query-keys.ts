@@ -54,6 +54,7 @@ export const queryKeys = {
     photo: ['try-on', 'photo'] as const,
     list: (category: string) => ['try-on', 'list', category] as const,
     defaults: (itemId: string) => ['try-on', 'defaults', itemId] as const,
+    outfit: (outfitId: string) => ['try-on', 'outfit', outfitId] as const,
   },
   photoMatching: {
     all: PHOTO_MATCHING,
