@@ -88,3 +88,13 @@ three-piece outfit takes about two minutes on an Intel Arc B580.
    memory and 4 to 5 GiB of RAM while loaded.
 2. Set `TRYON_COMFYUI_URL` (for example `http://comfyui:8188`) for `backend` and
    `image-worker`, and restart them.
+
+## Cleaning up pictures
+
+- A look shows only its newest outfit try-on: when one finishes, the look's older try-ons and
+  their files are deleted.
+- The outfit try-on card has a Delete button (`DELETE /try-on/outfits/{outfit_id}`), refused while
+  a try-on is running.
+- Every night at 03:50 the worker deletes files under `{user}/try-on/` that no try-on or try-on
+  photo names any more and that are over a day old (`services/try_on_files.py`). Deleting a look
+  removes its try-on rows in the database, and this sweep removes their files.

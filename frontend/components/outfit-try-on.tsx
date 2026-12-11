@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Wand2 } from 'lucide-react';
+import { Loader2, Trash2, Wand2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ZoomableImage } from '@/components/shared/zoomable-image';
@@ -10,6 +10,7 @@ import { errorKey } from '@/components/try-on';
 import { useDescribeError } from '@/lib/errors';
 import {
   isRunning,
+  useDeleteOutfitTryOn,
   useOutfitTryOn,
   useStartOutfitTryOn,
   useTryOnAvailable,
@@ -34,6 +35,7 @@ function OutfitTryOnBody({ outfitId, items }: { outfitId: string; items: OutfitI
   const describeError = useDescribeError();
   const { data: row } = useOutfitTryOn(outfitId);
   const start = useStartOutfitTryOn(outfitId);
+  const remove = useDeleteOutfitTryOn(outfitId);
   const running = !!row && isRunning(row);
   const failedItem = row?.failed_item_id
     ? items.find((item) => item.id === row.failed_item_id)
@@ -42,6 +44,10 @@ function OutfitTryOnBody({ outfitId, items }: { outfitId: string; items: OutfitI
   const onStart = () =>
     start.mutate(undefined, {
       onError: (error) => toast.error(describeError(error, t('startError'))),
+    });
+  const onDelete = () =>
+    remove.mutate(undefined, {
+      onError: (error) => toast.error(describeError(error, t('history.deleteError'))),
     });
 
   return (
@@ -83,14 +89,30 @@ function OutfitTryOnBody({ outfitId, items }: { outfitId: string; items: OutfitI
         )}
 
         {!running && (
-          <Button onClick={onStart} disabled={start.isPending}>
-            {start.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Wand2 className="h-4 w-4 mr-2" />
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={onStart} disabled={start.isPending || remove.isPending}>
+              {start.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Wand2 className="h-4 w-4 mr-2" />
+              )}
+              {row ? t('outfit.again') : t('outfit.start')}
+            </Button>
+            {row && (
+              <Button
+                variant="outline"
+                onClick={onDelete}
+                disabled={start.isPending || remove.isPending}
+              >
+                {remove.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4 mr-2" />
+                )}
+                {t('history.delete')}
+              </Button>
             )}
-            {row ? t('outfit.again') : t('outfit.start')}
-          </Button>
+          </div>
         )}
       </CardContent>
     </Card>

@@ -484,6 +484,33 @@ async def get_outfit_try_on(
     return _outfit_response(row) if row else None
 
 
+@router.delete("/try-on/outfits/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_outfit_try_on(
+    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+) -> Response:
+    """Delete the look's try-on pictures, files included."""
+    await _own_outfit(db, current_user, outfit_id)
+    rows = list(
+        await db.scalars(
+            select(OutfitTryOn).where(
+                OutfitTryOn.outfit_id == outfit_id, OutfitTryOn.user_id == current_user.id
+            )
+        )
+    )
+    if not rows:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "TRY_ON_NOT_FOUND", "Try-on not found")
+    if any(row.status == GarmentTryOnStatus.processing.value for row in rows):
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "Wait for this try-on to finish"
+        )
+    paths = [path for row in rows for path in row.file_paths]
+    for row in rows:
+        await db.delete(row)
+    await db.commit()
+    _delete_files(paths)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 def _mark_if_stale(row: OutfitTryOn) -> bool:
     """A running row older than its job's timeout died with its worker: show it as failed so
     the person can try again. True when it changed."""

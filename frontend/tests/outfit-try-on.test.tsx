@@ -42,6 +42,7 @@ function serve({ lifeStage = 'adult', latest = null as unknown }) {
     if (url.startsWith('/api/v1/users/me')) return json({ id: 'u1', life_stage: lifeStage })
     if (url.startsWith('/api/v1/try-on/outfits/outfit-1')) {
       if (init?.method === 'POST') return json(row({ status: 'pending', done: 0 }), 202)
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 })
       return json(latest)
     }
     return json({})
@@ -103,6 +104,17 @@ describe('outfit try-on card', () => {
     expect(await screen.findByText(/outfit\.failedOn/)).toHaveTextContent('outfit.lastGood')
     expect(screen.getByRole('img', { name: 'outfit.alt' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'outfit.again' })).toBeInTheDocument()
+  })
+
+  it('deletes the try-on picture and offers to try it on again', async () => {
+    serve({ latest: row({ status: 'completed', result_url: '/api/v1/images/u/try-on/done.jpg' }) })
+    wrap(<OutfitTryOnCard outfitId="outfit-1" items={ITEMS} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'history.delete' }))
+
+    await waitFor(() => expect(requested('/try-on/outfits/outfit-1', 'DELETE')).toBe(true))
+    expect(await screen.findByRole('button', { name: 'outfit.start' })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'outfit.alt' })).not.toBeInTheDocument()
   })
 
   it('zooms in on the picture where it is tapped, and out on a second tap', async () => {

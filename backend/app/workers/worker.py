@@ -10,9 +10,11 @@ from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.schemas.notification import MAX_SCHEDULE_MEMBERS
 from app.services.ai_service import AIService
+from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.item_types import refresh_custom_types
 from app.services.outfit_model import expire_unanswered_suggestions
+from app.services.try_on_files import purge_unused_try_on_files
 from app.workers.achievements import check_achievements
 from app.workers.db import close_db, get_db_session, init_db
 from app.workers.notifications import (
@@ -137,6 +139,14 @@ async def purge_deleted_items(ctx: dict) -> None:
         logger.info("Deleted %d items for good after their time in Recently deleted", purged)
 
 
+async def purge_try_on_files(ctx: dict) -> None:
+    """Delete try-on pictures nothing uses any more, such as those of a deleted look."""
+    async with get_db_session(ctx) as db:
+        deleted = await purge_unused_try_on_files(db, ImageService().storage_path)
+    if deleted:
+        logger.info("Deleted %d unused try-on files", deleted)
+
+
 async def expire_unanswered_outfits(ctx: dict) -> None:
     """Suggestions nobody answered within a day are marked expired; nothing is deleted."""
     async with get_db_session(ctx) as db:
@@ -192,6 +202,7 @@ class WorkerSettings:
         update_learning_profiles,
         check_achievements,
         purge_deleted_items,
+        purge_try_on_files,
         expire_unanswered_outfits,
     ]
 
@@ -203,6 +214,7 @@ class WorkerSettings:
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(check_achievements, minute=50),
         cron(purge_deleted_items, hour=3, minute=40),
+        cron(purge_try_on_files, hour=3, minute=50),
         cron(expire_unanswered_outfits, hour=4, minute=10),
     ]
 

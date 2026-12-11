@@ -248,6 +248,19 @@ export function useStartOutfitTryOn(outfitId: string) {
   });
 }
 
+// Deletes the look's try-on pictures, files included.
+export function useDeleteOutfitTryOn(outfitId: string) {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: () => {
+      token();
+      return api.delete(`/try-on/outfits/${outfitId}`);
+    },
+    onSuccess: () => queryClient.setQueryData(queryKeys.tryOn.outfit(outfitId), null),
+  });
+}
+
 // Several items picked on the Try on page and tried on together, newest first; polls while one
 // renders.
 export function usePickedTryOns() {
