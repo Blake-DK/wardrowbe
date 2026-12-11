@@ -22,6 +22,21 @@ DEFAULT_WASH_INTERVALS: dict[str, int] = {
 }
 
 
+# Free names that mean a built-in type: each built-in type's English and British English labels
+# where they differ from its value ("Trousers" is how en-GB shows pants). Kept in step with the
+# frontend catalogues by frontend/tests/type-synonyms.test.ts.
+TYPE_SYNONYMS: dict[str, str] = json.loads(
+    (Path(__file__).parent.parent / "data" / "type_synonyms.json").read_text()
+)
+
+
+def builtin_type(value: str | None) -> str | None:
+    """The built-in type a synonym names ("trousers" -> "pants"); any other value unchanged."""
+    if not value:
+        return value
+    return TYPE_SYNONYMS.get(re.sub(r"[\s_]+", "-", value.strip().lower()), value)
+
+
 MAX_WASH_INTERVAL = 99
 
 # Settings -> Washing groups the roles into the categories people think in. A type outside the

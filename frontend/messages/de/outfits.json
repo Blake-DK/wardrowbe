@@ -103,7 +103,15 @@
     "checkOutfit": "Vom KI-Stylisten prüfen lassen",
     "checking": "Outfit wird geprüft...",
     "checkFailed": "Das Outfit konnte nicht geprüft werden. Bitte versuch es noch einmal.",
-    "checkOutdated": "Das Outfit hat sich während der Prüfung geändert. Prüfe es erneut für eine aktuelle Bewertung."
+    "checkOutdated": "Das Outfit hat sich während der Prüfung geändert. Prüfe es erneut für eine aktuelle Bewertung.",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "{subtype} wird ohne passendes Anzugteil getragen, was nicht zu {occasion} passt.",
+      "OUTSIDE_OCCASION": "{type} ist {formality} und passt nicht zu {occasion}.",
+      "FORMALITY_SPREAD": "Die Teile reichen von {low} bis {high}. Am besten liegen sie höchstens eine Stufe auseinander.",
+      "SEASON_MIX": "Es mischt Teile nur für kaltes Wetter mit Teilen nur für warmes Wetter.",
+      "NO_FOOTWEAR": "Es sind keine Schuhe dabei, obwohl deine Garderobe welche hat.",
+      "canSave": "Du kannst es trotzdem speichern."
+    }
   },
   "empty": {
     "all": "Noch keine Outfits. Erstelle deinen ersten Look!",
@@ -187,7 +195,8 @@
       "description": "Getragene Outfits können nicht bearbeitet werden, weil sie zu deinem Trageverlauf gehören.",
       "saveAsNew": "Als neues speichern",
       "title": "Dieses Outfit wurde bereits getragen"
-    }
+    },
+    "savedWithWarnings": "Gespeichert. Ein zweiter Blick lohnt sich:"
   },
   "newOutfit": "Neues Outfit",
   "review": {

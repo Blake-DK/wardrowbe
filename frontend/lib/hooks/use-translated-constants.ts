@@ -146,6 +146,20 @@ export function useRoleLabel() {
   return useCatalogLabel(useTranslations('constants.roles'));
 }
 
+// An outfit item's layer is whatever name the model gave it ("base", "mid", "outer", or a body
+// role such as "outer_layer"): the three plain layers first, then the roles, then the raw value.
+export function useLayerLabel() {
+  const layers = useTranslations('constants.layers');
+  const role = useRoleLabel();
+  return useCallback(
+    (value: string) => {
+      const key = value.trim().toLowerCase();
+      return layers.has(key) ? layers(key) : role(value);
+    },
+    [layers, role]
+  );
+}
+
 // The suggest page's weather override sends 'rainy', which the backend stores on the outfit as-is,
 // while the forecast itself reports 'rain'.
 const WEATHER_CONDITION_ALIASES: Record<string, string> = { rainy: 'rain' };

@@ -291,5 +291,10 @@
     "thunderstorm": "Temporale",
     "thunderstorm-with-hail": "Temporale con grandine",
     "unknown": "Sconosciuto"
+  },
+  "layers": {
+    "base": "Strato di base",
+    "mid": "Strato intermedio",
+    "outer": "Strato esterno"
   }
 }

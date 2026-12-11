@@ -386,6 +386,9 @@ class StudioService:
             removed = old_pairs - new_pairs
 
             self.db.expire(outfit, attribute_names=["items"])
+            # A plain DELETE is not filtered by the soft delete, so this also drops the place of an
+            # item that is in Recently deleted: the outfit was rebuilt without it, so restoring that
+            # item must not put it back here (only into outfits that still expect it).
             await self.db.execute(sa_delete(OutfitItem).where(OutfitItem.outfit_id == outfit.id))
             await self.db.flush()
 

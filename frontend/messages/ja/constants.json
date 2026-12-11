@@ -291,5 +291,10 @@
     "thunderstorm": "雷雨",
     "thunderstorm-with-hail": "雷雨とひょう",
     "unknown": "不明"
+  },
+  "layers": {
+    "base": "ベースレイヤー",
+    "mid": "ミドルレイヤー",
+    "outer": "アウターレイヤー"
   }
 }

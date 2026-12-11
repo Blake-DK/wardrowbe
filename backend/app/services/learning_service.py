@@ -25,7 +25,6 @@ from sqlalchemy.orm import selectinload
 from app.models.item import ClothingItem
 from app.models.learning import (
     ItemPairScore,
-    OutfitPerformance,
     StyleInsight,
     UserLearningProfile,
 )
@@ -35,25 +34,11 @@ from app.services.outfit_model import answered_clause, given_by_owner, outfit_ac
 from app.services.style_insights import RUN_KEY as AI_RUN_KEY
 from app.services.style_insights import ai_insights
 from app.utils.acting import acted_by
-from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
 from app.utils.signed_urls import sign_optional
 
 logger = logging.getLogger(__name__)
-
-# Stored rows predate item roles and use these names, so those roles keep them.
-_COMPOSITION_KEYS = {"base_top": "top", "footwear": "shoes", "outer_layer": "outerwear"}
-
-
-def slot_composition(item_types: Iterable[str | None]) -> dict[str, str]:
-    composition: dict[str, str] = {}
-    for item_type in item_types:
-        normalized = (item_type or "").lower()
-        role = ITEM_ROLE.get(normalized)
-        if role and role != "accessory":
-            composition[_COMPOSITION_KEYS.get(role, role)] = normalized
-    return composition
 
 
 # Ties break on the colour name so that the choice does not depend on item order. A colour seen only
@@ -222,10 +207,6 @@ def insight_message(insight: StyleInsight) -> tuple[str | None, dict]:
 
 
 class LearningService:
-    ACCEPTANCE_WEIGHT = 0.4
-    RATING_WEIGHT = 0.4
-    WEAR_WEIGHT = 0.2
-
     MIN_FEEDBACK_FOR_LEARNING = 1
     MIN_PAIRS_FOR_SCORING = 2
 
@@ -273,109 +254,12 @@ class LearningService:
         if not outfit or not outfit.feedback:
             return
 
-        await self._update_outfit_performance(outfit)
         await self.rebuild_pair_scores(
             outfit.user_id, _item_pairs(oi.item_id for oi in outfit.items)
         )
         await self.db.commit()
 
         await self._recompute_profile(user_id)
-
-    async def _update_outfit_performance(self, outfit: Outfit) -> None:
-        """Compute and store outfit performance metrics."""
-        feedback = outfit.feedback
-        if not feedback:
-            return
-
-        # Compute component scores
-        acceptance_score = None
-        if feedback.accepted is not None:
-            acceptance_score = Decimal("1.0") if feedback.accepted else Decimal("0.0")
-
-        rating_score = None
-        if feedback.rating is not None:
-            rating_score = Decimal(str(rating_to_unit(feedback.rating)))
-
-        wear_score = None
-        if feedback.worn_at is not None:
-            # Item was worn - good signal
-            wear_score = Decimal("1.0")
-            if feedback.worn_with_modifications:
-                # Modifications suggest not perfect match
-                wear_score = Decimal("0.7")
-
-        # Compute overall performance score
-        scores = []
-        weights = []
-
-        if acceptance_score is not None:
-            scores.append(float(acceptance_score))
-            weights.append(self.ACCEPTANCE_WEIGHT)
-
-        if rating_score is not None:
-            scores.append(float(rating_score))
-            weights.append(self.RATING_WEIGHT)
-
-        if wear_score is not None:
-            scores.append(float(wear_score))
-            weights.append(self.WEAR_WEIGHT)
-
-        if scores:
-            total_weight = sum(weights)
-            performance_score = (
-                sum(s * w for s, w in zip(scores, weights, strict=False)) / total_weight
-            )
-        else:
-            performance_score = 0.5  # Neutral score if no data
-
-        # Extract context
-        weather_temp = None
-        weather_condition = None
-        if outfit.weather_data:
-            weather_temp = int(outfit.weather_data.get("temperature", 0))
-            weather_condition = outfit.weather_data.get("condition")
-
-        # Build item composition
-        item_composition = slot_composition(oi.item.type for oi in outfit.items)
-        color_composition = {"primary_colors": []}
-
-        for outfit_item in outfit.items:
-            item = outfit_item.item
-            if item.primary_color:
-                color_composition["primary_colors"].append(item.primary_color)
-
-        # Upsert outfit performance
-        stmt = insert(OutfitPerformance).values(
-            outfit_id=outfit.id,
-            user_id=outfit.user_id,
-            performance_score=Decimal(str(performance_score)),
-            acceptance_score=acceptance_score,
-            rating_score=rating_score,
-            wear_score=wear_score,
-            occasion=outfit.occasion,
-            weather_temp=weather_temp,
-            weather_condition=weather_condition,
-            item_composition=item_composition,
-            color_composition=color_composition,
-            was_modified=feedback.worn_with_modifications,
-            modification_notes=feedback.modification_notes,
-            computed_at=datetime.now(UTC),
-        )
-
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["outfit_id"],
-            set_={
-                "performance_score": stmt.excluded.performance_score,
-                "acceptance_score": stmt.excluded.acceptance_score,
-                "rating_score": stmt.excluded.rating_score,
-                "wear_score": stmt.excluded.wear_score,
-                "was_modified": stmt.excluded.was_modified,
-                "modification_notes": stmt.excluded.modification_notes,
-                "computed_at": stmt.excluded.computed_at,
-            },
-        )
-
-        await self.db.execute(stmt)
 
     async def rebuild_pair_scores(self, user_id: UUID, pairs: Iterable[tuple[UUID, UUID]]) -> None:
         tallies = {tuple(sorted(pair)): _PairTally() for pair in pairs}

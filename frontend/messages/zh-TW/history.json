@@ -32,7 +32,7 @@
     "accepted": "已接受",
     "expired": "已過期",
     "pending": "待處理",
-    "rejected": "已拒絕",
+    "rejected": "已關閉",
     "sent": "已傳送",
     "skipped": "已略過",
     "viewed": "已查看"

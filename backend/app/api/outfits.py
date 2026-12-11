@@ -46,7 +46,7 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.services.outfit_check_service import OutfitCheck, OutfitCheckService
-from app.services.outfit_model import outfit_warnings
+from app.services.outfit_model import check_hand_built, outfit_issues_of
 from app.services.outfit_service import OutfitListFilters, OutfitService, OutfitSort, parse_enum_csv
 from app.services.recommendation_service import (
     AIRecommendationError,
@@ -210,6 +210,14 @@ class FamilyRatingResponse(BaseModel):
     created_at: datetime
 
 
+class OutfitWarning(BaseModel):
+    """One outfit-rules problem: a code (SUIT_PIECE_ALONE, OUTSIDE_OCCASION, FORMALITY_SPREAD,
+    SEASON_MIX, NO_FOOTWEAR) and the raw values the UI translates (type, formality, occasion...)."""
+
+    code: str
+    params: dict[str, str] = {}
+
+
 class OutfitResponse(BaseModel):
     id: UUID
     occasion: str
@@ -247,7 +255,9 @@ class OutfitResponse(BaseModel):
     # The matching set (outfit group) this look belongs to.
     group_id: UUID | None = None
     # What the outfit rules say about a hand-built or authored outfit; it is saved regardless.
+    # `warnings` is plain English (kept for older clients); `warning_codes` is for the UI.
     warnings: list[str] = []
+    warning_codes: list[OutfitWarning] = []
     created_at: datetime
 
 
@@ -580,6 +590,17 @@ def outfit_to_response(
     )
 
 
+async def _with_warnings(db, outfit: Outfit) -> OutfitResponse:
+    """The response with what the outfit rules say about it, as English and as codes."""
+    issues = await outfit_issues_of(db, outfit)
+    return outfit_to_response(outfit).model_copy(
+        update={
+            "warnings": [issue.sentence for issue in issues],
+            "warning_codes": [OutfitWarning(code=i.code, params=i.params) for i in issues],
+        }
+    )
+
+
 # How far ahead Suggest dresses for: the Week view's seven days.
 PLAN_DAYS = 7
 
@@ -755,7 +776,7 @@ async def create_external_suggestion(
     await clear_suggestions(current_user.id, request.occasion)
 
     full = await service.get_full_outfit(outfit.id)
-    return outfit_to_response(full).model_copy(update={"warnings": await outfit_warnings(db, full)})
+    return await _with_warnings(db, full)
 
 
 @router.get("", response_model=OutfitListResponse)
@@ -1394,7 +1415,7 @@ async def create_studio_outfit(
     await clear_suggestions(current_user.id, outfit.occasion)
 
     full = await service.get_full_outfit(outfit.id)
-    return outfit_to_response(full).model_copy(update={"warnings": await outfit_warnings(db, full)})
+    return await _with_warnings(db, full)
 
 
 class OutfitCheckRequest(BaseModel):
@@ -1466,6 +1487,40 @@ class OutfitCheckResponse(BaseModel):
                 for s in check.suggestions
             ],
         )
+
+
+class RulesCheckRequest(BaseModel):
+    items: list[UUID] = Field(min_length=1, max_length=20)
+    occasion: Occasion
+
+
+class RulesCheckResponse(BaseModel):
+    warnings: list[OutfitWarning]
+
+
+@router.post("/rules-check", response_model=RulesCheckResponse)
+async def rules_check(
+    request: RulesCheckRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> RulesCheckResponse:
+    """The outfit rules on an outfit before it is saved (Studio shows them as warnings).
+    Items that are not the person's own, or deleted, are left out."""
+    rows = (
+        await db.scalars(
+            select(ClothingItem).where(
+                ClothingItem.id.in_(request.items), ClothingItem.user_id == current_user.id
+            )
+        )
+    ).all()
+    by_id = {item.id: item for item in rows}
+    items = [by_id[i] for i in request.items if i in by_id]
+    if not items:
+        return RulesCheckResponse(warnings=[])
+    check = await check_hand_built(db, current_user.id, items, request.occasion)
+    return RulesCheckResponse(
+        warnings=[OutfitWarning(code=i.code, params=i.params) for i in check.issues]
+    )
 
 
 @router.post("/check", response_model=OutfitCheckResponse)
@@ -1689,7 +1744,7 @@ async def patch_outfit_endpoint(
     await db.commit()
 
     full = await service.get_full_outfit(updated.id)
-    return outfit_to_response(full)
+    return await _with_warnings(db, full)
 
 
 @router.delete("/{outfit_id}/family-rating", status_code=status.HTTP_204_NO_CONTENT)

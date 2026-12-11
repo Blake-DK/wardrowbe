@@ -291,5 +291,10 @@
     "thunderstorm": "뇌우",
     "thunderstorm-with-hail": "우박을 동반한 뇌우",
     "unknown": "알 수 없음"
+  },
+  "layers": {
+    "base": "베이스 레이어",
+    "mid": "미드 레이어",
+    "outer": "아우터 레이어"
   }
 }

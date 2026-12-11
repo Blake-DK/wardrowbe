@@ -32,7 +32,7 @@ from app.models.outfit import (
 )
 from app.utils.acting import acted_by
 from app.utils.garment_vocabulary import ITEM_ROLE
-from app.utils.outfit_rules import outfit_labels, outfit_problems
+from app.utils.outfit_rules import OutfitIssue, outfit_issues, outfit_labels
 
 # Suggestions nobody answered are marked expired after this long (see workers/outfit_expiry.py).
 UNANSWERED_HOURS = 24
@@ -43,9 +43,14 @@ EXPIRING_SOURCES = (OutfitSource.on_demand, OutfitSource.scheduled)
 
 @dataclass(frozen=True)
 class OutfitCheck:
-    problems: list[str]
+    issues: list[OutfitIssue]
     formality: str | None
     season: str | None
+
+    @property
+    def problems(self) -> list[str]:
+        """The issues in plain English, for the model's retry prompt and MCP clients."""
+        return [issue.sentence for issue in self.issues]
 
 
 def check_outfit(
@@ -59,7 +64,7 @@ def check_outfit(
     """The PR 97 rules and the outfit's own labels, for any outfit from any path."""
     labels = outfit_labels(items, band)
     return OutfitCheck(
-        problems=outfit_problems(items, occasion, footwear_available, keep_ids),
+        issues=outfit_issues(items, occasion, footwear_available, keep_ids),
         formality=labels.formality,
         season=labels.season,
     )
@@ -90,12 +95,17 @@ async def check_hand_built(
     )
 
 
-async def outfit_warnings(db: AsyncSession, outfit: Outfit) -> list[str]:
+async def outfit_issues_of(db: AsyncSession, outfit: Outfit) -> list[OutfitIssue]:
     """What the rules say about a saved outfit, with its items loaded."""
     items = [oi.item for oi in sorted(outfit.items, key=lambda oi: oi.position) if oi.item]
     if not items:
         return []
-    return (await check_hand_built(db, outfit.user_id, items, outfit.occasion)).problems
+    return (await check_hand_built(db, outfit.user_id, items, outfit.occasion)).issues
+
+
+async def outfit_warnings(db: AsyncSession, outfit: Outfit) -> list[str]:
+    """The same in plain English (MCP clients read these)."""
+    return [issue.sentence for issue in await outfit_issues_of(db, outfit)]
 
 
 async def create_outfit(

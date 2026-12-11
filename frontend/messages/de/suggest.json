@@ -116,5 +116,6 @@
     "byHandHint": "Wähle die Teile im Studio",
     "aroundItem": "Rund um ein Teil",
     "aroundItemHint": "Wähle ein Teil und erhalte mehrere Outfits damit"
-  }
+  },
+  "dayPrompt": "Für welchen Tag?"
 }

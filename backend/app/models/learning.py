@@ -223,6 +223,9 @@ class ItemPairScore(Base):
 
 class OutfitPerformance(Base):
     """
+    No longer read or written: pair learning and the style profile work from feedback directly.
+    The table stays until a later migration drops it (once it is checked on live).
+
     Tracks outfit performance metrics for learning.
 
     This is a denormalized table that stores computed metrics

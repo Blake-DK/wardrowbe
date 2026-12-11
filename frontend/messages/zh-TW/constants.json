@@ -291,5 +291,10 @@
     "thunderstorm": "雷雨",
     "thunderstorm-with-hail": "雷雨夾冰雹",
     "unknown": "未知"
+  },
+  "layers": {
+    "base": "打底層",
+    "mid": "中間層",
+    "outer": "外層"
   }
 }

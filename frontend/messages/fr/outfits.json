@@ -103,7 +103,15 @@
     "checkOutfit": "Faire évaluer par le styliste IA",
     "checking": "Évaluation de la tenue...",
     "checkFailed": "Impossible d'évaluer cette tenue. Veuillez réessayer.",
-    "checkOutdated": "La tenue a changé pendant l'évaluation. Relancez-la pour un avis à jour."
+    "checkOutdated": "La tenue a changé pendant l'évaluation. Relancez-la pour un avis à jour.",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "{subtype} est porté sans la pièce de costume assortie, ce qui ne convient pas pour {occasion}.",
+      "OUTSIDE_OCCASION": "{type} est {formality}, ce qui ne convient pas pour {occasion}.",
+      "FORMALITY_SPREAD": "Les pièces vont de {low} à {high}. Une tenue rend mieux à un cran d'écart au plus.",
+      "SEASON_MIX": "La tenue mélange des pièces réservées au froid et des pièces réservées à la chaleur.",
+      "NO_FOOTWEAR": "Il n'y a pas de chaussures, alors que votre garde-robe en contient.",
+      "canSave": "Vous pouvez quand même l'enregistrer."
+    }
   },
   "empty": {
     "all": "Pas encore de tenues. Créez votre premier look !",
@@ -187,7 +195,8 @@
       "description": "Les tenues portées ne peuvent pas être modifiées car elles font partie de votre historique.",
       "saveAsNew": "Enregistrer comme nouvelle",
       "title": "Cette tenue a été portée"
-    }
+    },
+    "savedWithWarnings": "Enregistré. À revoir :"
   },
   "newOutfit": "Nouvelle tenue",
   "review": {

@@ -103,7 +103,15 @@
     "checkOutfit": "AI 스타일리스트에게 확인받기",
     "checking": "코디를 확인하는 중...",
     "checkFailed": "이 코디를 확인하지 못했어요. 다시 시도해 주세요.",
-    "checkOutdated": "확인하는 동안 코디가 바뀌었어요. 최신 리뷰를 보려면 다시 확인해 주세요."
+    "checkOutdated": "확인하는 동안 코디가 바뀌었어요. 최신 리뷰를 보려면 다시 확인해 주세요.",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "{subtype}을(를) 짝이 되는 정장 없이 입었습니다. {occasion}에는 어울리지 않습니다.",
+      "OUTSIDE_OCCASION": "{type}은(는) {formality} 스타일이라 {occasion}에는 어울리지 않습니다.",
+      "FORMALITY_SPREAD": "아이템이 {low}부터 {high}까지 섞여 있습니다. 격식 차이는 한 단계 이내가 좋습니다.",
+      "SEASON_MIX": "추운 날 전용 아이템과 더운 날 전용 아이템이 섞여 있습니다.",
+      "NO_FOOTWEAR": "옷장에 신발이 있는데 코디에 신발이 없습니다.",
+      "canSave": "그래도 저장할 수 있습니다."
+    }
   },
   "empty": {
     "all": "아직 코디가 없어요. 첫 룩을 만들어 보세요!",
@@ -187,7 +195,8 @@
       "description": "착용한 코디는 착용 기록의 일부라서 편집할 수 없어요.",
       "saveAsNew": "새로 저장",
       "title": "이미 착용한 코디예요"
-    }
+    },
+    "savedWithWarnings": "저장했습니다. 한번 더 확인해 보세요:"
   },
   "newOutfit": "새 코디",
   "review": {

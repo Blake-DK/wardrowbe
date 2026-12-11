@@ -299,6 +299,16 @@ class OutfitService:
         self, filters: OutfitListFilters, page: int, page_size: int
     ) -> tuple[list[Outfit], int]:
         clauses = self._build_filter_clauses(filters)
+        if filters.sort_by is not None:
+            # The wear sorts answer "what should I wear next": an outfit whose items have all been
+            # deleted has nothing left to wear, so it is left out instead of ranking first.
+            clauses.append(
+                exists().where(
+                    OutfitItem.outfit_id == Outfit.id,
+                    OutfitItem.item_id == ClothingItem.id,
+                    ClothingItem.deleted_at.is_(None),
+                )
+            )
 
         count_query: Select = select(func.count()).select_from(Outfit).where(and_(*clauses))
         total = (await self.db.execute(count_query)).scalar_one()

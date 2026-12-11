@@ -21,6 +21,7 @@ from app.models.item import (
     TaggingStatus,
 )
 from app.models.preference import UserPreference
+from app.models.soft_delete import INCLUDE_DELETED
 from app.models.user import User
 from app.services.ai_service import (
     AIDisabledError,
@@ -58,6 +59,21 @@ class ItemVanishedError(Exception):
     must be retried rather than dropped: returning here would leave the item
     stuck in `processing` until the stale sweep condemns it.
     """
+
+
+async def _was_deleted(db, item_id: str) -> bool:
+    """The item is in Recently deleted: a job queued before the delete has nothing to do."""
+    deleted_at = await db.scalar(
+        select(ClothingItem.deleted_at)
+        .where(ClothingItem.id == UUID(item_id))
+        .execution_options(**{INCLUDE_DELETED: True})
+    )
+    return deleted_at is not None
+
+
+def _skipped_deleted(item_id: str) -> dict[str, Any]:
+    logger.info(f"Item {item_id} was deleted; its queued analysis stops here")
+    return {"status": "skipped", "reason": "item deleted", "item_id": item_id}
 
 
 def _is_final_attempt(ctx: dict) -> bool:
@@ -500,6 +516,8 @@ async def tag_item_image(
             result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
             item = result.scalar_one_or_none()
             if item is None:
+                if await _was_deleted(db, item_id):
+                    return _skipped_deleted(item_id)
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
             # The queued path predates any photo change since queueing; a background
@@ -564,6 +582,8 @@ async def tag_item_image(
             item = result.scalar_one_or_none()
 
             if item is None:
+                if await _was_deleted(db, item_id):
+                    return _skipped_deleted(item_id)
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
             # Unguarded by design: worst case after a cancel this backfills tags onto an

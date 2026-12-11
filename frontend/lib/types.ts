@@ -485,6 +485,13 @@ export interface OutfitExtraItem {
   thumbnail_url: string | null;
 }
 
+// One outfit-rules problem from the backend: SUIT_PIECE_ALONE, OUTSIDE_OCCASION,
+// FORMALITY_SPREAD, SEASON_MIX or NO_FOOTWEAR, with the raw values it names.
+export interface OutfitWarning {
+  code: string;
+  params: Record<string, string>;
+}
+
 export interface Outfit {
   id: string;
   occasion: string;
@@ -499,6 +506,8 @@ export interface Outfit {
   kind?: string | null;
   // What the outfit rules say about a hand-built or authored outfit (it is saved anyway).
   warnings?: string[];
+  // The same as codes with their raw values, for the UI to translate.
+  warning_codes?: OutfitWarning[];
   // The day a saved look is put on in the Week view.
   planned_for?: string | null;
   // The matching set (outfit group) this look belongs to.
@@ -538,6 +547,8 @@ export interface SuggestRequest {
   };
   exclude_items?: string[];
   include_items?: string[];
+  // The day to dress for, today to six days ahead (YYYY-MM-DD); today when left out.
+  target_date?: string;
 }
 
 // Pairing types

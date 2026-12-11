@@ -4,7 +4,7 @@
     "title": "Your Best Combinations"
   },
   "colorPreferences": {
-    "description": "Colors you tend to accept or reject",
+    "description": "Colors you tend to accept or dismiss",
     "noData": "Not enough feedback to determine color preferences yet.",
     "title": "Learned Color Preferences"
   },
@@ -15,13 +15,13 @@
   "insightCategoryOverall": "Overall",
   "insightCategoryStyle": "Style",
   "insightCategoryWeather": "Weather",
-  "insightColorAvoidedDescription": "You tend to reject outfits with {color}. We'll suggest alternatives.",
+  "insightColorAvoidedDescription": "You tend to dismiss outfits with {color}. We'll suggest alternatives.",
   "insightColorAvoidedTitle": "Not a fan of {color}",
   "insightColorLovedDescription": "Your feedback shows a strong preference for {color} items. We'll prioritize these in your suggestions.",
   "insightColorLovedTitle": "You love {color}!",
   "insightGreatMatchDescription": "You accept {percent} of our suggestions. We're learning your style well!",
   "insightGreatMatchTitle": "Great match!",
-  "insightHelpUsLearnDescription": "You've rejected many suggestions. Consider updating your preferences to help us improve.",
+  "insightHelpUsLearnDescription": "You've dismissed many suggestions. Consider updating your preferences to help us improve.",
   "insightHelpUsLearnTitle": "Help us learn your style",
   "insightStyleLeaningDescription": "Based on your feedback, you gravitate towards {styles} styles.",
   "insightStyleLeaningTitle": "Your style: {style}",
@@ -36,7 +36,7 @@
     "alreadyGaveFeedback": "Already gave feedback? Click \"Compute Now\" to process it.",
     "computeNow": "Compute Now",
     "computing": "Computing...",
-    "description": "Start by accepting or rejecting outfit suggestions and rating them.",
+    "description": "Start by accepting or dismissing outfit suggestions and rating them.",
     "getOutfitSuggestions": "Get Outfit Suggestions",
     "title": "No Learning Data Yet"
   },

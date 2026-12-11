@@ -291,5 +291,10 @@
     "thunderstorm": "Gewitter",
     "thunderstorm-with-hail": "Gewitter mit Hagel",
     "unknown": "Unbekannt"
+  },
+  "layers": {
+    "base": "Basisschicht",
+    "mid": "Mittelschicht",
+    "outer": "Außenschicht"
   }
 }

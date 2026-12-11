@@ -12,7 +12,7 @@ from app.models.user import User
 from app.services.item_types import refresh_custom_types, type_value
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
-from app.utils.garment_vocabulary import ROLES, TYPES
+from app.utils.garment_vocabulary import ROLES, TYPE_SYNONYMS, TYPES
 
 router = APIRouter(prefix="/item-types", tags=["Item types"])
 
@@ -51,7 +51,8 @@ async def add_item_type(
             "ITEM_TYPE_INVALID",
             "Use letters, numbers and spaces for the name, and pick how it is worn",
         )
-    if value in TYPES or await db.get(CustomItemType, value) is not None:
+    # A synonym ("trousers") is a built-in type under another name.
+    if value in TYPES or value in TYPE_SYNONYMS or await db.get(CustomItemType, value) is not None:
         raise CodedHTTPException(
             status.HTTP_409_CONFLICT, "ITEM_TYPE_EXISTS", "That type is already in the list"
         )

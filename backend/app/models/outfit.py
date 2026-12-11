@@ -180,7 +180,8 @@ class Outfit(Base):
 
     # Timestamps
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    viewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # outfits.viewed_at is still in the database but nothing ever wrote it; it is left out of the
+    # model and waits for a migration that drops it.
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Who answered, when a family member switched to the owner to do it; None when the owner did
     # (see app/utils/acting.py). The same holds for every *_by_id below.

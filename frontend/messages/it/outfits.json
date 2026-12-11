@@ -103,7 +103,15 @@
     "checkOutfit": "Fai valutare allo stylist IA",
     "checking": "Valutazione dell'outfit...",
     "checkFailed": "Impossibile valutare questo outfit. Riprova.",
-    "checkOutdated": "L'outfit è cambiato durante la valutazione. Valutalo di nuovo per un parere aggiornato."
+    "checkOutdated": "L'outfit è cambiato durante la valutazione. Valutalo di nuovo per un parere aggiornato.",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "{subtype} è indossato senza il pezzo coordinato dell'abito, poco adatto a {occasion}.",
+      "OUTSIDE_OCCASION": "{type} è {formality}, poco adatto a {occasion}.",
+      "FORMALITY_SPREAD": "I capi vanno da {low} a {high}. Un outfit sta meglio con capi al massimo a un livello di distanza.",
+      "SEASON_MIX": "Mescola capi solo per il freddo con capi solo per il caldo.",
+      "NO_FOOTWEAR": "Mancano le scarpe, anche se nel guardaroba ce ne sono.",
+      "canSave": "Puoi salvarlo comunque."
+    }
   },
   "empty": {
     "all": "Nessun outfit ancora. Crea il tuo primo look!",
@@ -187,7 +195,8 @@
       "description": "Gli outfit indossati non possono essere modificati perché fanno parte della tua cronologia.",
       "saveAsNew": "Salva come nuovo",
       "title": "Questo outfit è stato indossato"
-    }
+    },
+    "savedWithWarnings": "Salvato. Meglio ricontrollare:"
   },
   "newOutfit": "Nuovo outfit",
   "review": {

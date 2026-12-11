@@ -218,8 +218,8 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
             </Link>
           </div>
           <div className="p-4 pt-2 space-y-3">
-            <Badge variant="secondary" className="capitalize">
-              {previewItem?.type}
+            <Badge variant="secondary">
+              {previewItem && typeLabel(previewItem.type)}
             </Badge>
             <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5" asChild>
               <Link href={`/dashboard/wardrobe?item=${previewItem?.id}`}>

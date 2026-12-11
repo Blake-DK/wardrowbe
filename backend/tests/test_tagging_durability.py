@@ -124,6 +124,32 @@ class TestWorkerFailsLoudly:
                 await tag_item_image({"job_try": 1}, str(uuid4()), __file__)
 
     @pytest.mark.asyncio
+    async def test_stops_quietly_when_the_item_was_deleted(
+        self, db_session: AsyncSession, test_user
+    ):
+        """A photo queued for analysis and then deleted (Recently deleted) is not retried."""
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="unknown",
+            image_path="test/queued.jpg",
+            status=ItemStatus.processing,
+            deleted_at=datetime.now(UTC),
+        )
+        db_session.add(item)
+        await db_session.commit()
+        item_id = str(item.id)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch.object(AIService, "analyze_image", new_callable=AsyncMock) as analyze,
+        ):
+            result = await tag_item_image({"job_try": 1}, item_id, __file__)
+
+        assert result["status"] == "skipped"
+        assert result["reason"] == "item deleted"
+        analyze.assert_not_awaited()
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "error",
         [RuntimeError("upstream 500"), AIResponseTruncatedError("upstream 500 cut off")],
