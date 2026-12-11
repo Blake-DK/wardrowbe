@@ -252,6 +252,11 @@ class OutfitGroupService:
                 code = getattr(e, "code", None) or "AI_SERVICE_UNAVAILABLE"
                 logger.warning(f"Matching look for {member.id} failed: {code}")
                 failed[member.id] = code
+                # A database error leaves the session unusable for the next person; each
+                # person's look is committed on its own, so only this person's work is undone.
+                if not self.db.is_active:
+                    await self.db.rollback()
+                    await self.db.refresh(group)
         asked = {str(m.id) for m in members}
         kept = {k: v for k, v in (group.failed_members or {}).items() if k not in asked}
         group.failed_members = {**kept, **{str(k): v for k, v in failed.items()}} or None

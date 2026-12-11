@@ -8,6 +8,7 @@ from sqlalchemy import and_, or_, select, update
 from app.config import get_settings
 from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
+from app.schemas.notification import MAX_SCHEDULE_MEMBERS
 from app.services.ai_service import AIService
 from app.services.item_service import ItemService
 from app.services.item_types import refresh_custom_types
@@ -181,7 +182,12 @@ class WorkerSettings:
         func(find_want_products, keep_result=0, keep_result_forever=False),
         retry_failed_notifications,
         check_scheduled_notifications,
-        process_scheduled_notification,
+        # A schedule with family members makes a whole matching set in one job: the brief plus
+        # one look per person, each an AI call that may retry.
+        func(
+            process_scheduled_notification,
+            timeout=worker_job_timeout_seconds() * (MAX_SCHEDULE_MEMBERS + 2),
+        ),
         check_wash_reminders,
         update_learning_profiles,
         check_achievements,

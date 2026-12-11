@@ -95,6 +95,25 @@ PLAIN_ANSWER_WEIGHT = 0.3
 DISMISS_REASONS_AGAINST_PAIRS = frozenset({None, "dont_go_together", "not_my_style"})
 
 
+def _dismiss_counts_against_style(outfit: Outfit) -> bool:
+    """A Dismiss for the weather, the occasion, an item not to hand or "other" says nothing
+    about the person's taste, so it does not mark down the outfit's colours and styles."""
+    feedback = outfit.feedback
+    if feedback is None:
+        return True
+    return (
+        feedback.reason_code in DISMISS_REASONS_AGAINST_PAIRS
+        or feedback.reason_code == "dont_like_item"
+    )
+
+
+def _disliked_item(outfit: Outfit) -> UUID | None:
+    feedback = outfit.feedback
+    if feedback is not None and feedback.reason_code == "dont_like_item":
+        return feedback.reason_item_id
+    return None
+
+
 def answer_weight(outfit: Outfit, feedback: UserFeedback, pair: tuple[UUID, UUID]) -> float:
     """How much the outfit's answer counts for this pair; 0 when it says nothing about it."""
     if feedback.accepted is None:
@@ -455,9 +474,13 @@ class LearningService:
             # Determine signal from this outfit
             signal = self._get_outfit_signal(outfit)
 
-            # Extract features
+            # Extract features. "I don't like one item" marks down only that item's colour and
+            # styles, not the rest of the outfit.
+            disliked = _disliked_item(outfit)
             for oi in outfit.items:
                 item = oi.item
+                if disliked is not None and signal < 0 and oi.item_id != disliked:
+                    continue
 
                 # Color signals
                 color = canonical_primary_color(item.primary_color or "")
@@ -595,7 +618,7 @@ class LearningService:
 
         if outfit.status == OutfitStatus.accepted:
             signal += 0.3
-        elif outfit.status == OutfitStatus.rejected:
+        elif outfit.status == OutfitStatus.rejected and _dismiss_counts_against_style(outfit):
             signal -= 0.5
 
         if outfit.feedback:

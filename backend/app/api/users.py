@@ -7,6 +7,7 @@ from app.database import DbSession
 from app.models.user import User
 from app.schemas.user import DisplayName, Latitude, Longitude, PlaceName
 from app.services.user_service import UserService
+from app.utils.acting import acted_by
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.locale import SUPPORTED_LOCALES, is_supported_locale
@@ -121,6 +122,20 @@ async def update_profile(
                     "INVALID_BODY_MEASUREMENT",
                     f"{key} must be a positive number",
                 )
+
+    # A child cannot lift the child limits (no switching person, no try-on) on themself; an
+    # adult switched to them still can.
+    if (
+        current_user.life_stage == "child"
+        and "life_stage" in update_data
+        and update_data["life_stage"] != "child"
+        and acted_by(db) is None
+    ):
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "LIFE_STAGE_LOCKED",
+            "Only an adult in the family can change a child's life stage",
+        )
 
     if (update_data.get("birth_year") or 0) > current_year():
         raise CodedHTTPException(

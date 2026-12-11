@@ -33,7 +33,9 @@ logger = logging.getLogger(__name__)
 def outfit_try_on_job_timeout_seconds() -> int:
     # The whole chain, plus waiting for one render ahead of it, plus room to save.
     settings = get_settings()
-    return settings.tryon_outfit_timeout + settings.tryon_timeout + 120
+    # The cap is checked before each garment, and one garment can still wait for the GPU lock
+    # (tryon_timeout) and then render (tryon_timeout) after it, so both are allowed on top.
+    return settings.tryon_outfit_timeout + 2 * settings.tryon_timeout + 180
 
 
 async def outfit_items(db, outfit_id: UUID) -> list:
@@ -52,6 +54,9 @@ def _delete_files(paths: list[str | None]) -> None:
         ImageService().delete_images({p: p for p in paths if p})
     except OSError:
         logger.warning("Could not delete %d try-on file(s)", len(paths))
+
+
+ACTIVE_STATUSES = (GarmentTryOnStatus.pending.value, GarmentTryOnStatus.processing.value)
 
 
 async def _fail(db, row: OutfitTryOn, code: str, item_id: UUID | None = None) -> dict:
@@ -93,6 +98,29 @@ async def _notify_ready(db, row: OutfitTryOn) -> None:
 
 
 async def generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
+    try:
+        return await _generate_outfit_try_on(ctx, outfit_try_on_id)
+    except BaseException:
+        # A timeout, a cancelled job or an unexpected error must not leave the outfit's try-on
+        # "running" for ever: mark it failed from a fresh session, keeping the last good image.
+        logger.exception("Outfit try-on %s stopped", outfit_try_on_id)
+        await _mark_stopped(ctx, outfit_try_on_id)
+        raise
+
+
+async def _mark_stopped(ctx: dict, outfit_try_on_id: str) -> None:
+    db = get_db_session(ctx)
+    try:
+        row = await db.get(OutfitTryOn, UUID(outfit_try_on_id))
+        if row is not None and row.status in ACTIVE_STATUSES:
+            await _fail(db, row, "TRY_ON_FAILED", row.current_item_id)
+    except Exception:
+        logger.exception("Could not mark outfit try-on %s as failed", outfit_try_on_id)
+    finally:
+        await db.close()
+
+
+async def _generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
     db = get_db_session(ctx)
     try:
         row = await db.get(OutfitTryOn, UUID(outfit_try_on_id))

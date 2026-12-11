@@ -165,7 +165,7 @@ def set_status(outfit: Outfit, new_status: OutfitStatus) -> None:
     outfit.status = new_status
     if new_status != OutfitStatus.expired:
         outfit.responded_at = datetime.now(UTC).replace(tzinfo=None)
-        outfit.answered_by_id = acted_by(object_session(outfit))
+        outfit.answered_by_id = acted_by(object_session(outfit)) or outfit.answered_by_id
 
 
 async def log_saved_look_wear(db: AsyncSession, outfit: Outfit, worn_on: date) -> OutfitWear:

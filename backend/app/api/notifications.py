@@ -11,6 +11,7 @@ from app.api.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.config import get_settings
 from app.database import DbSession
 from app.models.notification import Notification, NotificationSettings
+from app.models.schedule import ScheduleMember
 from app.models.user import User
 from app.schemas.notification import (
     ExpoPushConfig,
@@ -251,10 +252,23 @@ async def list_schedules(
     return schedules
 
 
-async def _check_members(db, current_user: User, member_ids: list[UUID] | None) -> None:
-    # Only people in the owner's family can be added; anyone else is refused (403).
+async def _check_members(
+    db, current_user: User, member_ids: list[UUID] | None, schedule_id: UUID | None = None
+) -> None:
+    # Only people in the owner's family can be added; anyone else is refused (403). Someone
+    # already on the schedule who has since left the family is not re-checked, so the owner
+    # can still change the others (the worker skips them).
+    linked: set[UUID] = set()
+    if schedule_id is not None:
+        linked = set(
+            (
+                await db.scalars(
+                    select(ScheduleMember.user_id).where(ScheduleMember.schedule_id == schedule_id)
+                )
+            ).all()
+        )
     for member_id in dict.fromkeys(member_ids or []):
-        if member_id != current_user.id:
+        if member_id != current_user.id and member_id not in linked:
             await OutfitService(db).verify_family_access(current_user, member_id)
 
 
@@ -333,7 +347,7 @@ async def update_schedule(
 ):
     service = NotificationService(db)
     patch = data.model_dump(exclude_unset=True)
-    await _check_members(db, current_user, patch.get("member_ids"))
+    await _check_members(db, current_user, patch.get("member_ids"), schedule_id)
     raw_notification_time = patch.get("notification_time")
     schedule = await service.update_schedule(
         schedule_id=schedule_id,

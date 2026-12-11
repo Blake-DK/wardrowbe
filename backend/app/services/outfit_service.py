@@ -495,7 +495,9 @@ class OutfitService:
             feedback = UserFeedback(outfit_id=outfit.id)
             outfit.feedback = feedback
             self.db.add(feedback)
-        feedback.given_by_id = acted_by(self.db)
+        # Once someone else has answered or rated for the owner, the feedback stays theirs: a
+        # later answer by the owner must not make another person's rating teach the owner.
+        feedback.given_by_id = acted_by(self.db) or feedback.given_by_id
 
         if request.accepted is not None:
             if request.reason_item_id is not None and request.reason_item_id not in {
