@@ -88,6 +88,7 @@ async def get_my_family(
                 email=m.email,
                 avatar_url=m.avatar_url,
                 role=m.role,
+                life_stage=m.life_stage,
                 created_at=m.created_at,
             )
             for m in family.members
@@ -165,6 +166,7 @@ async def update_family(
                 email=m.email,
                 avatar_url=m.avatar_url,
                 role=m.role,
+                life_stage=m.life_stage,
                 created_at=m.created_at,
             )
             for m in family.members
@@ -434,6 +436,7 @@ async def update_member_role(
         email=member.email,
         avatar_url=member.avatar_url,
         role=member.role,
+        life_stage=member.life_stage,
         created_at=member.created_at,
     )
 

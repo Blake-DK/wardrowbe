@@ -64,6 +64,7 @@ export interface OutfitWear {
   // Set on a wear saved as a worn copy of the look (before wears were logged on the look).
   copy_outfit_id: string | null;
   rating: number | null;
+  logged_by_id?: string | null;
 }
 
 export function useOutfitWears(outfitId: string, enabled: boolean) {

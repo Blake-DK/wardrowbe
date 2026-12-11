@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { OutfitStatusIcon } from '@/components/outfit-status';
+import { ActedBy, answerKind } from '@/components/acted-by';
 import { type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
 import { OutfitVoting } from '@/components/outfit-voting';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -46,6 +47,11 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
             <OutfitStatusIcon status={outfit.status} />
           </div>
         </div>
+        <ActedBy
+          id={outfit.answered_by_id}
+          kind={answerKind(outfit.status)}
+          className="mb-2 text-xs text-muted-foreground"
+        />
 
         {/* Item thumbnails - clickable to preview */}
         <button
@@ -88,6 +94,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
                 </p>
               )}
             </div>
+            <ActedBy id={outfit.feedback.given_by_id} kind="feedback" />
           </div>
         )}
 

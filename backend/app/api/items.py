@@ -1669,6 +1669,7 @@ async def get_item_history(
             "worn_at": h.worn_at.isoformat(),
             "occasion": h.occasion,
             "notes": h.notes,
+            "logged_by_id": str(h.logged_by_id) if h.logged_by_id else None,
         }
         if h.outfit:
             entry["outfit"] = {

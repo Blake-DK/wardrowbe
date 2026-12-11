@@ -28,6 +28,7 @@ from app.schemas.outfit import FeedbackRequest
 from app.services.item_service import ItemService
 from app.services.outfit_model import set_status
 from app.services.studio_service import StudioService
+from app.utils.acting import acted_by
 from app.utils.errors import CodedHTTPException
 from app.utils.timezone import get_user_today
 
@@ -308,20 +309,34 @@ class OutfitService:
     async def list_wears(self, outfit_id: UUID) -> list[dict]:
         """Every day this look was worn, newest first: logged wears and the older worn copies."""
         logged = await self.db.execute(
-            select(OutfitWear.id, OutfitWear.worn_on).where(OutfitWear.outfit_id == outfit_id)
+            select(OutfitWear.id, OutfitWear.worn_on, OutfitWear.logged_by_id).where(
+                OutfitWear.outfit_id == outfit_id
+            )
         )
         copies = await self.db.execute(
-            select(Outfit.id, UserFeedback.worn_at, UserFeedback.rating)
+            select(Outfit.id, UserFeedback.worn_at, UserFeedback.rating, UserFeedback.given_by_id)
             .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
             .where(Outfit.cloned_from_outfit_id == outfit_id, Outfit.scheduled_for.is_not(None))
             .where(_is_worn())
         )
         wears = [
-            {"id": wear_id, "worn_on": worn_on, "copy_outfit_id": None, "rating": None}
-            for wear_id, worn_on in logged.all()
+            {
+                "id": wear_id,
+                "worn_on": worn_on,
+                "copy_outfit_id": None,
+                "rating": None,
+                "logged_by_id": by_id,
+            }
+            for wear_id, worn_on, by_id in logged.all()
         ] + [
-            {"id": copy_id, "worn_on": worn_at, "copy_outfit_id": copy_id, "rating": rating}
-            for copy_id, worn_at, rating in copies.all()
+            {
+                "id": copy_id,
+                "worn_on": worn_at,
+                "copy_outfit_id": copy_id,
+                "rating": rating,
+                "logged_by_id": by_id,
+            }
+            for copy_id, worn_at, rating, by_id in copies.all()
         ]
         return sorted(wears, key=lambda w: w["worn_on"], reverse=True)
 
@@ -441,6 +456,7 @@ class OutfitService:
             feedback = UserFeedback(outfit_id=outfit.id)
             outfit.feedback = feedback
             self.db.add(feedback)
+        feedback.given_by_id = acted_by(self.db)
 
         if request.accepted is not None:
             feedback.accepted = request.accepted

@@ -61,6 +61,7 @@ from app.services.studio_service import (
 )
 from app.services.suggestion_cache import clear_suggestions
 from app.services.weather_service import WeatherData
+from app.utils.acting import acted_by
 from app.utils.auth import get_current_user
 from app.utils.clothing import covered_regions
 from app.utils.errors import CodedHTTPException, http_error
@@ -186,6 +187,8 @@ class FeedbackSummary(BaseModel):
     worn_at: date | None = None
     actually_worn: bool | None = None
     wore_instead_items: list[WoreInsteadItem] | None = None
+    # Who gave it on the owner's behalf (Switch person); None when the owner did.
+    given_by_id: UUID | None = None
 
 
 class FamilyRatingRequest(BaseModel):
@@ -200,6 +203,8 @@ class FamilyRatingResponse(BaseModel):
     user_avatar_url: str | None = None
     rating: int
     comment: str | None = None
+    # Who really gave it, when they had switched to user_id; None when user_id did.
+    given_by_id: UUID | None = None
     created_at: datetime
 
 
@@ -209,6 +214,8 @@ class OutfitResponse(BaseModel):
     vibe: str | None = None
     scheduled_for: date | None = None
     status: str
+    # Who answered on the owner's behalf (Switch person); None when the owner did.
+    answered_by_id: UUID | None = None
     name: str | None = None
     replaces_outfit_id: UUID | None = None
     cloned_from_outfit_id: UUID | None = None
@@ -263,6 +270,7 @@ class OutfitWearEntry(BaseModel):
     # Set on a wear recorded as a worn copy of the look (before outfit_wears); its page has it.
     copy_outfit_id: UUID | None = None
     rating: int | None = None
+    logged_by_id: UUID | None = None
 
 
 class OutfitWearsResponse(BaseModel):
@@ -343,6 +351,7 @@ class FeedbackResponse(BaseModel):
     modification_notes: str | None = None
     actually_worn: bool | None = None
     wore_instead_items: list[UUID] | None = None
+    given_by_id: UUID | None = None
     created_at: datetime
 
 
@@ -360,6 +369,7 @@ def feedback_to_response(feedback: UserFeedback) -> FeedbackResponse:
         modification_notes=feedback.modification_notes,
         actually_worn=feedback.actually_worn,
         wore_instead_items=[UUID(item_id) for item_id in (feedback.wore_instead_items or [])],
+        given_by_id=feedback.given_by_id,
         created_at=feedback.created_at,
     )
 
@@ -502,6 +512,7 @@ def outfit_to_response(
             worn_at=outfit.feedback.worn_at,
             actually_worn=outfit.feedback.actually_worn,
             wore_instead_items=wore_instead,
+            given_by_id=outfit.feedback.given_by_id,
         )
 
     highlights = None
@@ -522,6 +533,7 @@ def outfit_to_response(
                 user_avatar_url=r.user.avatar_url if r.user else None,
                 rating=r.rating,
                 comment=r.comment,
+                given_by_id=r.given_by_id,
                 created_at=r.created_at,
             )
             for r in outfit.family_ratings
@@ -538,6 +550,7 @@ def outfit_to_response(
         vibe=outfit.vibe,
         scheduled_for=outfit.scheduled_for,
         status=outfit.status.value,
+        answered_by_id=outfit.answered_by_id,
         name=outfit.name,
         replaces_outfit_id=outfit.replaces_outfit_id,
         cloned_from_outfit_id=outfit.cloned_from_outfit_id,
@@ -1188,22 +1201,7 @@ async def get_feedback(
             status.HTTP_404_NOT_FOUND, "FEEDBACK_NOT_FOUND", "No feedback found for this outfit"
         )
 
-    feedback = outfit.feedback
-    return FeedbackResponse(
-        id=feedback.id,
-        outfit_id=feedback.outfit_id,
-        accepted=feedback.accepted,
-        rating=feedback.rating,
-        comfort_rating=feedback.comfort_rating,
-        style_rating=feedback.style_rating,
-        comment=feedback.comment,
-        worn_at=feedback.worn_at,
-        worn_with_modifications=feedback.worn_with_modifications,
-        modification_notes=feedback.modification_notes,
-        actually_worn=feedback.actually_worn,
-        wore_instead_items=[UUID(item_id) for item_id in (feedback.wore_instead_items or [])],
-        created_at=feedback.created_at,
-    )
+    return feedback_to_response(outfit.feedback)
 
 
 @router.post("/{outfit_id}/family-rating", response_model=FamilyRatingResponse)
@@ -1268,6 +1266,7 @@ async def submit_family_rating(
             comment=request.comment,
         )
         db.add(rating)
+    rating.given_by_id = acted_by(db)
 
     await db.flush()
     await db.refresh(rating)
@@ -1279,6 +1278,7 @@ async def submit_family_rating(
         user_avatar_url=current_user.avatar_url,
         rating=rating.rating,
         comment=rating.comment,
+        given_by_id=rating.given_by_id,
         created_at=rating.created_at,
     )
 
@@ -1321,6 +1321,7 @@ async def get_family_ratings(
             user_avatar_url=r.user.avatar_url,
             rating=r.rating,
             comment=r.comment,
+            given_by_id=r.given_by_id,
             created_at=r.created_at,
         )
         for r in ratings

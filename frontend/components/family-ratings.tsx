@@ -11,6 +11,7 @@ import { FamilyRating } from '@/lib/types';
 import { useTranslations } from 'next-intl';
 import { useDescribeError } from '@/lib/errors';
 import { StarRatingDisplay, StarRatingInput } from '@/components/shared/star-rating';
+import { ActedBy } from '@/components/acted-by';
 
 interface FamilyRatingFormProps {
   outfitId: string;
@@ -118,6 +119,7 @@ export function FamilyRatingsDisplay({ ratings, outfitId, currentUserId }: Famil
             {r.comment && (
               <p className="text-xs text-muted-foreground mt-0.5">&ldquo;{r.comment}&rdquo;</p>
             )}
+            <ActedBy id={r.given_by_id} kind="rated" />
           </div>
           {currentUserId && r.user_id === currentUserId && (
             <Button

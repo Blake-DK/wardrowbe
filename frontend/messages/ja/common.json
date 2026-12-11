@@ -75,5 +75,15 @@
   "wardrobePrivate": "あなたのワードローブは完全にプライベートです。共有・販売されることはありません",
   "you": "あなた",
   "youreOffline": "オフラインです",
-  "noPhotoYet": "写真はまだありません"
+  "noPhotoYet": "写真はまだありません",
+  "actedBy": {
+    "accepted": "承認した人: {name}",
+    "rejected": "却下した人: {name}",
+    "skipped": "スキップした人: {name}",
+    "answered": "回答した人: {name}",
+    "feedback": "フィードバックした人: {name}",
+    "logged": "記録した人: {name}",
+    "rated": "評価した人: {name}",
+    "someone": "別の人"
+  }
 }

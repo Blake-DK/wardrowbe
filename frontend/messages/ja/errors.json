@@ -193,5 +193,6 @@
   "OUTFIT_WEAR_NOT_FOUND": "この着用記録はすでに削除されています。",
   "PLAN_DATE_OUT_OF_RANGE": "今日から6日後までの日を選んでください。",
   "OUTFIT_GROUP_NOT_FOUND": "このおそろいのセットは存在しないか、別の家族のものです。",
-  "GROUP_MEMBER_NOT_IN_FAMILY": "おそろいのセットに入れるのは家族だけです。"
+  "GROUP_MEMBER_NOT_IN_FAMILY": "おそろいのセットに入れるのは家族だけです。",
+  "ACT_AS_CHILD": "子どものアカウントでは他の人に切り替えられません。"
 }

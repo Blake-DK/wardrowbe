@@ -22,6 +22,9 @@ export function SwitchPerson() {
 
   if (!family?.members || family.members.length < 2) return null;
   const ownEmail = session?.user?.email?.toLowerCase();
+  // A child cannot switch to anyone (the backend refuses it too); an adult may switch to a child.
+  const me = family.members.find((m) => !!ownEmail && m.email.toLowerCase() === ownEmail);
+  if (me?.life_stage === 'child') return null;
 
   return (
     <DropdownMenu>

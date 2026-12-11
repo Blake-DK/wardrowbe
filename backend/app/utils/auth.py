@@ -14,6 +14,7 @@ from app.models.user import User
 from app.schemas.auth import AuthSession, TokenPayload
 from app.services.api_key_service import API_KEY_PREFIX, ApiKeyService
 from app.services.user_service import FORWARD_AUTH, UserService
+from app.utils.acting import set_acted_by
 from app.utils.errors import CodedHTTPException
 from app.utils.forward_auth import (
     FORWARD_AUTH_SECRET_HEADER,
@@ -28,7 +29,8 @@ logger = logging.getLogger(__name__)
 # Family members can switch to each other in the app: the browser sends this cookie with the
 # member's id, and every route then sees that member as the current user. Only a signed-in
 # session can switch (never an API key), only within one family, and never for account,
-# API key or family membership changes.
+# API key or family membership changes. A child (life stage) cannot switch to anyone; an adult may
+# switch to a child.
 ACT_AS_COOKIE = "wardrowbe_act_as"
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -205,6 +207,7 @@ async def get_current_user(
 
     if getattr(request.state, "api_key_scopes", None) is None:
         user = await _acting_as(request, response, user, db)
+    set_acted_by(db, getattr(request.state, "acting_user_id", None))
     return user
 
 
@@ -233,6 +236,16 @@ async def _acting_as(request: Request, response: Response, user: User, db: DbSes
         return _drop_act_as(response, user)
     if member_id == user.id:
         return user
+    if user.life_stage == "child":
+        # Refused, and the cookie cleared with the refusal so the next request is the child's own.
+        cleared = Response()
+        cleared.delete_cookie(ACT_AS_COOKIE, path="/", samesite="strict")
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "ACT_AS_CHILD",
+            "A child's account cannot switch to someone else",
+            headers={"set-cookie": cleared.headers["set-cookie"]},
+        )
     # Loaded like the signed-in user, so code that reads preferences works when acting as someone.
     member = await db.scalar(
         select(User)

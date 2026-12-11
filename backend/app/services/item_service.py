@@ -31,6 +31,7 @@ from app.schemas.item import (
     wash_interval_for,
 )
 from app.services.image_service import ImageService
+from app.utils.acting import acted_by
 from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
@@ -878,6 +879,7 @@ class ItemService:
                 worn_at=worn_at,
                 occasion=occasion,
                 notes=notes,
+                logged_by_id=acted_by(self.db),
             )
             self.db.add(history)
             histories.append(history)
@@ -940,6 +942,7 @@ class ItemService:
             washed_at=washed_at,
             method=method,
             notes=notes,
+            logged_by_id=acted_by(self.db),
         )
         self.db.add(wash)
 

@@ -594,4 +594,6 @@ class WashHistoryResponse(BaseModel):
     washed_at: date
     method: str | None = None
     notes: str | None = None
+    # Who logged it on the owner's behalf (Switch person); None when the owner did.
+    logged_by_id: UUID | None = None
     created_at: datetime

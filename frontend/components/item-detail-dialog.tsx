@@ -106,6 +106,7 @@ import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
 import { useOptionalLightbox } from '@/lib/lightbox-context';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
+import { ActedBy } from '@/components/acted-by';
 import {
   diffTags,
   draftFromTags,
@@ -1364,6 +1365,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                               <span>{formatDate(wash.washed_at, locale)}</span>
                               {wash.method && <Badge variant="outline" className="text-[10px] h-4">{wash.method}</Badge>}
                               {wash.notes && <span className="truncate">{wash.notes}</span>}
+                              <ActedBy id={wash.logged_by_id} kind="logged" />
                             </div>
                           ))}
                         </CollapsibleContent>
@@ -1443,6 +1445,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                                 {entry.occasion && (
                                   <Badge variant="outline" className="text-[10px] h-4">{occasionLabel(entry.occasion)}</Badge>
                                 )}
+                                <ActedBy id={entry.logged_by_id} kind="logged" />
                                 {entry.outfit && (
                                   <div className="flex -space-x-1">
                                     {entry.outfit.items.slice(0, 3).map((oi) => (

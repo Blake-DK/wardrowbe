@@ -75,5 +75,15 @@
   "wardrobePrivate": "你的衣橱是私密的，绝不会被分享或出售",
   "you": "你",
   "youreOffline": "你已离线",
-  "noPhotoYet": "暂无照片"
+  "noPhotoYet": "暂无照片",
+  "actedBy": {
+    "accepted": "由{name}接受",
+    "rejected": "由{name}拒绝",
+    "skipped": "由{name}跳过",
+    "answered": "由{name}回答",
+    "feedback": "来自{name}的反馈",
+    "logged": "由{name}记录",
+    "rated": "由{name}评分",
+    "someone": "其他人"
+  }
 }

@@ -225,6 +225,8 @@ export interface FamilyMember {
   email: string;
   avatar_url?: string;
   role: 'admin' | 'member';
+  // adult, child or unset (Settings -> About you); a child cannot use Switch person.
+  life_stage?: 'adult' | 'child' | null;
   created_at: string;  // When user joined the family
 }
 
@@ -384,6 +386,8 @@ export interface WashHistoryEntry {
   washed_at: string;
   method?: string;
   notes?: string;
+  // Who logged it on the owner's behalf (Switch person); null when the owner did.
+  logged_by_id?: string | null;
   created_at: string;
 }
 
@@ -394,6 +398,8 @@ export interface FamilyRating {
   user_avatar_url: string | null;
   rating: number;
   comment: string | null;
+  // Who really gave it when they had switched to user_id; null when user_id did.
+  given_by_id?: string | null;
   created_at: string;
 }
 
@@ -448,6 +454,8 @@ export interface FeedbackSummary {
   worn_at: string | null;
   actually_worn: boolean | null;
   wore_instead_items: WoreInsteadItem[] | null;
+  // Who gave it on the owner's behalf (Switch person); null when the owner did.
+  given_by_id?: string | null;
 }
 
 export const OUTFIT_STATUSES = [
@@ -483,6 +491,8 @@ export interface Outfit {
   vibe?: string | null;
   scheduled_for: string | null;
   status: OutfitStatus;
+  // Who answered on the owner's behalf (Switch person); null when the owner did.
+  answered_by_id?: string | null;
   name: string | null;
   replaces_outfit_id: string | null;
   // suggestion, saved, worn or replacement; missing on rows from before it was recorded.

@@ -75,5 +75,15 @@
   "wardrobePrivate": "Dein Kleiderschrank ist privat — wird niemals geteilt oder verkauft",
   "you": "Du",
   "youreOffline": "Du bist offline",
-  "noPhotoYet": "Noch kein Foto"
+  "noPhotoYet": "Noch kein Foto",
+  "actedBy": {
+    "accepted": "Angenommen von {name}",
+    "rejected": "Abgelehnt von {name}",
+    "skipped": "Übersprungen von {name}",
+    "answered": "Beantwortet von {name}",
+    "feedback": "Feedback von {name}",
+    "logged": "Eingetragen von {name}",
+    "rated": "Abgegeben von {name}",
+    "someone": "jemand anderem"
+  }
 }
