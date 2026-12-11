@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.api.auth import create_access_token
 from app.models.family import Family
@@ -263,11 +264,15 @@ async def test_suggest_again_replaces_the_unanswered_look_and_keeps_an_accepted_
     # Only the person who had not accepted gets a new look, against the brief's colours.
     assert [c.kwargs["user"].id for c in again.call_args_list] == [test_user.id]
     assert again.call_args.kwargs["palette"] == ["navy", "white"]
-    db_session.expire_all()
-    old = await db_session.get(Outfit, UUID(first[str(test_user.id)]))
-    assert old.status == OutfitStatus.skipped
-    kept = await db_session.get(Outfit, UUID(member_look))
-    assert kept.status == OutfitStatus.accepted
+    statuses = dict(
+        (
+            await db_session.execute(
+                select(Outfit.id, Outfit.status).where(Outfit.group_id == UUID(group_id))
+            )
+        ).all()
+    )
+    assert statuses[UUID(first[str(test_user.id)])] == OutfitStatus.skipped
+    assert statuses[UUID(member_look)] == OutfitStatus.accepted
 
 
 @pytest.mark.asyncio
