@@ -55,7 +55,7 @@ async def generate_try_on(ctx: dict, try_on_id: str) -> dict:
         images = ImageService()
         try:
             person = await asyncio.to_thread(
-                images.load_for_model, photo.image_path, try_on_service.MODEL_PX
+                images.load_for_model, photo.image_path, try_on_service.PERSON_PX
             )
             garment = await asyncio.to_thread(
                 images.load_for_model, garment_path, try_on_service.MODEL_PX

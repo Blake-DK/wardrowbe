@@ -1,72 +1,18 @@
 {
-  "1": {
-    "class_type": "LoadImage",
-    "_meta": {
-      "title": "Person image"
-    },
-    "inputs": {
-      "image": "PERSON.png"
-    }
-  },
-  "2": {
-    "class_type": "LoadImage",
-    "_meta": {
-      "title": "Garment image"
-    },
-    "inputs": {
-      "image": "GARMENT.jpg"
-    }
-  },
-  "3": {
-    "class_type": "CatVTONAutoMaskXPU",
-    "_meta": {
-      "title": "Mask from category"
-    },
-    "inputs": {
-      "image": [
-        "1",
-        0
-      ],
-      "cloth_type": "upper",
-      "arms": "repaint"
-    }
-  },
-  "4": {
-    "class_type": "CatVTONWrapper",
-    "_meta": {
-      "title": "CatVTON"
-    },
-    "inputs": {
-      "image": [
-        "1",
-        0
-      ],
-      "mask": [
-        "3",
-        0
-      ],
-      "refer_image": [
-        "2",
-        0
-      ],
-      "mask_grow": 5,
-      "mixed_precision": "fp16",
-      "seed": 42,
-      "steps": 50,
-      "cfg": 2.5
-    }
-  },
-  "5": {
-    "class_type": "SaveImage",
-    "_meta": {
-      "title": "Result"
-    },
-    "inputs": {
-      "images": [
-        "4",
-        0
-      ],
-      "filename_prefix": "tryon"
-    }
-  }
+  "1": {"class_type": "LoadImage", "_meta": {"title": "Person image"}, "inputs": {"image": "PERSON.jpg"}},
+  "2": {"class_type": "LoadImage", "_meta": {"title": "Garment image"}, "inputs": {"image": "GARMENT.jpg"}},
+  "6": {"class_type": "WardrowbePersonCrop", "_meta": {"title": "Person cut to 3:4"}, "inputs": {"image": ["1", 0]}},
+  "3": {"class_type": "WardrowbeAutoMask", "_meta": {"title": "Mask from category"},
+        "inputs": {"image": ["6", 0], "cloth_type": "upper", "arms": "repaint"}},
+  "7": {"class_type": "WardrowbeGarmentPrep", "_meta": {"title": "Garment alone on the backdrop"},
+        "inputs": {"garment": ["2", 0], "cloth_type": "upper"}},
+  "4": {"class_type": "CatVTONWrapper", "_meta": {"title": "CatVTON"},
+        "inputs": {"image": ["6", 0], "mask": ["3", 0], "refer_image": ["7", 0], "mask_grow": 5,
+                   "mixed_precision": "fp16", "seed": 42, "steps": 50, "cfg": 2.5}},
+  "8": {"class_type": "WardrowbeColourMatch", "_meta": {"title": "Garment colour put back"},
+        "inputs": {"render": ["4", 0], "garment": ["2", 0], "mask": ["3", 0], "cloth_type": "upper"}},
+  "9": {"class_type": "WardrowbePasteBack", "_meta": {"title": "Only the garment onto the photo"},
+        "inputs": {"original": ["1", 0], "render": ["8", 0], "mask": ["3", 0], "grow": 12, "feather": 15,
+                   "box": ["6", 1]}},
+  "5": {"class_type": "SaveImage", "_meta": {"title": "Result"}, "inputs": {"images": ["9", 0], "filename_prefix": "tryon"}}
 }

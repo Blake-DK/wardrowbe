@@ -39,20 +39,41 @@ family member is acting as someone else. They are sent only to the ComfyUI serve
 
 `POST /try-on` stores a `garment_try_ons` row (pending) and queues `generate_try_on` on the image
 worker (`arq:images`). The job takes a Redis lock so only one render runs at a time, uploads the
-two photos (1024 px JPEG) to ComfyUI, posts the workflow, polls `/history`, fetches the result
+two photos (the person photo at 2048 px, the garment at 1024 px, as JPEG) to ComfyUI, posts the workflow, polls `/history`, fetches the result
 from `/view` and stores it with the render time. A person can have one try-on running at a time.
 After `TRYON_TIMEOUT` seconds (default 300; a warm render takes about 30 s, a cold start about
 55 s) the job cancels the render and records `TRY_ON_TIMED_OUT`.
 
-The workflow is vendored in `backend/app/data/catvton_workflow.json` (API format). Node `1` is
-the person photo, `2` the garment photo, `3` the mask (`cloth_type` upper/lower/overall and
-`arms` keep/repaint, from the `CatVTONAutoMaskXPU` custom node), `4` CatVTON (50 steps, cfg 2.5,
-seed 42, `mask_grow` 5) and `5` the saved result. `TRYON_WORKFLOW_PATH` can point at another
-workflow with the same node ids.
+The workflow is vendored in `backend/app/data/catvton_workflow.json` (API format), and its
+custom nodes in `comfyui/` (see below). Each render:
+
+1. `6` cuts the person out of the photo at 3:4, so they fill CatVTON's 768x1024 frame.
+2. `3` draws the mask (`cloth_type` upper/lower/overall, `arms` keep/repaint). Body parts come
+   from MediaPipe pose, so the mask covers the whole torso, arms or legs, not only the clothes in
+   the photo: trousers replace shorts, sleeves cover bare arms.
+3. `7` prepares the garment photo. A shop photo of a model wearing it is cut down to the garment
+   on the app's photo backdrop, with a top showing under an open jacket painted over. A very dark
+   garment is brightened, because CatVTON cannot see its detail and makes up another garment.
+4. `4` is CatVTON (50 steps, cfg 2.5, seed 42, `mask_grow` 5).
+5. `8` puts a brightened garment's real colour back (Lab mean and spread).
+6. `9` pastes only the dressed area back onto the original photo, so the face, hands, feet and
+   room are never redrawn. For jackets and coats (outer layers) it pastes the jacket alone, so
+   the top under it stays in sight.
+7. `5` is the saved result.
+
+`TRYON_WORKFLOW_PATH` can point at another workflow with nodes `1`, `2`, `3` and `5`; nodes `7`,
+`8` and `9` are set when present.
+
+A whole-outfit try-on (`generate_outfit_try_on`) runs one such render per garment, each onto the
+last result: tops, bottoms and dresses first, then mid layers, then jackets and coats. A
+three-piece outfit takes about two minutes on an Intel Arc B580.
 
 ## Turning it on
 
-1. Run ComfyUI with the CatVTON wrapper and the `CatVTONAutoMaskXPU` node on a Docker network
+1. Run ComfyUI with the CatVTON wrapper
+   ([ComfyUI_CatVTON_Wrapper](https://github.com/chflame163/ComfyUI_CatVTON_Wrapper)) and copy
+   `comfyui/wardrowbe_nodes.py` and `comfyui/xpu_automask.py` into its `py/` folder (they need
+   `mediapipe` and the `pose_landmarker_heavy.task` model in `models/CatVTON/mediapipe/`). Put it on a Docker network
    that the `backend` and `image-worker` containers also join. It needs about 6 GiB of GPU
    memory and 4 to 5 GiB of RAM while loaded.
 2. Set `TRYON_COMFYUI_URL` (for example `http://comfyui:8188`) for `backend` and
