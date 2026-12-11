@@ -6,7 +6,6 @@ from app.models.item import ClothingItem, ItemHistory, ItemImage, ItemNotDuplica
 from app.models.item_type import CustomItemType
 from app.models.learning import (
     ItemPairScore,
-    OutfitPerformance,
     StyleInsight,
     UserLearningProfile,
 )
@@ -42,7 +41,6 @@ __all__ = [
     "UserPreference",
     "UserLearningProfile",
     "ItemPairScore",
-    "OutfitPerformance",
     "StyleInsight",
     "NotificationSettings",
     "Schedule",
