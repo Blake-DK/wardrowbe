@@ -7,6 +7,7 @@ import { AlertCircle, Loader2, Shirt, Trash2, Upload, Wand2 } from 'lucide-react
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ItemPicker } from '@/components/shared/item-picker';
+import { ZoomableImage } from '@/components/shared/zoomable-image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -325,11 +326,10 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
         <CardContent className="space-y-2">
           <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-md border bg-muted">
             {shown?.status === 'completed' && shown.result_url ? (
-              <Image
+              <ZoomableImage
+                key={shown.result_url}
                 src={shown.result_url}
                 alt={latestPicked ? t('outfit.alt') : t('result.alt')}
-                fill
-                className="object-contain"
                 sizes="(max-width: 1024px) 100vw, 400px"
               />
             ) : shown && isRunning(shown) ? (

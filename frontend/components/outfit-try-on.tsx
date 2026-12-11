@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import { Loader2, Wand2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { ZoomableImage } from '@/components/shared/zoomable-image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { errorKey } from '@/components/try-on';
@@ -73,11 +73,10 @@ function OutfitTryOnBody({ outfitId, items }: { outfitId: string; items: OutfitI
 
         {row?.result_url && (
           <div className="relative mx-auto aspect-[3/4] w-full max-w-xs overflow-hidden rounded-lg border bg-tile">
-            <Image
-              src={row.result_medium_url || row.result_url}
+            <ZoomableImage
+              key={row.result_url}
+              src={row.result_url}
               alt={t('outfit.alt')}
-              fill
-              className="object-contain"
               sizes="(max-width: 640px) 100vw, 320px"
             />
           </div>

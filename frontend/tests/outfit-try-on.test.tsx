@@ -104,4 +104,20 @@ describe('outfit try-on card', () => {
     expect(screen.getByRole('img', { name: 'outfit.alt' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'outfit.again' })).toBeInTheDocument()
   })
+
+  it('zooms in on the picture where it is tapped, and out on a second tap', async () => {
+    serve({ latest: row({ status: 'completed', result_url: '/api/v1/images/u/try-on/done.jpg' }) })
+    wrap(<OutfitTryOnCard outfitId="outfit-1" items={ITEMS} />)
+    const zoomIn = await screen.findByRole('button', { name: 'in' })
+    zoomIn.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400 }) as DOMRect
+
+    fireEvent.click(zoomIn, { clientX: 150, clientY: 100 })
+
+    const picture = screen.getByRole('img', { name: 'outfit.alt' })
+    expect(picture.style.transform).toBe('scale(3)')
+    expect(picture.style.transformOrigin).toBe('50% 25%')
+    fireEvent.click(screen.getByRole('button', { name: 'out' }))
+    expect(picture.style.transform).toBe('')
+  })
 })
