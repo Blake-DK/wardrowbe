@@ -91,8 +91,8 @@ async def _row(db_session, user, outfit) -> OutfitTryOn:
 def _fake_render(fail_on_call: int | None = None):
     calls = []
 
-    async def render(person, garment, category, arms):
-        calls.append((person, category))
+    async def render(person, garment, category, arms, outer=False):
+        calls.append((person, category, outer))
         if fail_on_call is not None and len(calls) == fail_on_call:
             raise TryOnError("TRY_ON_FAILED")
         return jpeg(["red", "blue", "white", "black"][len(calls) - 1], (768, 1024)), 2.5
@@ -123,7 +123,9 @@ async def test_each_garment_is_rendered_onto_the_last_result_and_deleted_items_a
     result = await generate_outfit_try_on({"db_session_factory": session_maker}, str(row_id))
 
     assert result["status"] == "completed", result
-    assert [category for _, category in calls] == ["lower", "upper", "upper"]
+    assert [category for _, category, _ in calls] == ["lower", "upper", "upper"]
+    # Only the coat goes on as an outer layer, pasted back on its own over the T-shirt.
+    assert [outer for _, _, outer in calls] == [False, False, True]
     # The second garment goes onto the first one's result, not onto the bare photo.
     assert calls[1][0] != calls[0][0]
     row = await _reload(db_session, row_id)

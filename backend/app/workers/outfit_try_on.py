@@ -142,7 +142,7 @@ async def _generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
         images = ImageService()
         try:
             person = await asyncio.to_thread(
-                images.load_for_model, photo.image_path, try_on_service.MODEL_PX
+                images.load_for_model, photo.image_path, try_on_service.PERSON_PX
             )
         except (OSError, ValueError):
             return await _fail(db, row, "TRY_ON_MISSING_PHOTO")
@@ -171,7 +171,9 @@ async def _generate_outfit_try_on(ctx: dict, outfit_try_on_id: str) -> dict:
                 async with distributed_lock(
                     LOCK_KEY, timeout=per_garment + 60, blocking_timeout=per_garment
                 ):
-                    result, seconds = await try_on_service.render(person, garment, category, arms)
+                    result, seconds = await try_on_service.render(
+                        person, garment, category, arms, try_on_service.is_outer(item.type)
+                    )
             except TimeoutError:
                 return await _fail(db, row, "TRY_ON_BUSY", item.id)
             except try_on_service.TryOnError as e:

@@ -20,11 +20,17 @@ from app.utils.garment_vocabulary import ITEM_ROLE
 CATEGORIES = ("upper", "lower", "overall")
 ARMS = ("keep", "repaint")
 DEFAULT_WORKFLOW = Path(__file__).parent.parent / "data" / "catvton_workflow.json"
-# Nodes in the workflow: the person photo, the garment photo, the mask settings, the result.
+# Nodes in the workflow: the person photo, the garment photo, the mask settings, the result,
+# the garment cut-out, the colour match and the paste-back (the last three are optional, for
+# workflows set with TRYON_WORKFLOW_PATH).
 PERSON_NODE, GARMENT_NODE, MASK_NODE, RESULT_NODE = "1", "2", "3", "5"
+PREP_NODE, MATCH_NODE, PASTE_NODE = "7", "8", "9"
 POLL_SECONDS = 1.0
-# The longer side of the photos sent; CatVTON renders at 768x1024.
+# The longer side of the garment photos sent; CatVTON renders at 768x1024.
 MODEL_PX = 1024
+# The person photo is sent larger: only the dressed area is redrawn and pasted back, so the
+# rest of the photo (the face above all) keeps this resolution.
+PERSON_PX = 2048
 
 # Tops without sleeves leave the arms bare, so they keep the arms in the photo; anything with
 # sleeves repaints them.
@@ -58,6 +64,12 @@ def try_on_defaults(item_type: str | None, subtype: str | None = None) -> tuple[
 LAYER_RANK = {"base_top": 0, "bottom": 0, "full_body": 0, "mid_layer": 1, "outer_layer": 2}
 
 
+def is_outer(item_type: str | None) -> bool:
+    """Jackets and coats: only the garment itself is pasted onto the photo, so the top worn
+    under it stays in sight."""
+    return ITEM_ROLE.get((item_type or "").lower()) == "outer_layer"
+
+
 def outfit_garments(items: list) -> list[tuple[object, str, str]]:
     """(item, category, arms) for each clothing garment of an outfit, in the order they go on.
     Shoes, bags and accessories (anything try_on_defaults cannot place) are left out."""
@@ -77,13 +89,21 @@ def _workflow_text(path: str) -> str:
     return Path(path).read_text()
 
 
-def build_workflow(person: str, garment: str, category: str, arms: str) -> dict:
+def build_workflow(
+    person: str, garment: str, category: str, arms: str, outer: bool = False
+) -> dict:
     path = get_settings().tryon_workflow_path or str(DEFAULT_WORKFLOW)
     workflow = json.loads(_workflow_text(path))
     workflow[PERSON_NODE]["inputs"]["image"] = person
     workflow[GARMENT_NODE]["inputs"]["image"] = garment
     workflow[MASK_NODE]["inputs"]["cloth_type"] = category
     workflow[MASK_NODE]["inputs"]["arms"] = arms
+    for node in (PREP_NODE, MATCH_NODE):
+        if node in workflow:
+            workflow[node]["inputs"]["cloth_type"] = category
+    if outer and PASTE_NODE in workflow and MATCH_NODE in workflow:
+        # The colour match's second output is the rendered garment alone.
+        workflow[PASTE_NODE]["inputs"].update(mask=[MATCH_NODE, 1], grow=2, feather=5)
     workflow[RESULT_NODE]["inputs"]["filename_prefix"] = "wardrowbe_tryon"
     return workflow
 
@@ -98,7 +118,9 @@ async def _upload(client: httpx.AsyncClient, name: str, data: bytes) -> str:
     return response.json()["name"]
 
 
-async def render(person: bytes, garment: bytes, category: str, arms: str) -> tuple[bytes, float]:
+async def render(
+    person: bytes, garment: bytes, category: str, arms: str, outer: bool = False
+) -> tuple[bytes, float]:
     """The rendered photo and how long ComfyUI took, from queueing to the result.
 
     Raises TryOnError: TRY_ON_TIMED_OUT past TRYON_TIMEOUT, TRY_ON_FAILED for anything else.
@@ -116,7 +138,7 @@ async def render(person: bytes, garment: bytes, category: str, arms: str) -> tup
             queued = await client.post(
                 "/prompt",
                 json={
-                    "prompt": build_workflow(person_name, garment_name, category, arms),
+                    "prompt": build_workflow(person_name, garment_name, category, arms, outer),
                     "client_id": "wardrowbe",
                 },
             )

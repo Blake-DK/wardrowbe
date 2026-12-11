@@ -108,6 +108,14 @@ class TestTypeMapping:
         assert wf["2"]["inputs"]["image"] == "top.jpg"
         assert wf["3"]["inputs"]["cloth_type"] == "lower"
         assert wf["3"]["inputs"]["arms"] == "keep"
+        # The garment cut-out and the colour match read the same category.
+        assert wf["7"]["inputs"]["cloth_type"] == wf["8"]["inputs"]["cloth_type"] == "lower"
+        # Only the masked area is pasted back onto the photo.
+        assert wf["9"]["inputs"]["mask"] == ["3", 0]
+
+    def test_an_outer_layer_pastes_back_only_the_garment(self):
+        wf = build_workflow("me.jpg", "coat.jpg", "upper", "repaint", outer=True)
+        assert wf["9"]["inputs"]["mask"] == ["8", 1]
 
 
 @pytest.mark.usefixtures("enabled")
