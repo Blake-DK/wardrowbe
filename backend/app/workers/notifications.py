@@ -209,6 +209,15 @@ async def _scheduled_set(
             source=OutfitSource.scheduled,
             schedule_id=schedule.id,
         )
+    else:
+        # An earlier try may have died after the set was made but before everyone had a look.
+        dressed = set(
+            (await db.scalars(select(Outfit.user_id).where(Outfit.group_id == group.id))).all()
+        )
+        failed = set((group.failed_members or {}).keys())
+        missing = [p for p in people if p.id not in dressed and str(p.id) not in failed]
+        if missing:
+            await OutfitGroupService(db).suggest(group, missing, source=OutfitSource.scheduled)
 
     dispatcher = NotificationDispatcher(db)
     looks = (
@@ -227,6 +236,8 @@ async def _scheduled_set(
         if await _has_notification(db, outfit_id) or not await dispatcher.enabled_channels(user_id):
             continue
         await dispatcher.send_outfit_notification(user_id=str(user_id), outfit_id=str(outfit_id))
+        # Committed per person, so a retry after a later person's failure does not send again.
+        await db.commit()
         notified.append(str(user_id))
     await db.commit()
 

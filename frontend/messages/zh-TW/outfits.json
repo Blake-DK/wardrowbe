@@ -103,7 +103,15 @@
     "checkOutfit": "讓 AI 造型師點評",
     "checking": "正在點評搭配...",
     "checkFailed": "無法點評這套搭配，請再試一次。",
-    "checkOutdated": "點評期間搭配有變動，請重新點評以取得最新結果。"
+    "checkOutdated": "點評期間搭配有變動，請重新點評以取得最新結果。",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "{subtype}沒有搭配成套的西裝單品，不適合{occasion}。",
+      "OUTSIDE_OCCASION": "{type}屬於{formality}，不適合{occasion}。",
+      "FORMALITY_SPREAD": "單品從{low}到{high}不等。正式程度最好相差不超過一級。",
+      "SEASON_MIX": "混搭了只適合寒冷天氣和只適合溫暖天氣的單品。",
+      "NO_FOOTWEAR": "衣櫥裡有鞋，但這套搭配沒有鞋。",
+      "canSave": "你仍然可以儲存。"
+    }
   },
   "empty": {
     "all": "還沒有穿搭。快來建立你的第一套造型！",
@@ -187,7 +195,8 @@
       "description": "已穿過的穿搭無法編輯，因為它們屬於你的穿著紀錄。",
       "saveAsNew": "另存為新穿搭",
       "title": "這套穿搭已穿過"
-    }
+    },
+    "savedWithWarnings": "已儲存。建議再看看："
   },
   "newOutfit": "新增穿搭",
   "review": {

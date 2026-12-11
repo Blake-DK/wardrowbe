@@ -338,3 +338,58 @@ async def test_rows_that_belong_to_a_deleted_item_are_hidden_too(db_session, tes
         .execution_options(**{INCLUDE_DELETED: True})
     )
     assert len(shown.all()) == 1
+
+
+@pytest.mark.asyncio
+async def test_restore_leaves_out_an_outfit_rebuilt_in_studio_while_it_was_deleted(
+    client: AsyncClient, test_user, auth_headers, db_session
+):
+    shirt = _item(test_user.id, "Plain shirt")
+    jeans = _item(test_user.id, "Jeans", "jeans")
+    tee = _item(test_user.id, "Plain tee", "t-shirt")
+    db_session.add_all([shirt, jeans, tee])
+    await db_session.flush()
+    edited = Outfit(
+        user_id=test_user.id,
+        occasion="casual",
+        status=OutfitStatus.accepted,
+        source=OutfitSource.manual,
+    )
+    untouched = Outfit(
+        user_id=test_user.id,
+        occasion="casual",
+        status=OutfitStatus.accepted,
+        source=OutfitSource.manual,
+    )
+    for outfit in (edited, untouched):
+        outfit.items.append(OutfitItem(item_id=shirt.id, position=0))
+        outfit.items.append(OutfitItem(item_id=jeans.id, position=1))
+    db_session.add_all([edited, untouched])
+    await db_session.commit()
+    shirt_id, jeans_id, tee_id = shirt.id, jeans.id, tee.id
+    edited_id, untouched_id = edited.id, untouched.id
+    db_session.expunge_all()
+
+    assert (
+        await client.delete(f"/api/v1/items/{shirt_id}", headers=auth_headers)
+    ).status_code == 204
+    db_session.expunge_all()
+    rebuilt = await client.patch(
+        f"/api/v1/outfits/{edited_id}",
+        json={"items": [str(tee_id), str(jeans_id)]},
+        headers=auth_headers,
+    )
+    assert rebuilt.status_code == 200, rebuilt.text
+    db_session.expunge_all()
+    restored = await client.post(
+        "/api/v1/items/deleted/restore", json={"item_ids": [str(shirt_id)]}, headers=auth_headers
+    )
+    assert restored.status_code == 200, restored.text
+    db_session.expunge_all()
+
+    after_edit = await client.get(f"/api/v1/outfits/{edited_id}", headers=auth_headers)
+    assert sorted(i["id"] for i in after_edit.json()["items"]) == sorted(
+        [str(tee_id), str(jeans_id)]
+    )
+    kept = await client.get(f"/api/v1/outfits/{untouched_id}", headers=auth_headers)
+    assert sorted(i["id"] for i in kept.json()["items"]) == sorted([str(shirt_id), str(jeans_id)])

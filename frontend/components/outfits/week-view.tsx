@@ -33,7 +33,7 @@ import { useOutfits } from '@/lib/hooks/use-outfits';
 import { useOccasionLabel, useOccasions } from '@/lib/hooks/use-translated-constants';
 import { usePlanLook, useSuggestForDay, useWeek, type WeekDay } from '@/lib/hooks/use-week';
 import { OUTFIT_TABS } from '@/lib/outfit-routes';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatDateKey } from '@/lib/utils';
 
 type Translator = ReturnType<typeof useTranslations>;
 
@@ -51,7 +51,14 @@ export function daySlots(day: WeekDay): { occasion: string; scheduled: boolean; 
   }));
 }
 
-function dayTitle(day: string, index: number, locale: string, t: Translator): string {
+// Today and the six days after it, as YYYY-MM-DD: the days Suggest can dress for.
+export function upcomingDays(today: string, count = 7): string[] {
+  const [year, month, day] = today.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => formatDateKey(new Date(year, month - 1, day + i)));
+}
+
+// t is the 'outfits.week' translator.
+export function dayTitle(day: string, index: number, locale: string, t: Translator): string {
   if (index === 0) return t('today');
   if (index === 1) return t('tomorrow');
   return formatDate(day, locale, { weekday: 'long', day: 'numeric', month: 'long' });

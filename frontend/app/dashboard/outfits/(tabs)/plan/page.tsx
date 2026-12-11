@@ -6,6 +6,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
+import { MatchDialog } from '@/components/outfits/match-dialog';
+import { dayTitle, upcomingDays } from '@/components/outfits/week-view';
+import { useFamily } from '@/lib/hooks/use-family';
+import { useUserToday } from '@/lib/hooks/use-user';
 import {
   Shirt,
   Sparkles,
@@ -31,6 +35,7 @@ import {
   X,
   Layers,
   Pencil,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,7 +60,13 @@ import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { STUDIO_ROUTE } from '@/lib/outfit-routes';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { NoFootwearNote, OutfitWeatherExtras } from '@/components/shared/outfit-weather-extras';
-import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import {
+  useColorLabel,
+  useLayerLabel,
+  useOccasionLabel,
+  useTypeLabel,
+  useWeatherConditionLabel,
+} from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
 import { useAcceptOutfit, useOutfits, useRejectOutfit } from '@/lib/hooks/use-outfits';
 import { askAnswerReason } from '@/components/answer-reason';
@@ -302,6 +313,7 @@ function OutfitCard({
   badgeLabel?: string;
 }) {
   const typeLabel = useTypeLabel();
+  const layerLabel = useLayerLabel();
   return (
     <Card className="overflow-hidden flex flex-col h-full">
       <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 border-b">
@@ -368,8 +380,8 @@ function OutfitCard({
                     {item.name || typeLabel(item.type)}
                   </p>
                   {item.layer_type && (
-                    <Badge variant="secondary" className="text-[10px] capitalize mt-0.5">
-                      {item.layer_type}
+                    <Badge variant="secondary" className="text-[10px] mt-0.5">
+                      {layerLabel(item.layer_type)}
                     </Badge>
                   )}
                 </div>
@@ -613,6 +625,7 @@ const BASE_ITEM_FILTER_TYPES = [
 
 function SuggestContent() {
   const typeLabel = useTypeLabel();
+  const colorLabel = useColorLabel();
   const t = useTranslations('suggest');
   const tCommon = useTranslations('common');
   const tTypes = useTranslations('constants.types');
@@ -642,6 +655,18 @@ function SuggestContent() {
   const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
   const [isCompareAll, setIsCompareAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The day to dress for (today to six days ahead, as on the Week view) and the matching-set
+  // dialog for choosing who else is in the look.
+  const tWeek = useTranslations('outfits.week');
+  const locale = useLocale();
+  const getUserToday = useUserToday();
+  const days = upcomingDays(getUserToday());
+  const [planDay, setPlanDay] = useState<string | null>(null);
+  const chosenDay = planDay && days.includes(planDay) ? planDay : days[0];
+  const chosenDayTitle = dayTitle(chosenDay, days.indexOf(chosenDay), locale, tWeek);
+  const { data: family } = useFamily();
+  const canMatch = (family?.members?.length ?? 0) > 1;
+  const [matching, setMatching] = useState(false);
   // Today's unanswered suggestions come back when the page is opened again, instead of the empty form.
   const today = formatDateKey(new Date());
   const { data: pendingToday } = useOutfits({ status: 'pending', source: 'on_demand', date_from: today, date_to: today });
@@ -680,6 +705,7 @@ function SuggestContent() {
         include_items: selectedItem ? [selectedItem.id] : [],
       };
       if (vibe.trim()) request.vibe = vibe.trim();
+      if (chosenDay !== days[0]) request.target_date = chosenDay;
 
       if (weatherOverride) {
         request.weather_override = {
@@ -808,6 +834,45 @@ function SuggestContent() {
                 />
               </div>
 
+              {/* Which day, and who else (a matching set) */}
+              <div className="space-y-3">
+                <h2 className="font-semibold text-sm sm:text-base">{t('dayPrompt')}</h2>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('dayPrompt')}>
+                  {days.map((day, index) => (
+                    <Button
+                      key={day}
+                      type="button"
+                      size="sm"
+                      variant={day === chosenDay ? 'default' : 'outline'}
+                      aria-pressed={day === chosenDay}
+                      onClick={() => setPlanDay(day)}
+                    >
+                      {dayTitle(day, index, locale, tWeek)}
+                    </Button>
+                  ))}
+                </div>
+                {canMatch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!selectedOccasion}
+                    onClick={() => setMatching(true)}
+                  >
+                    <Users className="h-4 w-4 mr-1" />
+                    {tWeek('matchFamily')}
+                  </Button>
+                )}
+              </div>
+              {matching && selectedOccasion && (
+                <MatchDialog
+                  day={chosenDay}
+                  dayTitle={chosenDayTitle}
+                  occasion={selectedOccasion}
+                  onClose={() => setMatching(false)}
+                />
+              )}
+
               {/* Base item selection */}
               <div className="space-y-3 pt-1 border-t">
                 <div className="space-y-0.5">
@@ -870,8 +935,8 @@ function SuggestContent() {
                           {selectedItem.name || typeLabel(selectedItem.type)}
                         </p>
                         {selectedItem.primary_color && (
-                          <p className="text-xs text-muted-foreground capitalize truncate">
-                            {selectedItem.primary_color}
+                          <p className="text-xs text-muted-foreground truncate">
+                            {colorLabel(selectedItem.primary_color)}
                           </p>
                         )}
                       </div>

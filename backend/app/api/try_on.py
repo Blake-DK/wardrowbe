@@ -423,8 +423,8 @@ async def start_outfit_try_on(
             "TRY_ON_NO_GARMENTS",
             "This outfit has no clothes that can be tried on",
         )
-    # One outfit at a time per person; a job older than its own timeout has died with its worker.
-    cutoff = datetime.now(UTC) - timedelta(seconds=outfit_try_on_job_timeout_seconds() + 60)
+    # One outfit at a time per person.
+    cutoff = _outfit_try_on_cutoff()
     running = await db.scalar(
         select(OutfitTryOn.id).where(
             OutfitTryOn.user_id == current_user.id,
@@ -471,4 +471,20 @@ async def get_outfit_try_on(
         .order_by(OutfitTryOn.created_at.desc())
         .limit(1)
     )
+    if (
+        row is not None
+        and row.status in [s.value for s in ACTIVE]
+        and row.created_at <= _outfit_try_on_cutoff()
+    ):
+        # Its job died with the worker; show it as failed so the person can try again.
+        row.status = GarmentTryOnStatus.failed.value
+        row.error_code = "TRY_ON_TIMED_OUT"
+        row.current_item_id = None
+        row.completed_at = datetime.now(UTC)
+        await db.commit()
     return _outfit_response(row) if row else None
+
+
+def _outfit_try_on_cutoff() -> datetime:
+    # A job older than its own timeout has died with its worker.
+    return datetime.now(UTC) - timedelta(seconds=outfit_try_on_job_timeout_seconds() + 60)

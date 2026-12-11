@@ -291,5 +291,10 @@
     "thunderstorm": "Orage",
     "thunderstorm-with-hail": "Orage avec grêle",
     "unknown": "Inconnu"
+  },
+  "layers": {
+    "base": "Première couche",
+    "mid": "Couche intermédiaire",
+    "outer": "Couche extérieure"
   }
 }

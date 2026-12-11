@@ -34,7 +34,7 @@ describe('OutfitStatusIcon', () => {
     ['sent', 'Sent'],
     ['viewed', 'Viewed'],
     ['accepted', 'Accepted'],
-    ['rejected', 'Rejected'],
+    ['rejected', 'Dismissed'],
     ['skipped', 'Skipped'],
     ['expired', 'Expired'],
   ] as const)('labels %s as %s', (status, label) => {
@@ -54,7 +54,7 @@ describe('OutfitStatusFilter', () => {
       'Sent',
       'Viewed',
       'Accepted',
-      'Rejected',
+      'Dismissed',
       'Skipped',
       'Expired',
     ])

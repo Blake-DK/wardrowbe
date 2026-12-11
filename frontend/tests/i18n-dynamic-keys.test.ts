@@ -5,6 +5,7 @@ import { OCCASION_VALUES } from '@/lib/generated/garment-vocabulary';
 import { CLOTHING_COLORS, CLOTHING_SUBTYPES, CLOTHING_TYPES, OUTFIT_STATUSES } from '@/lib/types';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import { CHIP_LABEL_KEYS } from '@/lib/saved-filters';
+import { RULE_WARNING_CODES } from '@/lib/studio/rule-warnings';
 
 // scripts/i18n-keys.mjs resolves t('literal') call sites, but several components build the key at
 // runtime, e.g. t(`status.${status}`) or t(ct.value). Those are invisible to static analysis and
@@ -83,6 +84,8 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.occasions', OCCASION_VALUES],
   ['constants.styles', STYLE_VALUES],
   ['constants.weatherConditions', WEATHER_CONDITIONS],
+  ['constants.layers', ['base', 'mid', 'outer']],
+  ['outfits.details.ruleWarnings', RULE_WARNING_CODES],
   ['history.status', OUTFIT_STATUSES],
   ['notifications.days', NOTIFICATION_DAYS],
   ['outfits.calendar.weekDays', CALENDAR_WEEKDAYS],

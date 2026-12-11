@@ -20,6 +20,8 @@ import {
   type OutfitCheckSuggestion,
 } from '@/lib/studio/outfit-check';
 import { computeWarnings } from '@/lib/studio/warnings';
+import { useDescribeRuleWarning } from '@/lib/studio/rule-warnings';
+import { useRuleWarnings } from '@/lib/hooks/use-studio';
 import type { StudioItem } from '@/lib/studio/editor-state';
 import type { Outfit, OutfitItem } from '@/lib/hooks/use-outfits';
 import { useTranslations } from 'next-intl';
@@ -60,7 +62,21 @@ export function DetailsPanel({
   const describeError = useDescribeError();
   const [aiLoading, setAiLoading] = useState(false);
   const aiUiEnabled = useAiUiEnabled();
-  const warnings = computeWarnings(items, t);
+  const describeRule = useDescribeRuleWarning();
+  const { data: ruleWarnings } = useRuleWarnings(
+    items.map((i) => i.id),
+    occasion
+  );
+  const localWarnings = computeWarnings(items, t);
+  // The outfit rules from the server (formality, seasons, suit pieces, shoes); the Studio's own
+  // shoe check already covers a missing pair, so the server's is not repeated.
+  const warnings = [
+    ...localWarnings,
+    ...(ruleWarnings ?? [])
+      .filter((w) => !(w.code === 'NO_FOOTWEAR' && localWarnings.includes(t('warnings.noFootwear'))))
+      .map(describeRule)
+      .filter((w): w is string => !!w),
+  ];
   const [checking, setChecking] = useState(false);
   const [destination, setDestination] = useState('');
   const [review, setReview] = useState<OutfitCheckResult | null>(null);
@@ -182,6 +198,7 @@ export function DetailsPanel({
                 </li>
               ))}
             </ul>
+            <p className="text-xs mt-1">{t('ruleWarnings.canSave')}</p>
           </AlertDescription>
         </Alert>
       )}

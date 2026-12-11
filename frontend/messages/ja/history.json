@@ -32,7 +32,7 @@
     "accepted": "承認済み",
     "expired": "期限切れ",
     "pending": "保留中",
-    "rejected": "却下済み",
+    "rejected": "見送り",
     "sent": "送信済み",
     "skipped": "スキップ済み",
     "viewed": "閲覧済み"

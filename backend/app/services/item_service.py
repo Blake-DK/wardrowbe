@@ -33,6 +33,7 @@ from app.schemas.item import (
 from app.services.image_service import ImageService
 from app.utils.acting import acted_by
 from app.utils.errors import Coded
+from app.utils.garment_vocabulary import builtin_type
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
@@ -363,7 +364,8 @@ class ItemService:
             thumbnail_path=image_paths.get("thumbnail_path"),
             medium_path=image_paths.get("medium_path"),
             image_hash=image_paths.get("image_hash"),
-            type=item_data.type,
+            # A synonym of a built-in type is saved as that type (never on a hand edit: see update).
+            type=builtin_type(item_data.type),
             subtype=item_data.subtype,
             tags=tags,
             colors=item_data.colors or [],

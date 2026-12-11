@@ -25,6 +25,7 @@ from app.utils.garment_vocabulary import (
     SEASONS,
     STYLES,
     TYPES,
+    builtin_type,
     normalize_color,
     render_tagging_prompt,
 )
@@ -521,7 +522,10 @@ class AIService:
         tags.raw_response = response_text
 
         raw_type = data.get("type")
-        item_type = validate_value(raw_type, VALID_TYPES)
+        # "trousers" or "jumper" are the built-in pants and sweater, not new types.
+        item_type = validate_value(
+            builtin_type(raw_type) if isinstance(raw_type, str) else None, VALID_TYPES
+        )
         if item_type:
             tags.type = item_type
         else:

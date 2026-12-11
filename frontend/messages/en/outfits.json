@@ -103,7 +103,15 @@
     "checkOutfit": "Check with the AI stylist",
     "checking": "Checking outfit...",
     "checkFailed": "Couldn't check this outfit. Please try again.",
-    "checkOutdated": "The outfit changed while it was being checked. Check it again for an up-to-date review."
+    "checkOutdated": "The outfit changed while it was being checked. Check it again for an up-to-date review.",
+    "ruleWarnings": {
+      "SUIT_PIECE_ALONE": "The {subtype} is worn without its matching suit piece, which doesn't suit {occasion}.",
+      "OUTSIDE_OCCASION": "The {type} is {formality}, which doesn't suit {occasion}.",
+      "FORMALITY_SPREAD": "The pieces range from {low} to {high}. Outfits look best within one step of each other.",
+      "SEASON_MIX": "It mixes cold-weather-only pieces with warm-weather-only pieces.",
+      "NO_FOOTWEAR": "There are no shoes, though your wardrobe has some.",
+      "canSave": "You can still save it."
+    }
   },
   "empty": {
     "all": "No outfits yet. Create your first one!",
@@ -187,7 +195,8 @@
       "description": "Worn outfits can't be edited because they're part of your wear history.",
       "saveAsNew": "Save as new",
       "title": "This outfit has been worn"
-    }
+    },
+    "savedWithWarnings": "Saved. Worth a second look:"
   },
   "newOutfit": "New Outfit",
   "review": {

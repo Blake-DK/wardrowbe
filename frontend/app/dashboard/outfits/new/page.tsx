@@ -24,6 +24,8 @@ import { ItemPicker } from '@/components/shared/item-picker';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
+import { useDescribeRuleWarning } from '@/lib/studio/rule-warnings';
+import type { OutfitWarning } from '@/lib/types';
 import { useItems } from '@/lib/hooks/use-items';
 import { useOutfit } from '@/lib/hooks/use-outfits';
 import { useCreateStudioOutfit, usePatchOutfit } from '@/lib/hooks/use-studio';
@@ -48,6 +50,12 @@ function StudioEditorPageContent() {
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
   const describeError = useDescribeError();
+  const describeRule = useDescribeRuleWarning();
+  // Saved anyway; the outfit rules' warnings are shown once more so the person knows.
+  const showRuleWarnings = (codes: OutfitWarning[] | undefined) => {
+    const lines = (codes ?? []).map(describeRule).filter((w): w is string => !!w);
+    if (lines.length > 0) toast.warning(t('new.savedWithWarnings'), { description: lines.join(' ') });
+  };
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit') || undefined;
@@ -196,7 +204,7 @@ function StudioEditorPageContent() {
 
     if (isEditMode && editId) {
       try {
-        await patchMutation.mutateAsync({
+        const updated = await patchMutation.mutateAsync({
           id: editId,
           payload: {
             name: state.name.trim() || undefined,
@@ -204,6 +212,7 @@ function StudioEditorPageContent() {
           },
         });
         toast.success(t('new.outfitUpdated'));
+        showRuleWarnings(updated?.warning_codes);
         router.push(`/dashboard/outfits/${editId}`);
       } catch (error) {
         if (isWornImmutableError(error)) {
@@ -221,7 +230,7 @@ function StudioEditorPageContent() {
     }
 
     try {
-      await createMutation.mutateAsync({
+      const created = await createMutation.mutateAsync({
         items: state.items.map((i) => i.id),
         occasion: state.occasion,
         name: state.name.trim() || undefined,
@@ -230,6 +239,7 @@ function StudioEditorPageContent() {
       });
       clearDraft();
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
+      showRuleWarnings(created?.warning_codes);
       router.push(
         markWorn
           ? `${OUTFIT_TABS.saved}?filter=worn`

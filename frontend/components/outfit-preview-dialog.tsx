@@ -18,7 +18,12 @@ import { toast } from 'sonner';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatShortDate } from '@/lib/utils';
-import { useOccasionLabel, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import {
+  useColorLabel,
+  useOccasionLabel,
+  useSubtypeLabel,
+  useTypeLabel,
+} from '@/lib/hooks/use-translated-constants';
 
 export type OutfitPreview = Pick<
   Outfit,
@@ -48,6 +53,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
   const tc = useTranslations('common');
   const locale = useLocale();
   const subtypeLabel = useSubtypeLabel();
+  const colorLabel = useColorLabel();
   const occasionLabel = useOccasionLabel();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [rotatedPhotos, setRotatedPhotos] = useState<Record<string, Pick<Item, 'image_url' | 'thumbnail_url'>>>({});
@@ -180,13 +186,12 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                 {currentItem.primary_color && (
                   <Badge
                     variant="outline"
-                    className="capitalize"
                     style={{
                       borderColor: currentItem.primary_color,
                       backgroundColor: `${currentItem.primary_color}20`,
                     }}
                   >
-                    {currentItem.primary_color}
+                    {colorLabel(currentItem.primary_color)}
                   </Badge>
                 )}
               </div>

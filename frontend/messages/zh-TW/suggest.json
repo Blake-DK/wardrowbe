@@ -116,5 +116,6 @@
     "byHandHint": "在工作室裡挑選單品",
     "aroundItem": "圍繞一件單品",
     "aroundItemHint": "選一件單品，獲得幾套用它搭配的穿搭"
-  }
+  },
+  "dayPrompt": "哪一天？"
 }

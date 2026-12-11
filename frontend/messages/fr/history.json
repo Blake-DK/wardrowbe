@@ -32,7 +32,7 @@
     "accepted": "Accepté",
     "expired": "Expiré",
     "pending": "En attente",
-    "rejected": "Rejeté",
+    "rejected": "Ignorée",
     "sent": "Envoyé",
     "skipped": "Ignoré",
     "viewed": "Consulté"

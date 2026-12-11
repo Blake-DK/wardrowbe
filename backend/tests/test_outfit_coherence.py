@@ -11,6 +11,7 @@ from app.models.outfit import TimeOfDay
 from app.services.recommendation_service import AIRecommendationError, RecommendationService
 from app.utils.outfit_rules import (
     cooler_swap_ok,
+    outfit_issues,
     outfit_labels,
     outfit_problems,
     prefilter_candidates,
@@ -314,3 +315,24 @@ async def test_a_suit_subtype_set_by_hand_is_saved_and_locked(
     assert response.json()["subtype"] == "suit-jacket"
     await db_session.refresh(item)
     assert "subtype" in item.tags["user_edited_keys"]
+
+
+class TestIssueCodes:
+    def test_each_problem_has_a_code_with_its_values_and_keeps_its_sentence(self):
+        tee, jacket, trousers = _bad_outfit()
+        issues = outfit_issues([tee, jacket, trousers], "casual", footwear_available=True)
+        by_code = {issue.code: issue for issue in issues}
+        assert set(by_code) >= {"SUIT_PIECE_ALONE", "SEASON_MIX", "NO_FOOTWEAR"}
+        assert by_code["SUIT_PIECE_ALONE"].params == {
+            "subtype": "suit-jacket",
+            "occasion": "casual",
+        }
+        assert [i.sentence for i in issues] == outfit_problems(
+            [tee, jacket, trousers], "casual", footwear_available=True
+        )
+
+    def test_a_formal_piece_at_a_casual_occasion_names_its_type_and_formality(self):
+        tee, gown = _item("t-shirt"), _item("dress", "formal")
+        codes = outfit_issues([tee, gown], "casual", footwear_available=False)
+        outside = [i for i in codes if i.code == "OUTSIDE_OCCASION"]
+        assert outside[0].params == {"type": "dress", "formality": "formal", "occasion": "casual"}

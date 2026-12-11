@@ -10,7 +10,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-from app.utils.garment_vocabulary import TYPES, normalize_color
+from app.utils.garment_vocabulary import TYPES, builtin_type, normalize_color
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +163,8 @@ def parse_detection(response_text: str) -> list[DetectedGarment]:
         if edges is None:
             continue
         raw_type = entry.get("type")
+        if isinstance(raw_type, str):
+            raw_type = builtin_type(raw_type)
         garment_type = (
             raw_type.lower().strip()
             if isinstance(raw_type, str) and raw_type.lower().strip() in _VALID_TYPES

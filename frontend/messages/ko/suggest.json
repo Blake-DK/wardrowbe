@@ -116,5 +116,6 @@
     "byHandHint": "스튜디오에서 아이템 고르기",
     "aroundItem": "한 아이템 중심으로",
     "aroundItemHint": "아이템 하나를 고르면 그걸로 여러 코디를 받아요"
-  }
+  },
+  "dayPrompt": "어느 날인가요?"
 }

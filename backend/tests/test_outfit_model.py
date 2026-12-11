@@ -159,6 +159,28 @@ async def test_a_hand_built_outfit_is_saved_with_the_rules_as_warnings(
     assert body["formality"] == "casual"
     assert any("no footwear" in w for w in body["warnings"])
     assert any("fall/winter" in w for w in body["warnings"])
+    # The same problems as codes, for Studio to translate.
+    assert {w["code"] for w in body["warning_codes"]} == {"NO_FOOTWEAR", "SEASON_MIX"}
+
+
+@pytest.mark.asyncio
+async def test_studio_can_check_the_rules_before_saving(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    items = await _wardrobe(db_session, test_user.id)
+
+    response = await client.post(
+        "/api/v1/outfits/rules-check",
+        json={
+            "items": [str(items["shirt"].id), str(items["jeans"].id), str(uuid4())],
+            "occasion": "casual",
+        },
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    # An item that is not the person's is left out, so only the missing shoes are flagged.
+    assert response.json()["warnings"] == [{"code": "NO_FOOTWEAR", "params": {}}]
 
 
 @pytest.mark.asyncio

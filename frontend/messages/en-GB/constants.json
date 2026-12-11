@@ -291,5 +291,10 @@
     "thunderstorm": "Thunderstorm",
     "thunderstorm-with-hail": "Thunderstorm with Hail",
     "unknown": "Unknown"
+  },
+  "layers": {
+    "base": "Base layer",
+    "mid": "Mid layer",
+    "outer": "Outer layer"
   }
 }

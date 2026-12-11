@@ -116,5 +116,6 @@
     "byHandHint": "Scegli i capi nello Studio",
     "aroundItem": "Attorno a un capo",
     "aroundItemHint": "Scegli un capo e ricevi più outfit con quello"
-  }
+  },
+  "dayPrompt": "Per quale giorno?"
 }

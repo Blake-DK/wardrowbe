@@ -116,5 +116,6 @@
     "byHandHint": "Pick the pieces in Studio",
     "aroundItem": "Build around a piece",
     "aroundItemHint": "Pick one piece and get several outfits with it"
-  }
+  },
+  "dayPrompt": "Which day?"
 }

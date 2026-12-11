@@ -116,5 +116,6 @@
     "byHandHint": "スタジオでアイテムを選ぶ",
     "aroundItem": "1点を軸にする",
     "aroundItemHint": "1点を選ぶと、それを使ったコーデをいくつか提案します"
-  }
+  },
+  "dayPrompt": "どの日？"
 }

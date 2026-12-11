@@ -371,3 +371,30 @@ async def test_unknown_sort_value_is_rejected(client: AsyncClient, auth_headers)
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_wear_sorts_leave_out_an_outfit_whose_items_are_all_deleted(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+    gone = ClothingItem(
+        id=uuid4(),
+        user_id=test_user.id,
+        type="dress",
+        image_path="test/dress.jpg",
+        status=ItemStatus.ready,
+        primary_color="red",
+    )
+    db_session.add(gone)
+    await db_session.commit()
+    gone_id = gone.id
+    nothing_left = await _template(client, auth_headers, [str(gone_id)], "G")
+    deleted = await client.delete(f"/api/v1/items/{gone_id}", headers=auth_headers)
+    assert deleted.status_code in (200, 204), deleted.text
+
+    # Never worn, it would otherwise rank first; the plain list still shows it.
+    assert await _lookbook_order(client, auth_headers, sort_by="least_worn") == [
+        ids[name] for name in "EDFCBA"
+    ]
+    assert nothing_left in await _lookbook_order(client, auth_headers)

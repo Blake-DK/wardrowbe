@@ -116,5 +116,6 @@
     "byHandHint": "Choisissez les pièces dans le Studio",
     "aroundItem": "Autour d'une pièce",
     "aroundItemHint": "Choisissez une pièce et recevez plusieurs tenues avec elle"
-  }
+  },
+  "dayPrompt": "Pour quel jour ?"
 }

@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Outfit } from '@/lib/hooks/use-outfits';
+import type { OutfitWarning } from '@/lib/types';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache } from '@/lib/hooks/cache-invalidation';
 
@@ -28,6 +29,21 @@ export function useCreateStudioOutfit() {
       qc.invalidateQueries({ queryKey: queryKeys.learning.all });
       if (payload.mark_worn) invalidateEveryItemWearCache(qc);
     },
+  });
+}
+
+// The outfit rules on an outfit before it is saved; Studio shows them as warnings.
+export function useRuleWarnings(itemIds: string[], occasion: string | null) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: queryKeys.outfits.rulesCheck(itemIds, occasion),
+    queryFn: () =>
+      api
+        .post<{ warnings: OutfitWarning[] }>('/outfits/rules-check', { items: itemIds, occasion })
+        .then((r) => r.warnings),
+    enabled: status !== 'loading' && itemIds.length > 0 && !!occasion,
+    staleTime: 30_000,
   });
 }
 

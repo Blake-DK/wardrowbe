@@ -32,7 +32,7 @@
     "accepted": "수락됨",
     "expired": "만료됨",
     "pending": "대기 중",
-    "rejected": "거절됨",
+    "rejected": "닫음",
     "sent": "전송됨",
     "skipped": "건너뜀",
     "viewed": "확인됨"

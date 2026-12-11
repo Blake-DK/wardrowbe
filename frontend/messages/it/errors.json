@@ -195,6 +195,7 @@
   "OUTFIT_GROUP_NOT_FOUND": "Questi look abbinati non esistono più o appartengono a un'altra famiglia.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Tutti nei look abbinati devono far parte della tua famiglia.",
   "ACT_AS_CHILD": "L'account di un bambino non può passare a quello di qualcun altro.",
+  "LIFE_STAGE_LOCKED": "Solo un adulto della famiglia può cambiare la fase di vita di un bambino.",
   "REASON_ITEM_NOT_IN_OUTFIT": "Questo capo non fa parte di questo outfit.",
   "TRY_ON_NO_GARMENTS": "Questo outfit non ha capi da provare. Scarpe, borse e accessori sono esclusi."
 }

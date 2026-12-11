@@ -144,49 +144,90 @@ def _is_outer(item: ClothingItem) -> bool:
     return ITEM_ROLE.get((item.type or "").lower()) == "outer_layer"
 
 
+@dataclass(frozen=True)
+class OutfitIssue:
+    """One reason an outfit does not hang together: a code and its values for the UI to translate,
+    and `sentence`, the same in plain English for the retry prompt."""
+
+    code: str
+    params: dict[str, str]
+    sentence: str
+
+
+def outfit_issues(
+    items: list[ClothingItem],
+    occasion: str,
+    footwear_available: bool,
+    keep_ids: set | None = None,
+) -> list[OutfitIssue]:
+    """Why this outfit does not hang together; [] if it does.
+
+    Items the person asked for (`keep_ids`) are never the reason an outfit fails.
+    """
+    keep_ids = keep_ids or set()
+    issues: list[OutfitIssue] = []
+    checked = [item for item in items if item.id not in keep_ids]
+    paired = {item.id for item in items if suit_match(item, items) is not None}
+
+    for item in checked:
+        if is_suit_piece(item) and item.id not in paired and not suit_alone_allowed(occasion):
+            issues.append(
+                OutfitIssue(
+                    "SUIT_PIECE_ALONE",
+                    {"subtype": item.subtype or "", "occasion": occasion},
+                    f"the {item.subtype} is worn without its matching suit piece at a {occasion} "
+                    "occasion",
+                )
+            )
+        elif item.id not in paired and not in_occasion_range(item, occasion):
+            issues.append(
+                OutfitIssue(
+                    "OUTSIDE_OCCASION",
+                    {"type": item.type, "formality": item.formality or "", "occasion": occasion},
+                    f"the {item.type} is {item.formality}, outside what a {occasion} occasion "
+                    f"allows ({', '.join(occasion_range(occasion))})",
+                )
+            )
+
+    ranks = [r for r in (_rank(item.formality) for item in checked) if r is not None]
+    if ranks and max(ranks) - min(ranks) > MAX_FORMALITY_SPREAD:
+        low, high = FORMALITY[min(ranks)], FORMALITY[max(ranks)]
+        issues.append(
+            OutfitIssue(
+                "FORMALITY_SPREAD",
+                {"low": low, "high": high},
+                f"pieces range from {low} to {high}; keep them within one step of each other",
+            )
+        )
+
+    if any(cold_only(i) for i in items) and any(warm_only(i) for i in items):
+        issues.append(
+            OutfitIssue(
+                "SEASON_MIX",
+                {},
+                "it mixes pieces tagged only for fall/winter with pieces tagged only for "
+                "spring/summer",
+            )
+        )
+
+    if footwear_available and not any(_is_footwear(i) for i in items):
+        issues.append(
+            OutfitIssue("NO_FOOTWEAR", {}, "it has no footwear although the wardrobe has some")
+        )
+
+    return issues
+
+
 def outfit_problems(
     items: list[ClothingItem],
     occasion: str,
     footwear_available: bool,
     keep_ids: set | None = None,
 ) -> list[str]:
-    """Why this outfit does not hang together, in plain words for the retry prompt; [] if it does.
-
-    Items the person asked for (`keep_ids`) are never the reason an outfit fails.
-    """
-    keep_ids = keep_ids or set()
-    problems: list[str] = []
-    checked = [item for item in items if item.id not in keep_ids]
-    paired = {item.id for item in items if suit_match(item, items) is not None}
-
-    for item in checked:
-        if is_suit_piece(item) and item.id not in paired and not suit_alone_allowed(occasion):
-            problems.append(
-                f"the {item.subtype} is worn without its matching suit piece at a {occasion} "
-                "occasion"
-            )
-        elif item.id not in paired and not in_occasion_range(item, occasion):
-            problems.append(
-                f"the {item.type} is {item.formality}, outside what a {occasion} occasion allows "
-                f"({', '.join(occasion_range(occasion))})"
-            )
-
-    ranks = [r for r in (_rank(item.formality) for item in checked) if r is not None]
-    if ranks and max(ranks) - min(ranks) > MAX_FORMALITY_SPREAD:
-        problems.append(
-            f"pieces range from {FORMALITY[min(ranks)]} to {FORMALITY[max(ranks)]}; keep them "
-            "within one step of each other"
-        )
-
-    if any(cold_only(i) for i in items) and any(warm_only(i) for i in items):
-        problems.append(
-            "it mixes pieces tagged only for fall/winter with pieces tagged only for spring/summer"
-        )
-
-    if footwear_available and not any(_is_footwear(i) for i in items):
-        problems.append("it has no footwear although the wardrobe has some")
-
-    return problems
+    """The issues in plain words for the retry prompt; [] if the outfit hangs together."""
+    return [
+        issue.sentence for issue in outfit_issues(items, occasion, footwear_available, keep_ids)
+    ]
 
 
 def cooler_swap_ok(
