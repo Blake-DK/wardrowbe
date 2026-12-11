@@ -187,13 +187,18 @@ class TestProfileApi:
             9,
         )
 
+        # A child cannot lift the child limits on themself.
+        refused = await client.patch(ME, json={"life_stage": None}, headers=auth_headers)
+        assert refused.status_code == 403
+        assert refused.json()["error_code"] == "LIFE_STAGE_LOCKED"
+
         response = await client.patch(
-            ME, json={"gender": None, "life_stage": None, "birth_year": None}, headers=auth_headers
+            ME, json={"gender": None, "birth_year": None}, headers=auth_headers
         )
         body = response.json()
         assert (body["gender"], body["life_stage"], body["birth_year"], body["age"]) == (
             None,
-            None,
+            "child",
             None,
             None,
         )
