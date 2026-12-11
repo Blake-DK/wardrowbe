@@ -342,3 +342,43 @@ async def test_picked_items_render_like_an_outfit_and_link_to_the_try_on_page(
         ("upper", True),
     ]
     assert sent[0].url.endswith("/dashboard/try-on")
+
+
+@pytest.mark.usefixtures("enabled")
+class TestOnePerLayer:
+    @pytest.fixture(autouse=True)
+    def queue(self, monkeypatch):
+        monkeypatch.setattr("app.api.try_on._enqueue", AsyncMock())
+
+    @pytest.mark.parametrize(
+        "types",
+        [["t-shirt", "shirt"], ["jeans", "skirt"], ["sweater", "hoodie"], ["jacket", "coat"],
+         ["dress", "t-shirt"], ["dress", "jeans"], ["suit", "blazer"]],
+    )  # fmt: skip
+    async def test_two_items_on_one_layer_are_refused(
+        self, client, auth_headers, db_session, test_user, make_item, storage, types
+    ):
+        _, ids = await _outfit(db_session, test_user, make_item, storage, types)
+
+        response = await client.post(
+            "/api/v1/try-on-picks",
+            json={"item_ids": [str(i) for i in ids.values()]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "TRY_ON_SAME_LAYER"
+
+    async def test_a_shirt_trousers_jumper_and_jacket_go_together(
+        self, client, auth_headers, db_session, test_user, make_item, storage
+    ):
+        types = ["shirt", "pants", "sweater", "jacket"]
+        _, ids = await _outfit(db_session, test_user, make_item, storage, types)
+
+        response = await client.post(
+            "/api/v1/try-on-picks",
+            json={"item_ids": [str(i) for i in ids.values()]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 202, response.text

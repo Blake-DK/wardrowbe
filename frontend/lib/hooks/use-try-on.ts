@@ -13,6 +13,7 @@ import {
 import { useTryOnEnabled } from '@/lib/hooks/use-features';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
+import { ITEM_ROLE } from '@/lib/generated/garment-vocabulary';
 
 export type TryOnCategory = 'upper' | 'lower' | 'overall';
 export type TryOnArms = 'keep' | 'repaint';
@@ -20,6 +21,22 @@ export type TryOnStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
 export const TRY_ON_CATEGORIES: TryOnCategory[] = ['upper', 'lower', 'overall'];
 export const TRY_ON_ARMS: TryOnArms[] = ['repaint', 'keep'];
+
+// The layers an item takes when several are tried on together: one top, one bottom, one sweater
+// and one jacket. A dress takes the top and the bottom; a suit takes them and the jacket too.
+// Empty for shoes, bags and the like. The API checks the same (services/try_on.LAYERS_BY_ROLE).
+const LAYERS_BY_ROLE: Record<string, readonly string[]> = {
+  base_top: ['top'],
+  bottom: ['bottom'],
+  full_body: ['top', 'bottom'],
+  suit: ['top', 'bottom', 'outer'],
+  mid_layer: ['mid'],
+  outer_layer: ['outer'],
+};
+
+export function tryOnLayers(type: string | null | undefined): readonly string[] {
+  return LAYERS_BY_ROLE[ITEM_ROLE[(type ?? '').toLowerCase()] ?? ''] ?? [];
+}
 
 export interface TryOnPhoto {
   image_url: string;

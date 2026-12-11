@@ -23,9 +23,10 @@
     "changeFile": "Choose another photo",
     "uploadHint": "A clear photo of the garment on its own works best.",
     "notWearable": "This item cannot be tried on. Choose a top, bottom, dress or jumpsuit.",
-    "pickHint": "Pick one item, or several to try them on together.",
-    "several": "{count} items picked. Each goes where its type says: tops and bottoms first, then jackets and coats. Shoes, bags and accessories are left out.",
-    "tooMany": "You can pick up to {max} items."
+    "pickHint": "Pick one item, or build a look to try on together: one top, one bottom, one jumper and one jacket.",
+    "several": "{count} items picked. They go on in layers: the top and bottom first, then the jumper, then the jacket.",
+    "notLayer": "{item} can't be tried on with other items. Pick a top, bottom, dress, jumper or jacket.",
+    "replaced": "{old} swapped for {new}: one item per layer."
   },
   "category": {
     "label": "Where it goes",

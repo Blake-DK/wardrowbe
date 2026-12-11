@@ -12,6 +12,7 @@ function json(data: unknown, status = 200) {
 const ITEMS = [
   { id: 'jeans', type: 'jeans', name: 'Blue jeans', status: 'ready', thumbnail_url: '/j.jpg' },
   { id: 'tee', type: 't-shirt', name: 'White tee', status: 'ready', thumbnail_url: '/t.jpg' },
+  { id: 'striped', type: 'shirt', name: 'Striped shirt', status: 'ready', thumbnail_url: '/s.jpg' },
 ]
 
 const PHOTO = { image_url: '/api/v1/images/u/try-on/a.jpg', medium_url: null, updated_at: null }
@@ -24,7 +25,7 @@ function serve({ enabled, photo }: { enabled: boolean; photo: unknown }) {
     }
     if (url.startsWith('/api/v1/users/me/try-on-photo')) return json(photo)
     if (url.startsWith('/api/v1/items?') || url === '/api/v1/items') {
-      return json({ items: ITEMS, total: 2, page: 1, page_size: 50, has_more: false })
+      return json({ items: ITEMS, total: 3, page: 1, page_size: 50, has_more: false })
     }
     if (url.startsWith('/api/v1/items/')) return json([])
     if (url.includes('/defaults')) return json({ category: 'upper', arms: 'repaint' })
@@ -108,6 +109,29 @@ describe('try-on', () => {
         .mock.calls.find(([input, init]) => String(input).includes('/try-on-picks') && init?.method === 'POST')
       expect(call).toBeDefined()
       expect(JSON.parse(String(call![1]!.body))).toEqual({ item_ids: ['jeans', 'tee'] })
+    })
+  })
+
+  it('keeps one item per layer: a second top swaps out the first', async () => {
+    serve({ enabled: true, photo: PHOTO })
+    wrap(<TryOnView />)
+
+    fireEvent.click(await screen.findByAltText('White tee'))
+    fireEvent.click(screen.getByAltText('Striped shirt'))
+    fireEvent.click(screen.getByAltText('Blue jeans'))
+
+    const generate = screen.getByRole('button', { name: 'generate' })
+    await waitFor(() => expect(generate).toBeEnabled())
+    fireEvent.click(generate)
+
+    await waitFor(() => {
+      const call = vi
+        .mocked(global.fetch)
+        .mock.calls.find(
+          ([input, init]) => String(input).includes('/try-on-picks') && init?.method === 'POST'
+        )
+      expect(call).toBeDefined()
+      expect(JSON.parse(String(call![1]!.body))).toEqual({ item_ids: ['striped', 'jeans'] })
     })
   })
 

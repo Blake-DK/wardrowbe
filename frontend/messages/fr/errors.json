@@ -197,5 +197,6 @@
   "ACT_AS_CHILD": "Un compte enfant ne peut pas passer au compte de quelqu'un d'autre.",
   "LIFE_STAGE_LOCKED": "Seul un adulte de la famille peut modifier l'étape de vie d'un enfant.",
   "REASON_ITEM_NOT_IN_OUTFIT": "Cet article ne fait pas partie de cette tenue.",
-  "TRY_ON_NO_GARMENTS": "Cette tenue n'a aucun vêtement à essayer. Les chaussures, sacs et accessoires sont laissés de côté."
+  "TRY_ON_NO_GARMENTS": "Cette tenue n'a aucun vêtement à essayer. Les chaussures, sacs et accessoires sont laissés de côté.",
+  "TRY_ON_SAME_LAYER": "Choisissez un article par couche : un haut, un bas, un pull et une veste."
 }

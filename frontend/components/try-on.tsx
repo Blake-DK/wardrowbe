@@ -28,6 +28,7 @@ import {
   type TryOnArms,
   type TryOnCategory,
   isRunning,
+  tryOnLayers,
   useDeletePickedTryOn,
   useDeleteTryOn,
   usePickedTryOns,
@@ -39,6 +40,7 @@ import {
   useTryOns,
 } from '@/lib/hooks/use-try-on';
 import type { Item } from '@/lib/types';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { formatShortDate } from '@/lib/utils';
 
 export function TryOnView({ initialItemId }: { initialItemId?: string | null }) {
@@ -78,11 +80,17 @@ export function TryOnView({ initialItemId }: { initialItemId?: string | null }) 
 
 type Source = 'wardrobe' | 'upload';
 
-// Up to this many wardrobe items can be tried on together, as the API allows.
-export const MAX_PICKED = 8;
+// A picked wardrobe item. The type of an item opened from the item window is not known here
+// until it is picked again; the API checks the layers either way.
+interface Picked {
+  id: string;
+  type: string | null;
+  name: string;
+}
 
 function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
   const t = useTranslations('tryOn');
+  const typeLabel = useTypeLabel();
   const describeError = useDescribeError();
   const { data: photo, isLoading: photoLoading } = useTryOnPhoto();
   const { data: history } = useTryOns();
@@ -90,7 +98,10 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
   const start = useStartTryOn();
   const startPicked = useStartPickedTryOn();
   const [source, setSource] = useState<Source>('wardrobe');
-  const [itemIds, setItemIds] = useState<string[]>(initialItemId ? [initialItemId] : []);
+  const [picked, setPicked] = useState<Picked[]>(
+    initialItemId ? [{ id: initialItemId, type: null, name: '' }] : []
+  );
+  const itemIds = useMemo(() => picked.map((p) => p.id), [picked]);
   // Several items go on together, each where its type says; one item keeps the settings below.
   const several = source === 'wardrobe' && itemIds.length > 1;
   const itemId = itemIds.length === 1 ? itemIds[0] : null;
@@ -124,14 +135,29 @@ function CreateTryOn({ initialItemId }: { initialItemId: string | null }) {
     !running &&
     (source === 'wardrobe' ? several || (!!itemId && !notWearable) : !!garment);
 
+  // One item per layer: picking a second top, bottom, sweater or jacket swaps out the first.
   const toggleItem = (item: Item) => {
     if (itemIds.includes(item.id)) {
-      setItemIds(itemIds.filter((id) => id !== item.id));
-    } else if (itemIds.length >= MAX_PICKED) {
-      toast.error(t('garment.tooMany', { max: MAX_PICKED }));
-    } else {
-      setItemIds([...itemIds, item.id]);
+      setPicked(picked.filter((p) => p.id !== item.id));
+      return;
     }
+    const name = item.name || typeLabel(item.type);
+    const layers = tryOnLayers(item.type);
+    const wearable = picked.filter((p) => p.type === null || tryOnLayers(p.type).length > 0);
+    if (!layers.length && wearable.length) {
+      toast.error(t('garment.notLayer', { item: name }));
+      return;
+    }
+    const swapped = wearable.filter(
+      (p) => p.type !== null && tryOnLayers(p.type).some((layer) => layers.includes(layer))
+    );
+    if (swapped.length) {
+      toast(t('garment.replaced', { old: swapped.map((p) => p.name).join(', '), new: name }));
+    }
+    setPicked([
+      ...wearable.filter((p) => !swapped.includes(p)),
+      { id: item.id, type: item.type, name },
+    ]);
   };
 
   const generate = async () => {
