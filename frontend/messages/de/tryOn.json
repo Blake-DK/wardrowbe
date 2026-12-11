@@ -80,5 +80,16 @@
     "seconds": "{seconds, plural, one {# Sekunde} other {# Sekunden}}",
     "delete": "Löschen",
     "deleteError": "Die Anprobe konnte nicht gelöscht werden."
+  },
+  "outfit": {
+    "title": "Outfit-Anprobe",
+    "start": "Dieses Outfit anprobieren",
+    "again": "Erneut versuchen",
+    "leftOut": "Die Kleidungsstücke werden nacheinander angezogen, unterste Schicht zuerst. Schuhe, Taschen und Accessoires werden ausgelassen.",
+    "progress": "{done} von {total} Kleidungsstücken",
+    "hint": "Jedes Kleidungsstück dauert etwa 30 Sekunden bis eine Minute. Du kannst die Seite verlassen: Du bekommst eine Benachrichtigung, wenn es fertig ist.",
+    "failedOn": "{item} konnte nicht angezogen werden.",
+    "lastGood": "Das Bild zeigt die Kleidungsstücke davor.",
+    "alt": "Du in diesem Outfit"
   }
 }

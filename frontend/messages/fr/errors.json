@@ -195,5 +195,6 @@
   "OUTFIT_GROUP_NOT_FOUND": "Cet ensemble assorti n'existe plus ou appartient à une autre famille.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Tous les membres d'un ensemble assorti doivent faire partie de votre famille.",
   "ACT_AS_CHILD": "Un compte enfant ne peut pas passer au compte de quelqu'un d'autre.",
-  "REASON_ITEM_NOT_IN_OUTFIT": "Cet article ne fait pas partie de cette tenue."
+  "REASON_ITEM_NOT_IN_OUTFIT": "Cet article ne fait pas partie de cette tenue.",
+  "TRY_ON_NO_GARMENTS": "Cette tenue n'a aucun vêtement à essayer. Les chaussures, sacs et accessoires sont laissés de côté."
 }

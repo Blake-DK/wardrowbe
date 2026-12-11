@@ -28,7 +28,7 @@ from app.models.photo_suggestion import (
 )
 from app.models.preference import UserPreference
 from app.models.schedule import Schedule, ScheduleMember
-from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, TryOnPhoto
+from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, OutfitTryOn, TryOnPhoto
 from app.models.user import User
 from app.models.wardrobe_want import WantStatus, WardrobeWant
 
@@ -68,6 +68,7 @@ __all__ = [
     "WardrobeWant",
     "GarmentTryOn",
     "GarmentTryOnStatus",
+    "OutfitTryOn",
     "TryOnPhoto",
     "WantStatus",
 ]

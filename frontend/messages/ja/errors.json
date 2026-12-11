@@ -195,5 +195,6 @@
   "OUTFIT_GROUP_NOT_FOUND": "このおそろいのセットは存在しないか、別の家族のものです。",
   "GROUP_MEMBER_NOT_IN_FAMILY": "おそろいのセットに入れるのは家族だけです。",
   "ACT_AS_CHILD": "子どものアカウントでは他の人に切り替えられません。",
-  "REASON_ITEM_NOT_IN_OUTFIT": "そのアイテムはこのコーデに含まれていません。"
+  "REASON_ITEM_NOT_IN_OUTFIT": "そのアイテムはこのコーデに含まれていません。",
+  "TRY_ON_NO_GARMENTS": "このコーデには試着できる服がありません。靴、バッグ、アクセサリーは対象外です。"
 }

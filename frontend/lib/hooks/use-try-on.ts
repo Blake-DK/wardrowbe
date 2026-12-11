@@ -67,7 +67,7 @@ async function sendForm<R>(
   return response.json() as Promise<R>;
 }
 
-export function isRunning(tryOn: TryOn): boolean {
+export function isRunning(tryOn: { status: TryOnStatus }): boolean {
   return tryOn.status === 'pending' || tryOn.status === 'processing';
 }
 
@@ -184,5 +184,46 @@ export function useDeleteTryOn() {
       return api.delete(`/try-on/${id}`);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all }),
+  });
+}
+
+// Whole-outfit try-on: each clothing garment rendered in turn onto the person's photo.
+export interface OutfitTryOn {
+  id: string;
+  outfit_id: string;
+  status: TryOnStatus;
+  garments: number;
+  done: number;
+  current_item_id: string | null;
+  failed_item_id: string | null;
+  error_code: string | null;
+  // The finished image, or the last good one after a failure.
+  result_url: string | null;
+  result_medium_url: string | null;
+  duration_seconds: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+// The latest whole-outfit try-on of an outfit (null when there is none); polls while it renders.
+export function useOutfitTryOn(outfitId: string, enabled = true) {
+  const ready = useReady();
+  return useQuery({
+    queryKey: queryKeys.tryOn.outfit(outfitId),
+    queryFn: () => api.get<OutfitTryOn | null>(`/try-on/outfits/${outfitId}`),
+    enabled: ready && enabled && !!outfitId,
+    refetchInterval: (query) => (query.state.data && isRunning(query.state.data) ? 5000 : false),
+  });
+}
+
+export function useStartOutfitTryOn(outfitId: string) {
+  const queryClient = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: () => {
+      token();
+      return api.post<OutfitTryOn>(`/try-on/outfits/${outfitId}`);
+    },
+    onSuccess: (row) => queryClient.setQueryData(queryKeys.tryOn.outfit(outfitId), row),
   });
 }

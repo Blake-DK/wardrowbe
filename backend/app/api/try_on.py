@@ -20,14 +20,16 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.database import DbSession
 from app.models.item import ClothingItem
-from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, TryOnPhoto
+from app.models.outfit import Outfit
+from app.models.try_on import GarmentTryOn, GarmentTryOnStatus, OutfitTryOn, TryOnPhoto
 from app.models.user import User
 from app.services.image_service import ImageService, ImageTooLargeError
-from app.services.try_on import try_on_defaults
+from app.services.try_on import outfit_garments, try_on_defaults
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.signed_urls import sign_image_url, sign_optional
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
+from app.workers.outfit_try_on import outfit_items, outfit_try_on_job_timeout_seconds
 from app.workers.queues import IMAGE_QUEUE
 from app.workers.settings import get_redis_settings
 
@@ -204,13 +206,13 @@ async def item_defaults(
     return TryOnDefaults(category=found[0], arms=found[1]) if found else None
 
 
-async def _enqueue(try_on_id: UUID) -> None:
+async def _enqueue(try_on_id: UUID, job: str = "generate_try_on", prefix: str = "try-on") -> None:
     redis = await create_pool(get_redis_settings())
     try:
         await redis.enqueue_job(
-            "generate_try_on",
+            job,
             str(try_on_id),
-            _job_id=f"try-on:{try_on_id}",
+            _job_id=f"{prefix}:{try_on_id}",
             _queue_name=IMAGE_QUEUE,
         )
     finally:
@@ -349,3 +351,124 @@ async def delete_try_on(try_on_id: UUID, db: DbSession, current_user: CurrentUse
     await db.commit()
     _delete_files(paths)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Whole-outfit try-on -----------------------------------------------------------------------
+
+
+class OutfitTryOnResponse(BaseModel):
+    id: UUID
+    outfit_id: UUID
+    status: GarmentTryOnStatus
+    # "2 of 4 garments": done of garments.
+    garments: int
+    done: int
+    current_item_id: UUID | None
+    failed_item_id: UUID | None
+    error_code: str | None
+    # The finished image, or the last good one after a failure.
+    result_url: str | None
+    result_medium_url: str | None
+    duration_seconds: float | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
+def _outfit_response(row: OutfitTryOn) -> OutfitTryOnResponse:
+    return OutfitTryOnResponse(
+        id=row.id,
+        outfit_id=row.outfit_id,
+        status=row.status,
+        garments=row.garments,
+        done=row.done,
+        current_item_id=row.current_item_id,
+        failed_item_id=row.failed_item_id,
+        error_code=row.error_code,
+        result_url=sign_optional(row.result_path),
+        result_medium_url=sign_optional(row.result_medium_path, row.result_path),
+        duration_seconds=row.duration_seconds,
+        created_at=row.created_at,
+        completed_at=row.completed_at,
+    )
+
+
+async def _own_outfit(db: DbSession, user: User, outfit_id: UUID) -> Outfit:
+    outfit = await db.scalar(
+        select(Outfit).where(Outfit.id == outfit_id, Outfit.user_id == user.id)
+    )
+    if outfit is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+    return outfit
+
+
+@router.post(
+    "/try-on/outfits/{outfit_id}",
+    response_model=OutfitTryOnResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=ENABLED,
+)
+async def start_outfit_try_on(
+    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+) -> OutfitTryOnResponse:
+    """Try on the whole outfit: every clothing garment in turn, in the background."""
+    _refuse_child(current_user)
+    outfit = await _own_outfit(db, current_user, outfit_id)
+    if await db.get(TryOnPhoto, current_user.id) is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_NO_PHOTO", "Add your full-body photo first"
+        )
+    if not outfit_garments(await outfit_items(db, outfit.id)):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "TRY_ON_NO_GARMENTS",
+            "This outfit has no clothes that can be tried on",
+        )
+    # One outfit at a time per person; a job older than its own timeout has died with its worker.
+    cutoff = datetime.now(UTC) - timedelta(seconds=outfit_try_on_job_timeout_seconds() + 60)
+    running = await db.scalar(
+        select(OutfitTryOn.id).where(
+            OutfitTryOn.user_id == current_user.id,
+            OutfitTryOn.status.in_([s.value for s in ACTIVE]),
+            OutfitTryOn.created_at > cutoff,
+        )
+    )
+    if running is not None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_IN_PROGRESS", "A try-on is already running"
+        )
+    row = OutfitTryOn(
+        user_id=current_user.id,
+        outfit_id=outfit.id,
+        status=GarmentTryOnStatus.pending.value,
+        created_at=datetime.now(UTC),
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    try:
+        await _enqueue(row.id, "generate_outfit_try_on", "outfit-try-on")
+    except Exception as e:
+        logger.warning("Could not queue outfit try-on %s: %s", row.id, type(e).__name__)
+        row.status = GarmentTryOnStatus.failed.value
+        row.error_code = "TRY_ON_QUEUE_FAILED"
+        await db.commit()
+    return _outfit_response(row)
+
+
+@router.get(
+    "/try-on/outfits/{outfit_id}",
+    response_model=OutfitTryOnResponse | None,
+    dependencies=ENABLED,
+)
+async def get_outfit_try_on(
+    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+) -> OutfitTryOnResponse | None:
+    """The outfit's newest whole-outfit try-on (running, done or failed), or null."""
+    await _own_outfit(db, current_user, outfit_id)
+    row = await db.scalar(
+        select(OutfitTryOn)
+        .where(OutfitTryOn.outfit_id == outfit_id, OutfitTryOn.user_id == current_user.id)
+        .order_by(OutfitTryOn.created_at.desc())
+        .limit(1)
+    )
+    return _outfit_response(row) if row else None

@@ -80,5 +80,16 @@
     "seconds": "{seconds, plural, one {# second} other {# seconds}}",
     "delete": "Delete",
     "deleteError": "The try-on could not be deleted."
+  },
+  "outfit": {
+    "title": "Outfit try-on",
+    "start": "Try on this outfit",
+    "again": "Try again",
+    "leftOut": "Each garment is put on in turn, base layers first. Shoes, bags and accessories are left out.",
+    "progress": "{done} of {total} garments",
+    "hint": "Each garment takes about 30 seconds to a minute. You can leave this page: you'll get a notification when it is ready.",
+    "failedOn": "{item} could not be put on.",
+    "lastGood": "The picture shows the garments before it.",
+    "alt": "You wearing this outfit"
   }
 }

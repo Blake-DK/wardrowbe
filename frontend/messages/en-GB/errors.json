@@ -195,5 +195,6 @@
   "OUTFIT_GROUP_NOT_FOUND": "This matching set is gone or belongs to another family.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Everyone in a matching set must be in your family.",
   "ACT_AS_CHILD": "A child's account can't switch to someone else.",
-  "REASON_ITEM_NOT_IN_OUTFIT": "That item isn't in this outfit."
+  "REASON_ITEM_NOT_IN_OUTFIT": "That item isn't in this outfit.",
+  "TRY_ON_NO_GARMENTS": "This outfit has no garments that can be tried on. Shoes, bags and accessories are left out."
 }

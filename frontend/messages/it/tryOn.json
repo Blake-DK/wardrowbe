@@ -80,5 +80,16 @@
     "seconds": "{seconds, plural, one {# secondo} other {# secondi}}",
     "delete": "Elimina",
     "deleteError": "Non è stato possibile eliminare la prova."
+  },
+  "outfit": {
+    "title": "Prova dell'outfit",
+    "start": "Prova questo outfit",
+    "again": "Riprova",
+    "leftOut": "I capi vengono indossati uno alla volta, partendo dallo strato di base. Scarpe, borse e accessori sono esclusi.",
+    "progress": "{done} di {total} capi",
+    "hint": "Ogni capo richiede da 30 secondi a un minuto circa. Puoi lasciare la pagina: riceverai una notifica quando è pronto.",
+    "failedOn": "Non è stato possibile indossare {item}.",
+    "lastGood": "L'immagine mostra i capi precedenti.",
+    "alt": "Tu con questo outfit"
   }
 }

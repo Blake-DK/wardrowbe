@@ -195,5 +195,6 @@
   "OUTFIT_GROUP_NOT_FOUND": "Diese abgestimmten Looks gibt es nicht mehr oder sie gehören einer anderen Familie.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Alle in abgestimmten Looks müssen zu deiner Familie gehören.",
   "ACT_AS_CHILD": "Ein Kinderkonto kann nicht zu jemand anderem wechseln.",
-  "REASON_ITEM_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zu diesem Outfit."
+  "REASON_ITEM_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zu diesem Outfit.",
+  "TRY_ON_NO_GARMENTS": "Dieses Outfit hat keine Kleidungsstücke, die anprobiert werden können. Schuhe, Taschen und Accessoires werden ausgelassen."
 }

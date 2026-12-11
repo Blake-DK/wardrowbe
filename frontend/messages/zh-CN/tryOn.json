@@ -80,5 +80,16 @@
     "seconds": "{seconds} 秒",
     "delete": "删除",
     "deleteError": "无法删除这次试穿。"
+  },
+  "outfit": {
+    "title": "搭配试穿",
+    "start": "试穿这套搭配",
+    "again": "再试一次",
+    "leftOut": "衣服从最里层开始逐件穿上。鞋子、包和配饰不包括在内。",
+    "progress": "已完成 {done}/{total} 件",
+    "hint": "每件衣服大约需要 30 秒到 1 分钟。你可以离开此页面，完成后会收到通知。",
+    "failedOn": "无法穿上 {item}。",
+    "lastGood": "图片显示的是之前已穿上的衣服。",
+    "alt": "你穿着这套搭配"
   }
 }

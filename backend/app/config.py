@@ -177,6 +177,9 @@ class Settings(BaseSettings):
     tryon_workflow_path: str = Field(default="")
     # One render: about 30 s warm, about 55 s when ComfyUI first loads the models.
     tryon_timeout: int = Field(default=300, ge=30, le=1800)
+    # A whole-outfit try-on renders each garment in turn (tryon_timeout each); this caps the
+    # whole chain. Four garments take about 2 to 4 minutes once the models are loaded.
+    tryon_outfit_timeout: int = Field(default=1800, ge=60, le=7200)
     # The browser-fetch service (headless Chromium), used for a product page the shop refuses
     # to plain requests; empty leaves it off.
     browser_fetch_url: str = Field(default="")
