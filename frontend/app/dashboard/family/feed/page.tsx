@@ -26,6 +26,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { formatDate } from '@/lib/utils';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
 import { ActedBy, answerKind, feedbackGivenBy } from '@/components/acted-by';
+import { FamilyStatsSection } from '@/components/family-stats';
 
 function getInitials(name: string) {
   return name
@@ -390,6 +391,9 @@ function FeedContent() {
           ))}
         </div>
       )}
+
+      {/* Stats and rankings for the whole family */}
+      <FamilyStatsSection />
 
       {/* Preview dialog */}
       {previewOutfit && (

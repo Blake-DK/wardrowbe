@@ -54,7 +54,21 @@
       "undated": "另有 {amount} 沒有購買日期（{count} 件）"
     },
     "itemCount": "{count} 件",
-    "noData": "尚無資料"
+    "noData": "尚無資料",
+    "costPerWear": {
+      "title": "每次穿著成本",
+      "description": "有價格物品的花費除以穿著次數",
+      "noData": "穿一件有價格的物品後可查看",
+      "perWear": "每次 {amount}",
+      "bestValue": {
+        "title": "最划算",
+        "description": "每次穿著成本最低"
+      },
+      "leastValue": {
+        "title": "值得多穿",
+        "description": "每次穿著成本最高(從未穿過按一次計)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "你的衣櫥洞察與統計",
   "title": "數據分析",
-  "wearCount": "{count} 次"
+  "wearCount": "{count} 次",
+  "sections": {
+    "wear": {
+      "title": "常穿的和不穿的",
+      "description": "依穿著頻率查看你的衣物。",
+      "totalWearsDescription": "所有衣物記錄的穿著次數",
+      "notWornLately": {
+        "title": "很久沒穿",
+        "description": "3 個月或更久沒穿",
+        "noData": "最近每件都穿過了。"
+      }
+    },
+    "spending": {
+      "title": "花費和每次穿著成本",
+      "description": "根據你物品的購買價格。"
+    },
+    "suggestions": {
+      "title": "推薦的情況",
+      "description": "你接受、評分和穿過的。",
+      "averageRating": "平均評分",
+      "noRatings": "為搭配評分後可查看",
+      "looksWorn": "穿過的搭配",
+      "looksWornDescription": "穿搭配的天數"
+    }
+  }
 }

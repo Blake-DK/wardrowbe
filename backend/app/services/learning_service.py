@@ -983,14 +983,16 @@ class LearningService:
         self,
         user_id: UUID,
         limit: int = 10,
+        worst: bool = False,
     ) -> list[dict]:
-        """Get the best performing item pairs for a user."""
+        """The best performing item pairs for a user, or with worst=True the ones that do worst."""
+        score = ItemPairScore.compatibility_score
         result = await self.db.execute(
             select(ItemPairScore)
             .where(
                 and_(
                     ItemPairScore.user_id == user_id,
-                    ItemPairScore.compatibility_score > 0,
+                    score < 0 if worst else score > 0,
                     ItemPairScore.times_paired >= self.MIN_PAIRS_FOR_SCORING,
                 )
             )
@@ -998,7 +1000,7 @@ class LearningService:
                 selectinload(ItemPairScore.item1),
                 selectinload(ItemPairScore.item2),
             )
-            .order_by(ItemPairScore.compatibility_score.desc())
+            .order_by(score.asc() if worst else score.desc())
             .limit(limit)
         )
         pairs = list(result.scalars().all())

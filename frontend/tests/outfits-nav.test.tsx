@@ -122,27 +122,13 @@ describe('Outfits tabs', () => {
 })
 
 describe('Insights', () => {
-  it('shows Your style, Statistics and Achievements with the AI on', async () => {
+  it('is one page with no section tabs and no Achievements', async () => {
     mockFeatures({ ai_ui_enabled: true })
     nav.pathname = '/dashboard/insights'
     renderWithClient(<InsightsLayout>body</InsightsLayout>)
-    await waitFor(() =>
-      expect(hrefs()).toEqual([
-        '/dashboard/insights',
-        '/dashboard/insights/statistics',
-        '/dashboard/insights/achievements',
-      ]),
-    )
     expect(screen.getByText('body')).toBeInTheDocument()
-  })
-
-  it('opens on Statistics instead of the learned style with the AI off', async () => {
-    mockFeatures({ ai_ui_enabled: false })
-    nav.pathname = '/dashboard/insights'
-    renderWithClient(<InsightsLayout>body</InsightsLayout>)
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/dashboard/insights/statistics'))
-    expect(hrefs()).not.toContain('/dashboard/insights')
-    expect(screen.queryByText('body')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('link')).toHaveLength(0)
+    expect(nav.replace).not.toHaveBeenCalled()
   })
 })
 
@@ -165,13 +151,25 @@ describe('old routes', () => {
     const redirects = outfitRedirects as { source: string; destination: string; permanent: boolean }[]
     const bySource = Object.fromEntries(redirects.map((r) => [r.source, r]))
     expect(Object.keys(bySource).sort()).toEqual(
-      [...OLD_HREFS, '/dashboard/outfits/insights/:path*'].sort(),
+      [
+        ...OLD_HREFS,
+        '/dashboard/outfits/insights/:path*',
+        '/dashboard/insights/statistics',
+        '/dashboard/insights/achievements',
+      ].sort(),
     )
     expect(bySource['/dashboard/suggest'].destination).toBe('/dashboard/outfits/plan')
     expect(bySource['/dashboard/history'].destination).toBe('/dashboard/outfits/calendar')
     expect(bySource['/dashboard/pairings'].destination).toBe('/dashboard/outfits/saved?filter=pairings')
     expect(bySource['/dashboard/learning'].destination).toBe('/dashboard/insights')
-    expect(bySource['/dashboard/outfits/insights/:path*'].destination).toBe('/dashboard/insights/:path*')
+    for (const old of [
+      '/dashboard/analytics',
+      '/dashboard/achievements',
+      '/dashboard/insights/statistics',
+      '/dashboard/insights/achievements',
+      '/dashboard/outfits/insights/:path*',
+    ])
+      expect(bySource[old].destination).toBe('/dashboard/insights')
     expect(redirects.every((r) => r.permanent === false)).toBe(true)
   })
 })

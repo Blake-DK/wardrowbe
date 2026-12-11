@@ -114,5 +114,43 @@
     "size": "Size",
     "articleNumber": "Article number",
     "listing": "View the listing"
+  },
+  "stats": {
+    "title": "Family stats and rankings",
+    "description": "The same numbers as Insights, for everyone side by side.",
+    "someone": "Someone",
+    "percent": "{value}%",
+    "stars": "{value} stars",
+    "looksWornCount": "{count, plural, one {# look} other {# looks}}",
+    "leaderboard": {
+      "mostWorn": "Most looks worn",
+      "bestRating": "Best average rating",
+      "thisMonth": "This month",
+      "empty": "Nothing yet this month.",
+      "place": "{place}. {name}"
+    },
+    "sideBySide": {
+      "title": "Side by side",
+      "person": "Person",
+      "accepted": "Looks accepted",
+      "worn": "Looks worn",
+      "averageRating": "Average rating",
+      "acceptanceRate": "Acceptance rate"
+    },
+    "topRated": {
+      "title": "Top-rated looks",
+      "description": "Highest average stars first, from everyone's ratings",
+      "empty": "No rated looks yet.",
+      "whose": "{name}, {occasion}",
+      "rating": "{value} stars from {count, plural, one {# rating} other {# ratings}}"
+    },
+    "items": {
+      "mostWorn": "Most worn",
+      "notWornLately": "Not worn in a long time",
+      "none": "Nothing to show.",
+      "wears": "{count, plural, one {# wear} other {# wears}}",
+      "lastWorn": "Last worn {date}",
+      "neverWorn": "Never worn"
+    }
   }
 }

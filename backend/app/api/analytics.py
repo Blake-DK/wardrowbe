@@ -7,19 +7,25 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, computed_field
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.database import DbSession
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitSource
+from app.models.outfit import Outfit, OutfitItem
 from app.models.user import User
-from app.services.outfit_model import (
-    accepted_clause,
-    average_rating_query,
-    rejected_clause,
+from app.services.outfit_model import accepted_clause, rejected_clause
+from app.services.outfit_service import OutfitService
+from app.services.person_stats import (
+    answered_by_suggestion,
+    most_worn_items,
+    not_worn_lately_items,
+    person_stats,
+    top_rated_looks,
 )
 from app.utils.auth import get_current_user
 from app.utils.clothing import WardrobeComposition, count_composition
 from app.utils.signed_urls import sign_optional
+from app.utils.timezone import get_user_today
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -71,6 +77,8 @@ class WardrobeStats(BaseModel):
     acceptance_rate: float | None
     average_rating: float | None
     total_wears: int
+    # Days a look was worn (person_stats), the same number the family feed shows.
+    looks_worn: int = 0
 
 
 class SpendingGroup(BaseModel):
@@ -86,11 +94,32 @@ class SpendingByType(SpendingGroup):
     type: str
 
 
+class ItemCostPerWear(BaseModel):
+    id: UUID
+    name: str | None
+    type: str
+    thumbnail_path: str | None
+    price: float
+    wear_count: int
+    # The price split over its wears; an item never worn counts as one wear.
+    cost_per_wear: float
+
+    @computed_field
+    @property
+    def thumbnail_url(self) -> str | None:
+        return sign_optional(self.thumbnail_path)
+
+
 class SpendingStats(BaseModel):
     # Over the items still in the wardrobe that have a purchase price.
     total: float
     priced_items: int
     average: float | None
+    # Total spent on the priced items over their total wears; None until one of them is worn.
+    cost_per_wear: float | None = None
+    # Lowest cost per wear first (worn items only), and highest first.
+    best_value: list[ItemCostPerWear] = []
+    least_value: list[ItemCostPerWear] = []
     # Oldest year first; priced items without a purchase date are in undated_*.
     by_year: list[SpendingByYear]
     undated_total: float
@@ -145,6 +174,8 @@ class AnalyticsResponse(BaseModel):
     most_worn: list[WearStats]
     least_worn: list[WearStats]
     never_worn: list[WearStats]
+    # In the wardrobe but not worn for person_stats.NOT_WORN_DAYS.
+    not_worn_lately: list[WearStats] = []
     acceptance_trend: list[AcceptanceRateTrend]
     spending: SpendingStats
     # English sentences, kept for clients that predate insight_items.
@@ -170,11 +201,6 @@ def composition_insights(c: WardrobeComposition) -> list[Insight]:
         if ratio < 0.5:
             return [Insight(key="insightMoreBottomsThanTops")]
     return []
-
-
-def answered_by_suggestion(clause):
-    # The acceptance rate is about suggestions: a look built by hand is always "accepted".
-    return and_(Outfit.source != OutfitSource.manual, clause)
 
 
 @router.get("", response_model=AnalyticsResponse)
@@ -219,36 +245,26 @@ async def get_analytics(
         func.count(Outfit.id).label("total"),
         func.sum(case((Outfit.created_at >= week_ago, 1), else_=0)).label("this_week"),
         func.sum(case((Outfit.created_at >= month_ago, 1), else_=0)).label("this_month"),
-        func.sum(case((answered_by_suggestion(accepted_clause()), 1), else_=0)).label("accepted"),
-        func.sum(case((answered_by_suggestion(rejected_clause()), 1), else_=0)).label("rejected"),
     ).where(Outfit.user_id == current_user.id)
 
-    outfits_result = await db.execute(outfits_query)
-    outfits_row = outfits_result.one()
-
+    outfits_row = (await db.execute(outfits_query)).one()
     total_outfits = outfits_row.total or 0
     outfits_this_week = outfits_row.this_week or 0
-    outfits_this_month = outfits_row.this_month or 0
-    accepted = outfits_row.accepted or 0
-    rejected = outfits_row.rejected or 0
 
-    responded = accepted + rejected
-    acceptance_rate = (accepted / responded * 100) if responded > 0 else None
-
-    # Average rating from feedback table
-    rating_result = await db.execute(average_rating_query(current_user.id))
-    avg_rating_raw = rating_result.scalar()
-    average_rating = round(float(avg_rating_raw), 2) if avg_rating_raw is not None else None
+    # Acceptance, rating and looks worn: the definitions the family feed uses too.
+    stats = await person_stats(db, current_user.id)
+    acceptance_rate = stats.acceptance_rate
 
     wardrobe_stats = WardrobeStats(
         total_items=total_items,
         items_by_status=items_by_status,
         total_outfits=total_outfits,
         outfits_this_week=outfits_this_week,
-        outfits_this_month=outfits_this_month,
-        acceptance_rate=round(acceptance_rate, 1) if acceptance_rate is not None else None,
-        average_rating=average_rating,
+        outfits_this_month=outfits_row.this_month or 0,
+        acceptance_rate=acceptance_rate,
+        average_rating=stats.average_rating,
         total_wears=total_wears,
+        looks_worn=stats.looks_worn,
     )
 
     # === Color Distribution ===
@@ -327,18 +343,12 @@ async def get_analytics(
             q = q.order_by(ClothingItem.wear_count.asc())
         return q.limit(limit)
 
-    most_worn_result = await db.execute(wear_stats_query(order_desc=True, limit=5))
-    most_worn = [
-        WearStats(
-            id=item.id,
-            name=item.name,
-            type=item.type,
-            primary_color=item.primary_color,
-            thumbnail_path=item.thumbnail_path,
-            wear_count=item.wear_count,
-            last_worn_at=item.last_worn_at,
+    most_worn = [wear_stats(item) for item in await most_worn_items(db, current_user.id, limit=5)]
+    not_worn_lately = [
+        wear_stats(item)
+        for item in await not_worn_lately_items(
+            db, current_user.id, get_user_today(current_user), limit=5
         )
-        for item in most_worn_result.scalars().all()
     ]
 
     least_worn_result = await db.execute(wear_stats_query(order_desc=False, limit=5))
@@ -476,10 +486,23 @@ async def get_analytics(
         most_worn=most_worn,
         least_worn=least_worn,
         never_worn=never_worn,
+        not_worn_lately=not_worn_lately,
         acceptance_trend=acceptance_trend,
         spending=spending,
         insights=[insight_text_en(insight) for insight in insights],
         insight_items=insights,
+    )
+
+
+def wear_stats(item: ClothingItem) -> WearStats:
+    return WearStats(
+        id=item.id,
+        name=item.name,
+        type=item.type,
+        primary_color=item.primary_color,
+        thumbnail_path=item.thumbnail_path,
+        wear_count=item.wear_count,
+        last_worn_at=item.last_worn_at,
     )
 
 
@@ -523,10 +546,14 @@ async def spending_stats(db: AsyncSession, user_id: UUID) -> SpendingStats:
             sums[1] += count
 
     undated = years.pop(None, [Decimal(0), 0])
+    cost_per_wear, best_value, least_value = await _cost_per_wear(db, user_id)
     return SpendingStats(
         total=_money(total),
         priced_items=priced_items,
         average=_money(total / priced_items) if priced_items else None,
+        cost_per_wear=cost_per_wear,
+        best_value=best_value,
+        least_value=least_value,
         by_year=[
             SpendingByYear(year=y, total=_money(amount), count=count)
             for y, (amount, count) in sorted(years.items())
@@ -539,4 +566,170 @@ async def spending_stats(db: AsyncSession, user_id: UUID) -> SpendingStats:
             # Items bought for nothing (gifts) still count above, but a 0.00 row says nothing.
             if _money(amount) > 0
         ],
+    )
+
+
+async def _cost_per_wear(
+    db: AsyncSession, user_id: UUID, limit: int = 5
+) -> tuple[float | None, list[ItemCostPerWear], list[ItemCostPerWear]]:
+    # The same items as the spending totals: priced and still in the wardrobe.
+    items = (
+        (
+            await db.execute(
+                select(ClothingItem).where(
+                    ClothingItem.user_id == user_id,
+                    ClothingItem.purchase_price.isnot(None),
+                    ClothingItem.purchase_price > 0,
+                    ClothingItem.is_archived.is_(False),
+                    ClothingItem.status != ItemStatus.archived,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    total = sum((Decimal(item.purchase_price) for item in items), Decimal(0))
+    wears = sum(item.wear_count for item in items)
+    rows = [
+        ItemCostPerWear(
+            id=item.id,
+            name=item.name,
+            type=item.type,
+            thumbnail_path=item.thumbnail_path,
+            price=_money(item.purchase_price),
+            wear_count=item.wear_count,
+            cost_per_wear=_money(Decimal(item.purchase_price) / max(item.wear_count, 1)),
+        )
+        for item in items
+    ]
+    best = sorted((r for r in rows if r.wear_count), key=lambda r: (r.cost_per_wear, str(r.id)))
+    least = sorted(rows, key=lambda r: (-r.cost_per_wear, str(r.id)))
+    return (_money(total / wears) if wears else None), best[:limit], least[:limit]
+
+
+# --- The family feed's stats and rankings ------------------------------------------------------
+
+
+class FamilyPersonStats(BaseModel):
+    user_id: UUID
+    display_name: str
+    avatar_url: str | None
+    looks_accepted: int
+    looks_answered: int
+    looks_worn: int
+    average_rating: float | None
+    acceptance_rate: float | None
+    most_worn: list[WearStats]
+    not_worn_lately: list[WearStats]
+
+
+class FamilyTopLook(BaseModel):
+    outfit_id: UUID
+    user_id: UUID
+    occasion: str
+    average_rating: float
+    ratings: int
+    thumbnail_urls: list[str]
+
+
+class LeaderboardEntry(BaseModel):
+    user_id: UUID
+    value: float
+
+
+class FamilyStatsResponse(BaseModel):
+    members: list[FamilyPersonStats]
+    top_rated_looks: list[FamilyTopLook]
+    # Since month_start (the first of this month, in the asking person's time zone); highest
+    # first, people with nothing this month left out.
+    month_start: date
+    most_worn_this_month: list[LeaderboardEntry]
+    best_rating_this_month: list[LeaderboardEntry]
+
+
+@router.get("/family", response_model=FamilyStatsResponse)
+async def get_family_stats(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    member_id: UUID | None = Query(None, description="Only this family member"),
+) -> FamilyStatsResponse:
+    """The numbers Insights shows, side by side for everyone in the family."""
+    service = OutfitService(db)
+    # Refuses someone without a family, or a member_id from another family.
+    await service.verify_family_access(current_user, member_id or current_user.id)
+    query = select(User).where(
+        User.family_id == current_user.family_id,
+        User.is_active == True,  # noqa: E712
+    )
+    if member_id:
+        query = query.where(User.id == member_id)
+    people = list((await db.execute(query.order_by(User.display_name, User.id))).scalars())
+
+    today = get_user_today(current_user)
+    month_start = today.replace(day=1)
+    members: list[FamilyPersonStats] = []
+    worn_month: list[LeaderboardEntry] = []
+    rating_month: list[LeaderboardEntry] = []
+    for person in people:
+        await service.verify_family_access(current_user, person.id)
+        stats = await person_stats(db, person.id)
+        members.append(
+            FamilyPersonStats(
+                user_id=person.id,
+                display_name=person.display_name,
+                avatar_url=person.avatar_url,
+                looks_accepted=stats.looks_accepted,
+                looks_answered=stats.looks_answered,
+                looks_worn=stats.looks_worn,
+                average_rating=stats.average_rating,
+                acceptance_rate=stats.acceptance_rate,
+                most_worn=[wear_stats(i) for i in await most_worn_items(db, person.id)],
+                not_worn_lately=[
+                    wear_stats(i) for i in await not_worn_lately_items(db, person.id, today)
+                ],
+            )
+        )
+        month = await person_stats(db, person.id, since=month_start)
+        if month.looks_worn:
+            worn_month.append(LeaderboardEntry(user_id=person.id, value=month.looks_worn))
+        if month.average_rating is not None:
+            rating_month.append(LeaderboardEntry(user_id=person.id, value=month.average_rating))
+
+    looks = await top_rated_looks(db, [p.id for p in people])
+    outfits = {
+        o.id: o
+        for o in (
+            await db.execute(
+                select(Outfit)
+                .where(Outfit.id.in_([look.outfit_id for look in looks]))
+                .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
+            )
+        ).scalars()
+    }
+    top_looks = [
+        FamilyTopLook(
+            outfit_id=look.outfit_id,
+            user_id=look.user_id,
+            occasion=outfits[look.outfit_id].occasion,
+            average_rating=look.average_rating,
+            ratings=look.ratings,
+            thumbnail_urls=[
+                url
+                for oi in sorted(outfits[look.outfit_id].items, key=lambda oi: oi.position)
+                if oi.item is not None and (url := sign_optional(oi.item.thumbnail_path))
+            ][:4],
+        )
+        for look in looks
+        if look.outfit_id in outfits
+    ]
+
+    def ranked(entries: list[LeaderboardEntry]) -> list[LeaderboardEntry]:
+        return sorted(entries, key=lambda e: -e.value)
+
+    return FamilyStatsResponse(
+        members=members,
+        top_rated_looks=top_looks,
+        month_start=month_start,
+        most_worn_this_month=ranked(worn_month),
+        best_rating_this_month=ranked(rating_month),
     )

@@ -54,7 +54,21 @@
       "undated": "Plus {amount} without a purchase date ({count, plural, one {# item} other {# items}})"
     },
     "itemCount": "{count, plural, one {# item} other {# items}}",
-    "noData": "No data available"
+    "noData": "No data available",
+    "costPerWear": {
+      "title": "Cost per wear",
+      "description": "Spent on priced items, split over their wears",
+      "noData": "Wear an item with a price to see this",
+      "perWear": "{amount} a wear",
+      "bestValue": {
+        "title": "Best value",
+        "description": "Lowest cost per wear"
+      },
+      "leastValue": {
+        "title": "Worth wearing more",
+        "description": "Highest cost per wear (never worn counts as one wear)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "Your wardrobe insights and statistics",
   "title": "Analytics",
-  "wearCount": "{count}x"
+  "wearCount": "{count}x",
+  "sections": {
+    "wear": {
+      "title": "What you wear and what you don't",
+      "description": "Your clothes by how often you wear them.",
+      "totalWearsDescription": "Wears logged across all your clothes",
+      "notWornLately": {
+        "title": "Not worn in a long time",
+        "description": "Not worn for 3 months or more",
+        "noData": "You've worn everything lately."
+      }
+    },
+    "spending": {
+      "title": "Spending and cost per wear",
+      "description": "From the purchase prices on your items."
+    },
+    "suggestions": {
+      "title": "How suggestions are going",
+      "description": "What you accept, rate and wear.",
+      "averageRating": "Average rating",
+      "noRatings": "Rate a look to see this",
+      "looksWorn": "Looks worn",
+      "looksWornDescription": "Days you wore a look"
+    }
+  }
 }

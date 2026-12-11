@@ -90,5 +90,10 @@
   "weatherTypeCold": "Freddo",
   "weatherTypeCool": "Fresco",
   "weatherTypeHot": "Caldo",
-  "weatherTypeMild": "Mite"
+  "weatherTypeMild": "Mite",
+  "sectionTitle": "Cosa ha imparato l'app",
+  "worstCombinations": {
+    "title": "Abbinamenti che non fanno per te",
+    "description": "Coppie di capi che continui a rifiutare"
+  }
 }

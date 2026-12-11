@@ -90,5 +90,10 @@
   "weatherTypeCold": "寒冷",
   "weatherTypeCool": "凉爽",
   "weatherTypeHot": "炎热",
-  "weatherTypeMild": "温和"
+  "weatherTypeMild": "温和",
+  "sectionTitle": "应用学到了什么",
+  "worstCombinations": {
+    "title": "不适合你的搭配",
+    "description": "你一再拒绝的单品组合"
+  }
 }

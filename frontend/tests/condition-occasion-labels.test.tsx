@@ -4,7 +4,7 @@ import { render, renderHook, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import LearningPage from '@/app/dashboard/insights/page'
+import { InsightsLearned as LearningPage } from '@/components/insights-learned'
 import {
   useOccasionLabel,
   useOccasionsMatching,

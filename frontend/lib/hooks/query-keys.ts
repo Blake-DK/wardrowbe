@@ -49,7 +49,6 @@ export const queryKeys = {
   garmentDetection: (itemId: string) => ['garment-detection', itemId] as const,
   photoSuggestion: (itemId: string) => ['photo-suggestion', itemId] as const,
   wardrobeGaps: ['wardrobe-gaps'] as const,
-  achievements: ['achievements'] as const,
   tryOn: {
     all: ['try-on'] as const,
     photo: ['try-on', 'photo'] as const,
@@ -108,6 +107,7 @@ export const queryKeys = {
   analytics: {
     all: ANALYTICS,
     summary: (days: number) => [...ANALYTICS, days] as const,
+    family: [...ANALYTICS, 'family'] as const,
   },
   learning: {
     all: LEARNING,

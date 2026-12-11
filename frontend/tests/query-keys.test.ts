@@ -25,7 +25,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['washHistory', queryKeys.washHistory('i1'), ['wash-history', 'i1']],
     ['photoSuggestion', queryKeys.photoSuggestion('i1'), ['photo-suggestion', 'i1']],
     ['wardrobeGaps', queryKeys.wardrobeGaps, ['wardrobe-gaps']],
-    ['achievements', queryKeys.achievements, ['achievements']],
+    ['analytics.family', queryKeys.analytics.family, ['analytics', 'family']],
     ['tryOn.all', queryKeys.tryOn.all, ['try-on']],
     ['tryOn.photo', queryKeys.tryOn.photo, ['try-on', 'photo']],
     ['tryOn.list', queryKeys.tryOn.list('upper'), ['try-on', 'list', 'upper']],

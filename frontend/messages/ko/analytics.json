@@ -54,7 +54,21 @@
       "undated": "구매일 없는 {amount} 추가 ({count}개)"
     },
     "itemCount": "{count}개",
-    "noData": "데이터가 없습니다"
+    "noData": "데이터가 없습니다",
+    "costPerWear": {
+      "title": "착용당 비용",
+      "description": "가격이 있는 아이템의 지출을 착용 횟수로 나눈 값",
+      "noData": "가격이 있는 아이템을 입으면 표시돼요",
+      "perWear": "1회 {amount}",
+      "bestValue": {
+        "title": "가성비 좋은 옷",
+        "description": "착용당 비용이 가장 낮음"
+      },
+      "leastValue": {
+        "title": "더 입으면 좋은 옷",
+        "description": "착용당 비용이 가장 높음(입지 않은 옷은 1회로 계산)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "옷장 인사이트와 통계",
   "title": "분석",
-  "wearCount": "{count}회"
+  "wearCount": "{count}회",
+  "sections": {
+    "wear": {
+      "title": "자주 입는 옷과 입지 않는 옷",
+      "description": "얼마나 자주 입는지로 본 옷.",
+      "totalWearsDescription": "모든 옷에 기록된 착용 횟수",
+      "notWornLately": {
+        "title": "오랫동안 입지 않은 옷",
+        "description": "3개월 이상 입지 않음",
+        "noData": "최근에 모든 옷을 입었어요."
+      }
+    },
+    "spending": {
+      "title": "지출과 착용당 비용",
+      "description": "아이템의 구매 가격 기준."
+    },
+    "suggestions": {
+      "title": "추천 현황",
+      "description": "수락하고 평가하고 입은 것.",
+      "averageRating": "평균 평점",
+      "noRatings": "룩을 평가하면 표시돼요",
+      "looksWorn": "입은 룩",
+      "looksWornDescription": "룩을 입은 날"
+    }
+  }
 }

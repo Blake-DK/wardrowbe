@@ -121,6 +121,8 @@ class LearningInsightsResponse(BaseModel):
 
     profile: LearningProfileResponse
     best_pairs: list[ItemPairResponse]
+    # Pairs that keep being turned down, worst first.
+    worst_pairs: list[ItemPairResponse] = []
     insights: list[InsightResponse]
     preference_suggestions: dict
 
@@ -225,17 +227,22 @@ async def get_learning_insights(
     profile_response = _profile_response(profile)
 
     # Get best item pairs
-    best_pairs_data = await learning_service.get_best_item_pairs(current_user.id, limit=10)
-    best_pairs = [
-        ItemPairResponse(
-            item1=pair["item1"],
-            item2=pair["item2"],
-            compatibility_score=pair["compatibility_score"],
-            times_paired=pair["times_paired"],
-            times_accepted=pair["times_accepted"],
-        )
-        for pair in best_pairs_data
-    ]
+    def pair_responses(pairs: list[dict]) -> list[ItemPairResponse]:
+        return [
+            ItemPairResponse(
+                item1=pair["item1"],
+                item2=pair["item2"],
+                compatibility_score=pair["compatibility_score"],
+                times_paired=pair["times_paired"],
+                times_accepted=pair["times_accepted"],
+            )
+            for pair in pairs
+        ]
+
+    best_pairs = pair_responses(await learning_service.get_best_item_pairs(current_user.id))
+    worst_pairs = pair_responses(
+        await learning_service.get_best_item_pairs(current_user.id, limit=5, worst=True)
+    )
 
     # Get active insights
     active_insights = await learning_service.get_active_insights(current_user.id)
@@ -247,6 +254,7 @@ async def get_learning_insights(
     return LearningInsightsResponse(
         profile=profile_response,
         best_pairs=best_pairs,
+        worst_pairs=worst_pairs,
         insights=insights,
         preference_suggestions=suggestions,
     )

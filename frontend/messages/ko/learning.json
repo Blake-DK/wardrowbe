@@ -90,5 +90,10 @@
   "weatherTypeCold": "추움",
   "weatherTypeCool": "쌀쌀함",
   "weatherTypeHot": "더움",
-  "weatherTypeMild": "온화함"
+  "weatherTypeMild": "온화함",
+  "sectionTitle": "앱이 배운 것",
+  "worstCombinations": {
+    "title": "맞지 않는 조합",
+    "description": "계속 거절하는 아이템 조합"
+  }
 }

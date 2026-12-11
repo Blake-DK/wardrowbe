@@ -92,7 +92,7 @@ def _is_worn():
     return and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
 
 
-def _wears() -> Subquery:
+def wears_subquery() -> Subquery:
     # An outfit's wears are its own worn record, the worn copies "Wear today" made of it before
     # outfit_wears existed, and the rows it writes there now.
     own = (
@@ -121,7 +121,7 @@ def _order_clauses(sort: OutfitSort | None) -> list:
     default = [Outfit.created_at.desc(), Outfit.id.asc()]
     if sort is None:
         return default
-    wears = _wears()
+    wears = wears_subquery()
     count, last_worn_at = _wear_aggregates(wears)
     belongs_to_outfit = wears.c.outfit_id == Outfit.id
     wear_count = select(count).where(belongs_to_outfit).scalar_subquery()
@@ -241,7 +241,7 @@ class OutfitService:
             clauses.append(worn if filters.worn else ~worn)
 
         if filters.not_worn is not None:
-            wears = _wears()
+            wears = wears_subquery()
             ever_worn = exists().where(wears.c.outfit_id == Outfit.id)
             clauses.append(~ever_worn if filters.not_worn else ever_worn)
 
@@ -324,7 +324,7 @@ class OutfitService:
         ids = list(dict.fromkeys(outfit_ids))
         if not ids:
             return {}
-        wears = _wears()
+        wears = wears_subquery()
         result = await self.db.execute(
             select(wears.c.outfit_id, *_wear_aggregates(wears))
             .where(wears.c.outfit_id.in_(ids))
