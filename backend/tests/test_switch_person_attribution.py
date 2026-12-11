@@ -1,6 +1,8 @@
 """Switch person records who really acted, keeps it out of the owner's learning, and is refused
 to a child."""
 
+from datetime import date
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -19,17 +21,23 @@ from tests.test_family_wardrobe import _item, _user
 from tests.test_switch_person import _as, _family_with_member
 
 
-async def _outfit(db_session, user_id, status=OutfitStatus.pending) -> Outfit:
+async def _outfit(db_session, user_id, status=OutfitStatus.pending, scheduled_for=None) -> Outfit:
     items = [_item(user_id, "Plain top"), _item(user_id, "Dark jeans")]
     db_session.add_all(items)
     outfit = Outfit(
-        user_id=user_id, occasion="casual", status=status, source=OutfitSource.on_demand
+        user_id=user_id,
+        occasion="casual",
+        status=status,
+        source=OutfitSource.on_demand,
+        scheduled_for=scheduled_for,
     )
     db_session.add(outfit)
     await db_session.flush()
     for position, item in enumerate(items):
         db_session.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=position))
     await db_session.commit()
+    # Each request loads its own copy, as it would in its own session.
+    db_session.expunge_all()
     return outfit
 
 
@@ -114,6 +122,7 @@ async def test_wears_and_washes_logged_while_switched_record_the_real_person(
     mine = _item(test_user.id, "Cotton shirt")
     db_session.add_all([theirs, mine])
     await db_session.commit()
+    db_session.expunge_all()
     headers = _as(auth_headers, member.id)
 
     wore = await client.post(f"/api/v1/items/{theirs.id}/wear", headers=headers, json={})
@@ -140,7 +149,9 @@ async def test_a_family_rating_given_while_switched_records_the_real_person(
     other = _user(test_user.family_id)
     db_session.add(other)
     await db_session.flush()
-    outfit = await _outfit(db_session, other.id, status=OutfitStatus.accepted)
+    outfit = await _outfit(
+        db_session, other.id, status=OutfitStatus.accepted, scheduled_for=date.today()
+    )
 
     response = await client.post(
         f"/api/v1/outfits/{outfit.id}/family-rating",

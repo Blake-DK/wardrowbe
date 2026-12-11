@@ -23,9 +23,13 @@ export function ActedBy({
   kind: ActedByKind;
   className?: string;
 }) {
+  if (!id) return null;
+  return <ActedByName id={id} kind={kind} className={className} />;
+}
+
+function ActedByName({ id, kind, className }: { id: string; kind: ActedByKind; className: string }) {
   const t = useTranslations('common.actedBy');
   const { data: family } = useFamily();
-  if (!id) return null;
   const name = family?.members.find((m) => m.id === id)?.display_name ?? t('someone');
   return <span className={className}>{t(kind, { name })}</span>;
 }
