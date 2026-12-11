@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
@@ -9,15 +9,28 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status })
 }
 
+const ITEMS = [
+  { id: 'jeans', type: 'jeans', name: 'Blue jeans', status: 'ready', thumbnail_url: '/j.jpg' },
+  { id: 'tee', type: 't-shirt', name: 'White tee', status: 'ready', thumbnail_url: '/t.jpg' },
+]
+
 const PHOTO = { image_url: '/api/v1/images/u/try-on/a.jpg', medium_url: null, updated_at: null }
 
 function serve({ enabled, photo }: { enabled: boolean; photo: unknown }) {
-  vi.mocked(global.fetch).mockImplementation(async (input) => {
+  vi.mocked(global.fetch).mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.startsWith('/api/v1/health/features')) {
       return json({ background_removal: false, max_upload_size_mb: 10, try_on_enabled: enabled })
     }
     if (url.startsWith('/api/v1/users/me/try-on-photo')) return json(photo)
+    if (url.startsWith('/api/v1/items?') || url === '/api/v1/items') {
+      return json({ items: ITEMS, total: 2, page: 1, page_size: 50, has_more: false })
+    }
+    if (url.startsWith('/api/v1/items/')) return json([])
+    if (url.includes('/defaults')) return json({ category: 'upper', arms: 'repaint' })
+    if (url.startsWith('/api/v1/try-on-picks') && init?.method === 'POST') {
+      return json({ id: 'p1', outfit_id: null, item_names: [], status: 'pending', garments: 0, done: 0 })
+    }
     if (url.startsWith('/api/v1/try-on')) return json([])
     return json({})
   })
@@ -72,6 +85,30 @@ describe('try-on', () => {
     expect(await screen.findByText('garment.fromWardrobe')).toBeInTheDocument()
     expect(screen.getByText('garment.upload')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'generate' })).toBeDisabled()
+  })
+
+  it('tries several picked items on together, each where its type says', async () => {
+    serve({ enabled: true, photo: PHOTO })
+    wrap(<TryOnView />)
+    expect(await screen.findByText('garment.pickHint')).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByAltText('Blue jeans'))
+    fireEvent.click(screen.getByAltText('White tee'))
+
+    expect(await screen.findByText('garment.several')).toBeInTheDocument()
+    // Where it goes and the arms come from each item's type, so the settings are hidden.
+    expect(screen.getByText('category.label').closest('.hidden')).not.toBeNull()
+    const generate = screen.getByRole('button', { name: 'generate' })
+    await waitFor(() => expect(generate).toBeEnabled())
+    fireEvent.click(generate)
+
+    await waitFor(() => {
+      const call = vi
+        .mocked(global.fetch)
+        .mock.calls.find(([input, init]) => String(input).includes('/try-on-picks') && init?.method === 'POST')
+      expect(call).toBeDefined()
+      expect(JSON.parse(String(call![1]!.body))).toEqual({ item_ids: ['jeans', 'tee'] })
+    })
   })
 
   it.each([

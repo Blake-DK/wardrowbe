@@ -24,8 +24,15 @@ Settings card and the item window's Try on button are hidden, and the API answer
   | Suits | overall | repaint |
   | Shoes, socks, bags, accessories, underwear | not offered | |
 
+- **Several items at once**: pick two or more wardrobe items (up to 8) and Generate tries them on
+  together, like a saved look: each goes where its type says, tops and bottoms first, then
+  jackets and coats; shoes, bags and accessories are left out. The where-it-goes and arms
+  settings are hidden while more than one item is picked. The result card counts the garments
+  ("2 of 3") and a notification says when it is ready. These are `outfit_try_ons` rows with no
+  outfit and the picked `item_ids` (`POST /try-on-picks`, listed by `GET /try-on-picks`, deleted
+  by `DELETE /try-on-picks/{id}`).
 - **History** tab: each try-on with its status, where it goes, date and render time; filter by
-  where it goes; delete.
+  where it goes (items tried on together show under All, named by their items); delete.
 - **Item window**: a Try on button that opens the page with that item chosen.
 
 ## Privacy
