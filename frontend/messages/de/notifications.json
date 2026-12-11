@@ -103,6 +103,7 @@
       "title": "Zeitpläne, in denen du bist",
       "description": "Zeitpläne von Familienmitgliedern, die auch dich einkleiden. Du bekommst deinen eigenen Look und deine eigene Benachrichtigung.",
       "whose": "Zeitplan von {name}, {day}",
+      "none": "Noch hat dich niemand in einen Zeitplan aufgenommen. Sobald dich jemand in seinem anhakt, erscheint er hier.",
       "takeMeOff": "Mich austragen",
       "takenOff": "Du bist aus dem Zeitplan ausgetragen",
       "takeOffFailed": "Austragen aus dem Zeitplan fehlgeschlagen"

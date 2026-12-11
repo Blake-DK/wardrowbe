@@ -88,6 +88,7 @@
     "feelsLikeInline": "（體感 {temp}°）",
     "rainChance": "{chance}% 降雨機率",
     "windSpeed": "{speed} km/h",
+    "forecastFor": "{day}的天氣預報",
     "whenSuggested": "推薦時的天氣（{time}）"
   },
   "weatherHints": {

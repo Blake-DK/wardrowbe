@@ -57,6 +57,12 @@ export function upcomingDays(today: string, count = 7): string[] {
   return Array.from({ length: count }, (_, i) => formatDateKey(new Date(year, month - 1, day + i)));
 }
 
+// For messages that put the day in a sentence: "for tomorrow", not "on Tomorrow".
+export type DayWhen = 'today' | 'tomorrow' | 'other';
+export function dayWhen(index: number): DayWhen {
+  return index === 0 ? 'today' : index === 1 ? 'tomorrow' : 'other';
+}
+
 // t is the 'outfits.week' translator.
 export function dayTitle(day: string, index: number, locale: string, t: Translator): string {
   if (index === 0) return t('today');
@@ -101,11 +107,13 @@ function SuggestButton({
 function SavedLookPicker({
   day,
   title,
+  when,
   open,
   onClose,
 }: {
   day: string;
   title: string;
+  when: DayWhen;
   open: boolean;
   onClose: () => void;
 }) {
@@ -121,7 +129,7 @@ function SavedLookPicker({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('pickSavedLook')}</DialogTitle>
-          <DialogDescription>{t('pickSavedLookDescription', { day: title })}</DialogDescription>
+          <DialogDescription>{t('pickSavedLookDescription', { day: title, when })}</DialogDescription>
         </DialogHeader>
         {isLoading ? (
           <Skeleton className="h-24 w-full" />
@@ -140,7 +148,7 @@ function SavedLookPicker({
                       { outfitId: look.id, day },
                       {
                         onSuccess: () => {
-                          toast.success(t('planned', { day: title }));
+                          toast.success(t('planned', { day: title, when }));
                           onClose();
                         },
                         onError: (error) => toast.error(describeError(error, t('planFailed'))),
@@ -277,13 +285,14 @@ function DayCard({ day, index }: { day: WeekDay; index: number }) {
         <MatchDialog
           day={day.day}
           dayTitle={title}
+          dayWhen={dayWhen(index)}
           occasion={occasion}
           onClose={() => setMatching(false)}
         />
       )}
       {/* Mounted only while open, so the saved looks load only when asked for. */}
       {picking && (
-        <SavedLookPicker day={day.day} title={title} open onClose={() => setPicking(false)} />
+        <SavedLookPicker day={day.day} title={title} when={dayWhen(index)} open onClose={() => setPicking(false)} />
       )}
     </Card>
   );

@@ -187,15 +187,18 @@ export function OutfitGroupView({ groupId }: { groupId: string }) {
                 {errorText(look.error_code) ?? t('noLook')}
               </p>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={again.isPending}
-              onClick={() => redo([look.member_id])}
-            >
-              <RefreshCw className="h-4 w-4 mr-1" />
-              {t('againFor', { name: look.display_name })}
-            </Button>
+            {/* An accepted look is kept: the backend makes no new one for it either. */}
+            {look.outfit?.status !== 'accepted' && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={again.isPending}
+                onClick={() => redo([look.member_id])}
+              >
+                <RefreshCw className="h-4 w-4 mr-1" />
+                {t('againFor', { name: look.display_name })}
+              </Button>
+            )}
           </section>
         ))}
       </div>

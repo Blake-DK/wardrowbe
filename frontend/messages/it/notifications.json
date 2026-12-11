@@ -103,6 +103,7 @@
       "title": "Programmazioni di cui fai parte",
       "description": "Programmazioni dei familiari che vestono anche te. Ricevi il tuo look e la tua notifica.",
       "whose": "Programmazione di {name}, {day}",
+      "none": "Nessuno ti ha ancora aggiunto al suo programma. Quando qualcuno ti spunta nel suo, compare qui.",
       "takeMeOff": "Toglimi",
       "takenOff": "Non fai più parte di quella programmazione",
       "takeOffFailed": "Impossibile toglierti dalla programmazione"
