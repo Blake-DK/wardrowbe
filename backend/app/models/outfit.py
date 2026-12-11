@@ -286,6 +286,13 @@ class UserFeedback(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 
+    # Why the person accepted or dismissed it (app/utils/answer_reasons.py), all optional.
+    reason_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    reason_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clothing_items.id", ondelete="SET NULL"), nullable=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     # Relationship

@@ -78,7 +78,7 @@
   "noPhotoYet": "尚無照片",
   "actedBy": {
     "accepted": "由{name}接受",
-    "rejected": "由{name}拒絕",
+    "rejected": "由{name}關閉",
     "skipped": "由{name}略過",
     "answered": "由{name}回覆",
     "feedback": "來自{name}的回饋",

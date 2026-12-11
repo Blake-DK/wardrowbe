@@ -194,5 +194,6 @@
   "PLAN_DATE_OUT_OF_RANGE": "Wähle einen Tag von heute bis in sechs Tagen.",
   "OUTFIT_GROUP_NOT_FOUND": "Diese abgestimmten Looks gibt es nicht mehr oder sie gehören einer anderen Familie.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Alle in abgestimmten Looks müssen zu deiner Familie gehören.",
-  "ACT_AS_CHILD": "Ein Kinderkonto kann nicht zu jemand anderem wechseln."
+  "ACT_AS_CHILD": "Ein Kinderkonto kann nicht zu jemand anderem wechseln.",
+  "REASON_ITEM_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zu diesem Outfit."
 }

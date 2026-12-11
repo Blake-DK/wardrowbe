@@ -4,9 +4,11 @@ import { ThumbsUp, ThumbsDown, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { askAnswerReason } from '@/components/answer-reason';
 import { useAcceptOutfit, useRejectOutfit, type Outfit } from '@/lib/hooks/use-outfits';
 
-// Dismiss / Accept while an outfit waits for an answer, then Rate once it is accepted.
+// Dismiss / Accept while an outfit waits for an answer, then Rate once it is accepted. One tap
+// answers; the optional reason is asked for afterwards (components/answer-reason.tsx).
 // Shared by the outfit cards, the outfit page and the dashboard so all vote the same way.
 export function OutfitVoting({ outfit, onFeedback }: { outfit: Outfit; onFeedback: () => void }) {
   const t = useTranslations('history.card');
@@ -36,6 +38,7 @@ export function VoteButtons({ outfit, compact = false }: { outfit: Outfit; compa
     try {
       await acceptOutfit.mutateAsync(outfit.id);
       toast.success(t('outfitAccepted'));
+      askAnswerReason(outfit, true);
     } catch {
       toast.error(t('acceptFailed'));
     }
@@ -45,6 +48,7 @@ export function VoteButtons({ outfit, compact = false }: { outfit: Outfit; compa
     try {
       await rejectOutfit.mutateAsync(outfit.id);
       toast.success(t('outfitDismissed'));
+      askAnswerReason(outfit, false);
     } catch {
       toast.error(t('dismissFailed'));
     }

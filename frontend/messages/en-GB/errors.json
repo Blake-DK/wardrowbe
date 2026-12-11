@@ -194,5 +194,6 @@
   "PLAN_DATE_OUT_OF_RANGE": "Pick a day from today to six days ahead.",
   "OUTFIT_GROUP_NOT_FOUND": "This matching set is gone or belongs to another family.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Everyone in a matching set must be in your family.",
-  "ACT_AS_CHILD": "A child's account can't switch to someone else."
+  "ACT_AS_CHILD": "A child's account can't switch to someone else.",
+  "REASON_ITEM_NOT_IN_OUTFIT": "That item isn't in this outfit."
 }

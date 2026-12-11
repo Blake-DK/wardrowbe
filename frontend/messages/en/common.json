@@ -78,7 +78,7 @@
   "noPhotoYet": "No photo yet",
   "actedBy": {
     "accepted": "Accepted by {name}",
-    "rejected": "Rejected by {name}",
+    "rejected": "Dismissed by {name}",
     "skipped": "Skipped by {name}",
     "answered": "Answered by {name}",
     "feedback": "Feedback from {name}",

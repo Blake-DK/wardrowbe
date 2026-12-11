@@ -282,5 +282,30 @@
     "againFailed": "无法再次建议，请稍后再试。",
     "notFound": "这个搭配组合已不存在或属于其他家庭。",
     "backToWeek": "返回本周"
+  },
+  "answerReason": {
+    "acceptTitle": "你喜欢哪一点？",
+    "dismissTitle": "为什么不要这套？",
+    "description": "你的回答已保存。原因可填可不填，会帮助以后的推荐。",
+    "reasons": "原因",
+    "whichItem": "哪一件？（可选）",
+    "noteLabel": "你的备注",
+    "notePlaceholder": "还有别的吗？（可选）",
+    "skip": "跳过",
+    "save": "保存原因",
+    "saved": "谢谢，原因已保存",
+    "saveFailed": "无法保存原因",
+    "codes": {
+      "go_well_together": "搭配得好",
+      "right_for_weather": "适合今天的天气",
+      "comfortable": "穿着舒服",
+      "other": "其他",
+      "dont_go_together": "搭配不协调",
+      "not_my_style": "不是我的风格",
+      "dont_like_item": "不喜欢其中一件",
+      "wrong_weather": "不适合今天的天气",
+      "wrong_occasion": "不适合这个场合",
+      "item_unavailable": "有一件在洗或不在手边"
+    }
   }
 }

@@ -29,7 +29,7 @@ from app.models.learning import (
     StyleInsight,
     UserLearningProfile,
 )
-from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
+from app.models.outfit import Outfit, OutfitItem, OutfitKind, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
 from app.services.outfit_model import answered_clause, given_by_owner, outfit_accepted
 from app.services.style_insights import RUN_KEY as AI_RUN_KEY
@@ -94,6 +94,40 @@ def _item_pairs(item_ids: Iterable[UUID]) -> set[tuple[UUID, UUID]]:
     return {tuple(sorted(pair)) for pair in combinations(set(item_ids), 2)}
 
 
+# How much an outfit's yes or no counts for one of its item pairs (decision 1, Accept or Dismiss
+# with a reason). These are the only pair-learning weights; a rating and a wear add their own
+# evidence beside the answer, as before.
+# - An answer on an outfit that was also rated or worn, or on a look the person built
+#   themself (Studio), counts in full, as it always has.
+# - A plain Accept or Dismiss of a suggestion, with nothing else, is a weak signal, weaker than
+#   a rating or a wear: on its own it moves the pair's score by 0.6 * PLAIN_ANSWER_WEIGHT.
+# - A Dismiss counts against the pairs only with no reason or a reason about the combination;
+#   "don't like this item" counts against that item's pairs only; a weather, occasion,
+#   unavailable-item or other reason teaches pairs nothing.
+# Feedback given on someone's behalf (Switch person) never gets here: see _HAS_PAIR_SIGNAL.
+FULL_ANSWER_WEIGHT = 1.0
+PLAIN_ANSWER_WEIGHT = 0.3
+DISMISS_REASONS_AGAINST_PAIRS = frozenset({None, "dont_go_together", "not_my_style"})
+
+
+def answer_weight(outfit: Outfit, feedback: UserFeedback, pair: tuple[UUID, UUID]) -> float:
+    """How much the outfit's answer counts for this pair; 0 when it says nothing about it."""
+    if feedback.accepted is None:
+        return 0.0
+    if feedback.accepted is False:
+        if feedback.reason_code == "dont_like_item":
+            if feedback.reason_item_id not in pair:
+                return 0.0
+        elif feedback.reason_code not in DISMISS_REASONS_AGAINST_PAIRS:
+            return 0.0
+    plain = (
+        outfit.kind in (None, OutfitKind.suggestion)
+        and feedback.rating is None
+        and feedback.worn_at is None
+    )
+    return PLAIN_ANSWER_WEIGHT if plain else FULL_ANSWER_WEIGHT
+
+
 def _is_positive_pair_signal(feedback: UserFeedback) -> bool:
     if feedback.worn_at is not None:
         return True
@@ -111,15 +145,28 @@ class _PairTally:
     total_rating_sum: int = 0
     rating_count: int = 0
     times_worn: int = 0
+    # The answers above, each weighted by answer_weight.
+    accepted_weight: float = 0.0
+    rejected_weight: float = 0.0
     occasion_performance: dict[str, dict[str, int]] = field(default_factory=dict)
     weather_performance: dict[str, dict[str, int]] = field(default_factory=dict)
 
-    def add(self, feedback: UserFeedback, occasion: str, temp_bucket: str | None) -> None:
+    def add(
+        self,
+        feedback: UserFeedback,
+        occasion: str,
+        temp_bucket: str | None,
+        weight: float = FULL_ANSWER_WEIGHT,
+    ) -> None:
+        if not weight and feedback.rating is None and feedback.worn_at is None:
+            return
         self.times_paired += 1
-        if feedback.accepted is True:
+        if weight and feedback.accepted is True:
             self.times_accepted += 1
-        elif feedback.accepted is False:
+            self.accepted_weight += weight
+        elif weight and feedback.accepted is False:
             self.times_rejected += 1
+            self.rejected_weight += weight
         if feedback.rating is not None:
             self.total_rating_sum += feedback.rating
             self.rating_count += 1
@@ -351,7 +398,12 @@ class LearningService:
             temp = (outfit.weather_data or {}).get("temperature")
             bucket = self._get_temp_bucket(temp) if temp is not None else None
             for pair in _item_pairs(outfit_item_ids) & tallies.keys():
-                tallies[pair].add(outfit.feedback, outfit.occasion, bucket)
+                tallies[pair].add(
+                    outfit.feedback,
+                    outfit.occasion,
+                    bucket,
+                    answer_weight(outfit, outfit.feedback, pair),
+                )
 
         empty = [pair for pair, tally in tallies.items() if tally.times_paired == 0]
         for start in range(0, len(empty), _PAIR_WRITE_BATCH):
@@ -439,10 +491,13 @@ class LearningService:
         if pair.times_paired < self.MIN_PAIRS_FOR_SCORING:
             return Decimal("0.0")  # Not enough data
 
-        # Acceptance rate component
+        # Acceptance rate component: accepted / answered when every answer counts in full; weak
+        # answers (answer_weight) pull it less far from the neutral 0.5.
         total_responses = pair.times_accepted + pair.times_rejected
         if total_responses > 0:
-            acceptance_rate = pair.times_accepted / total_responses
+            acceptance_rate = 0.5 + (pair.accepted_weight - pair.rejected_weight) / (
+                2 * total_responses
+            )
         else:
             acceptance_rate = 0.5
 

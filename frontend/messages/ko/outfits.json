@@ -282,5 +282,30 @@
     "againFailed": "다시 제안하지 못했어요. 잠시 후 다시 시도하세요.",
     "notFound": "이 맞춘 세트는 없거나 다른 가족의 것이에요.",
     "backToWeek": "주간으로 돌아가기"
+  },
+  "answerReason": {
+    "acceptTitle": "어떤 점이 좋았나요?",
+    "dismissTitle": "왜 이 코디는 아닌가요?",
+    "description": "답변이 저장됐어요. 이유는 선택 사항이며 다음 추천에 도움이 돼요.",
+    "reasons": "이유",
+    "whichItem": "어떤 아이템인가요? (선택)",
+    "noteLabel": "메모",
+    "notePlaceholder": "더 하고 싶은 말이 있나요? (선택)",
+    "skip": "건너뛰기",
+    "save": "이유 저장",
+    "saved": "고마워요. 이유를 저장했어요",
+    "saveFailed": "이유를 저장하지 못했어요",
+    "codes": {
+      "go_well_together": "잘 어울려요",
+      "right_for_weather": "날씨에 맞아요",
+      "comfortable": "편해요",
+      "other": "기타",
+      "dont_go_together": "서로 안 어울려요",
+      "not_my_style": "제 스타일이 아니에요",
+      "dont_like_item": "마음에 안 드는 아이템이 있어요",
+      "wrong_weather": "날씨에 안 맞아요",
+      "wrong_occasion": "상황에 안 맞아요",
+      "item_unavailable": "세탁 중이거나 지금 없는 아이템이 있어요"
+    }
   }
 }

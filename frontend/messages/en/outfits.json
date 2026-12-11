@@ -282,5 +282,30 @@
     "againFailed": "Couldn't suggest again. Try again in a moment.",
     "notFound": "This matching set is gone or belongs to another family.",
     "backToWeek": "Back to the week"
+  },
+  "answerReason": {
+    "acceptTitle": "What did you like?",
+    "dismissTitle": "Why not this one?",
+    "description": "Your answer is saved. A reason is optional and helps future suggestions.",
+    "reasons": "Reasons",
+    "whichItem": "Which item? (optional)",
+    "noteLabel": "Your note",
+    "notePlaceholder": "Anything else? (optional)",
+    "skip": "Skip",
+    "save": "Save reason",
+    "saved": "Thanks, reason saved",
+    "saveFailed": "Couldn't save the reason",
+    "codes": {
+      "go_well_together": "They go well together",
+      "right_for_weather": "Right for the weather",
+      "comfortable": "Comfortable",
+      "other": "Something else",
+      "dont_go_together": "They don't go together",
+      "not_my_style": "Not my style",
+      "dont_like_item": "I don't like one item",
+      "wrong_weather": "Wrong for the weather",
+      "wrong_occasion": "Wrong for the occasion",
+      "item_unavailable": "An item is in the wash or not to hand"
+    }
   }
 }

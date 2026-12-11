@@ -194,5 +194,6 @@
   "PLAN_DATE_OUT_OF_RANGE": "Scegli un giorno da oggi a fra sei giorni.",
   "OUTFIT_GROUP_NOT_FOUND": "Questi look abbinati non esistono più o appartengono a un'altra famiglia.",
   "GROUP_MEMBER_NOT_IN_FAMILY": "Tutti nei look abbinati devono far parte della tua famiglia.",
-  "ACT_AS_CHILD": "L'account di un bambino non può passare a quello di qualcun altro."
+  "ACT_AS_CHILD": "L'account di un bambino non può passare a quello di qualcun altro.",
+  "REASON_ITEM_NOT_IN_OUTFIT": "Questo capo non fa parte di questo outfit."
 }

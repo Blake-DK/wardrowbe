@@ -282,5 +282,30 @@
     "againFailed": "Impossibile suggerire di nuovo. Riprova tra poco.",
     "notFound": "Questi look abbinati non esistono più o appartengono a un'altra famiglia.",
     "backToWeek": "Torna alla settimana"
+  },
+  "answerReason": {
+    "acceptTitle": "Cosa ti è piaciuto?",
+    "dismissTitle": "Perché non questo?",
+    "description": "La tua risposta è salvata. Un motivo è facoltativo e aiuta i prossimi suggerimenti.",
+    "reasons": "Motivi",
+    "whichItem": "Quale capo? (facoltativo)",
+    "noteLabel": "La tua nota",
+    "notePlaceholder": "Altro? (facoltativo)",
+    "skip": "Salta",
+    "save": "Salva motivo",
+    "saved": "Grazie, motivo salvato",
+    "saveFailed": "Impossibile salvare il motivo",
+    "codes": {
+      "go_well_together": "Stanno bene insieme",
+      "right_for_weather": "Adatto al meteo",
+      "comfortable": "Comodo",
+      "other": "Altro",
+      "dont_go_together": "Non stanno bene insieme",
+      "not_my_style": "Non è il mio stile",
+      "dont_like_item": "Non mi piace un capo",
+      "wrong_weather": "Non adatto al meteo",
+      "wrong_occasion": "Non adatto all'occasione",
+      "item_unavailable": "Un capo è a lavare o non a portata di mano"
+    }
   }
 }

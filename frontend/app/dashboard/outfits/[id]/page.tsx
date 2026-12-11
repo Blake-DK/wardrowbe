@@ -44,7 +44,7 @@ import { formatDate, formatRelativeDate } from '@/lib/utils';
 import { OUTFIT_TABS } from '@/lib/outfit-routes';
 import { OutfitVoting } from '@/components/outfit-voting';
 import { OutfitStatusIcon } from '@/components/outfit-status';
-import { ActedBy, answerKind } from '@/components/acted-by';
+import { ActedBy, answerKind, feedbackGivenBy } from '@/components/acted-by';
 import { FeedbackDialog } from '@/components/feedback-dialog';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
 import { useTryOnAvailable } from '@/lib/hooks/use-try-on';
@@ -185,9 +185,9 @@ export default function OutfitDetailPage() {
             <StarRatingDisplay value={outfit.feedback.rating} />
           </div>
         )}
-        {outfit.feedback?.given_by_id && (
+        {feedbackGivenBy(outfit.feedback) && (
           <p className="mt-1">
-            <ActedBy id={outfit.feedback.given_by_id} kind="feedback" />
+            <ActedBy id={feedbackGivenBy(outfit.feedback)} kind="feedback" />
           </p>
         )}
         <div className="mt-3 max-w-xs">

@@ -1,9 +1,17 @@
-from typing import Annotated
+from typing import Annotated, ClassVar
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.schemas.color import ColorList
+from app.utils.answer_reasons import (
+    ACCEPT_REASONS,
+    DISMISS_REASONS,
+    REASON_NOTE_MAX,
+    AcceptReason,
+    DismissReason,
+    reason_problem,
+)
 from app.utils.garment_vocabulary import OCCASIONS
 from app.utils.preference_defaults import DEFAULT_OCCASION
 from app.utils.scales import RATING_MAX, RATING_MIN
@@ -96,9 +104,48 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+    reason_code: str | None = Field(
+        None,
+        description=f"Why, with accepted: true one of {', '.join(ACCEPT_REASONS)}; "
+        f"false one of {', '.join(DISMISS_REASONS)}",
+    )
+    reason_note: str | None = Field(None, max_length=REASON_NOTE_MAX)
+    reason_item_id: UUID | None = Field(None, description="The item, with dont_like_item")
 
     @model_validator(mode="after")
     def _worn_answers_agree(self) -> "FeedbackRequest":
         if self.worn and self.actually_worn is False:
             raise ValueError("worn and actually_worn=false contradict each other")
+        problem = reason_problem(
+            self.accepted, self.reason_code, self.reason_item_id, self.reason_note
+        )
+        if problem:
+            raise ValueError(problem)
+        return self
+
+
+class _AnswerRequest(BaseModel):
+    """The optional reason sent with Accept or Dismiss; no body at all answers without one."""
+
+    accepted: ClassVar[bool]
+    reason_note: str | None = Field(None, max_length=REASON_NOTE_MAX)
+
+    def feedback(self) -> FeedbackRequest:
+        return FeedbackRequest(accepted=self.accepted, **self.model_dump())
+
+
+class AcceptRequest(_AnswerRequest):
+    accepted: ClassVar[bool] = True
+    reason_code: AcceptReason | None = None
+
+
+class DismissRequest(_AnswerRequest):
+    accepted: ClassVar[bool] = False
+    reason_code: DismissReason | None = None
+    reason_item_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _item_goes_with_its_reason(self) -> "DismissRequest":
+        if self.reason_item_id is not None and self.reason_code != "dont_like_item":
+            raise ValueError("reason_item_id goes only with reason_code dont_like_item")
         return self
