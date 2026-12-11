@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Shirt, LayoutGrid, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { OUTFITS_ROUTE } from '@/lib/nav';
+import { OUTFITS_ROUTE, SHOPPING_LIST_ROUTE } from '@/lib/nav';
 import { useTranslations } from 'next-intl';
 
 export function MobileNav() {
@@ -15,7 +15,7 @@ export function MobileNav() {
     { name: t('dashboard'), href: '/dashboard', icon: Home },
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
     { name: t('outfits'), href: OUTFITS_ROUTE, icon: LayoutGrid },
-    { name: t('shoppingList'), href: '/dashboard/gaps', icon: ShoppingBag },
+    { name: t('shoppingList'), href: SHOPPING_LIST_ROUTE, icon: ShoppingBag },
   ];
 
   return (

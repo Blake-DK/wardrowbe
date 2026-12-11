@@ -601,9 +601,9 @@
   },
   "gaps": {
     "title": "衣櫥缺口",
-    "description": "你可能缺少的基本單品，以及下次要買的購物清單。",
+    "description": "你可能缺少的基本單品，以及下次購物的靈感。",
     "listTitle": "購物清單",
-    "listEmpty": "清單還是空的。從下方加入基本單品，或自行輸入。",
+    "listEmpty": "清單還是空的。自行輸入，或從衣櫥缺口加入基本單品。",
     "addPlaceholder": "你想要的東西，例如深藍色毛衣",
     "add": "新增",
     "markBought": "已購買",
@@ -688,7 +688,9 @@
     "scanHint": "在店裡拍下吊牌，它會加入你的購物清單，我們會在網路上幫你找。",
     "scanReading": "正在讀取吊牌…",
     "scanAdded": "{title} 已加入購物清單。正在網路上搜尋…",
-    "scanFailed": "無法讀取吊牌。請把吊牌放平、對好焦後再試。"
+    "scanFailed": "無法讀取吊牌。請把吊牌放平、對好焦後再試。",
+    "listDescription": "你接下來想買的，以及最近買過的。",
+    "openList": "打開購物清單"
   },
   "duplicates": {
     "title": "可能的重複",

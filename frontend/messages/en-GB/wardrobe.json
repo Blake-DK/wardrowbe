@@ -601,9 +601,9 @@
   },
   "gaps": {
     "title": "Wardrobe gaps",
-    "description": "Basics you might be missing, and a shopping list for what to buy next.",
+    "description": "Basics you might be missing, and ideas for what to buy next.",
     "listTitle": "Shopping list",
-    "listEmpty": "Nothing on your list yet. Add a staple below or type something in.",
+    "listEmpty": "Nothing on your list yet. Type something in, or add a staple from Wardrobe gaps.",
     "addPlaceholder": "Something you want, like a navy jumper",
     "add": "Add",
     "markBought": "Bought",
@@ -688,7 +688,9 @@
     "scanHint": "Photograph a tag in the shop. It goes on your shopping list and we look for it online.",
     "scanReading": "Reading the tag…",
     "scanAdded": "{title} is on your shopping list. Looking for it online…",
-    "scanFailed": "Couldn't read the tag. Try again with the tag flat and in focus."
+    "scanFailed": "Couldn't read the tag. Try again with the tag flat and in focus.",
+    "listDescription": "What you want to buy next, and what you bought lately.",
+    "openList": "Open your shopping list"
   },
   "duplicates": {
     "title": "Possible duplicates",

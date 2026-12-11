@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Camera,
   Check,
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDescribeError } from '@/lib/errors';
+import { SHOPPING_LIST_ROUTE } from '@/lib/nav';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { useReadLabel, type LabelFields } from '@/lib/hooks/use-photo-matching';
 import { useAiTextEnabled, usePhotoSearchEnabled } from '@/lib/hooks/use-features';
@@ -448,13 +450,7 @@ function ShoppingList({ wants }: { wants: Want[] }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShoppingBag className="h-5 w-5" />
-          {t('listTitle')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-6">
         {canScan && <ScanTag />}
         <form onSubmit={add} className="flex gap-2">
           <Input
@@ -698,16 +694,29 @@ function Gaps({ gaps }: { gaps: GapRow[] }) {
   );
 }
 
-export function WardrobeGapsView() {
+// Wardrobe gaps and the Shopping list are two pages over the same data.
+function GapsDataPage({
+  title,
+  description,
+  action,
+  children,
+}: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+  children: (data: WardrobeGaps) => ReactNode;
+}) {
   const t = useTranslations('wardrobe.gaps');
   const { data, isLoading, isError } = useWardrobeGaps();
-  const ideasEnabled = useAiTextEnabled();
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('description')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        {action}
       </div>
       {isLoading ? (
         <div className="space-y-4">
@@ -717,13 +726,45 @@ export function WardrobeGapsView() {
       ) : isError || !data ? (
         <p className="text-destructive">{t('failed')}</p>
       ) : (
+        children(data)
+      )}
+    </div>
+  );
+}
+
+export function ShoppingListView() {
+  const t = useTranslations('wardrobe.gaps');
+  return (
+    <GapsDataPage title={t('listTitle')} description={t('listDescription')}>
+      {(data) => <ShoppingList wants={data.wants} />}
+    </GapsDataPage>
+  );
+}
+
+export function WardrobeGapsView() {
+  const t = useTranslations('wardrobe.gaps');
+  const ideasEnabled = useAiTextEnabled();
+
+  return (
+    <GapsDataPage
+      title={t('title')}
+      description={t('description')}
+      action={
+        <Button asChild variant="outline">
+          <Link href={SHOPPING_LIST_ROUTE}>
+            <ShoppingBag className="h-4 w-4 mr-1" />
+            {t('openList')}
+          </Link>
+        </Button>
+      }
+    >
+      {(data) => (
         <>
-          <ShoppingList wants={data.wants} />
           <Staples data={data} />
           <Gaps gaps={data.gaps} />
           {ideasEnabled && <Ideas />}
         </>
       )}
-    </div>
+    </GapsDataPage>
   );
 }
