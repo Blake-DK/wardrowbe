@@ -55,7 +55,9 @@ function OutfitTryOnBody({ outfitId, items }: { outfitId: string; items: OutfitI
         {running && (
           <p className="flex items-center gap-2 text-sm" role="status">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('outfit.progress', { done: row.done, total: row.garments })}
+            {row.garments
+              ? t('outfit.progress', { done: row.done, total: row.garments })
+              : t('outfit.starting')}
           </p>
         )}
         {running && <p className="text-xs text-muted-foreground">{t('outfit.hint')}</p>}

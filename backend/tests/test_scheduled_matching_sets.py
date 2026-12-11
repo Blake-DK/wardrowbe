@@ -24,7 +24,9 @@ BRIEF = GroupBrief("smart-casual", ["navy", "white"], None)
 
 
 def _fake_suggest(db_session, wardrobes, fail_for=()):
-    async def suggest(*, user, occasion, scheduled_date, group_brief, group_id, source):
+    async def suggest(
+        *, user, occasion, scheduled_date, group_brief, group_id, source, palette=None
+    ):
         if user.id in fail_for:
             raise InsufficientWardrobeError("few")
         outfit = await create_outfit(

@@ -163,6 +163,24 @@ async def test_deleted_by_is_the_person_who_pressed_delete_while_switched(
 
 
 @pytest.mark.asyncio
+async def test_the_list_loads_from_a_fresh_session(
+    client: AsyncClient, test_user, auth_headers, db_session
+):
+    # Live failed with 422 (MissingGreenlet on additional_images) when nothing was cached.
+    coat = _item(test_user.id, "Coat", "coat", deleted_at=datetime.now(UTC))
+    db_session.add(coat)
+    await db_session.commit()
+    coat_id = coat.id
+    db_session.expunge_all()
+
+    listed = await client.get(
+        "/api/v1/items/deleted", params={"page": 1, "page_size": 60}, headers=auth_headers
+    )
+    assert listed.status_code == 200, listed.text
+    assert [row["id"] for row in listed.json()["items"]] == [str(coat_id)]
+
+
+@pytest.mark.asyncio
 async def test_bulk_delete_records_the_real_person_and_returns_the_ids(
     client: AsyncClient, test_user, auth_headers, db_session
 ):

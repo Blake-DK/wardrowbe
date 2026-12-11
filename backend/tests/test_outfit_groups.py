@@ -1,7 +1,7 @@
 """Matching outfits across family members: a shared brief, then each person's own look."""
 
 from unittest.mock import AsyncMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -9,7 +9,7 @@ from httpx import AsyncClient
 from app.api.auth import create_access_token
 from app.models.family import Family
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import OutfitKind, OutfitSource
+from app.models.outfit import Outfit, OutfitKind, OutfitSource, OutfitStatus
 from app.models.user import User
 from app.services.outfit_group_service import GroupBrief, fallback_brief, propose_brief
 from app.services.outfit_model import create_outfit
@@ -60,7 +60,9 @@ async def _wardrobe(db_session, user_id, colour="navy"):
 def _fake_suggest(db_session, wardrobes, fail_for=()):
     """Stands in for Suggest: one look per person from their own items, in the set."""
 
-    async def suggest(*, user, occasion, scheduled_date, group_brief, group_id, source=None):
+    async def suggest(
+        *, user, occasion, scheduled_date, group_brief, group_id, source=None, palette=None
+    ):
         if user.id in fail_for:
             raise InsufficientWardrobeError("few")
         outfit = await create_outfit(
@@ -218,6 +220,54 @@ async def test_one_person_failing_does_not_stop_the_others_and_can_be_asked_agai
     assert "white, beige" in again.call_args.kwargs["group_brief"]
     looks = {look["member_id"]: look for look in redone.json()["looks"]}
     assert looks[str(member.id)]["outfit"] is not None
+
+
+@pytest.mark.asyncio
+async def test_suggest_again_replaces_the_unanswered_look_and_keeps_an_accepted_one(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    member, member_headers = await _family(db_session, test_user)
+    wardrobes = {
+        test_user.id: await _wardrobe(db_session, test_user.id),
+        member.id: await _wardrobe(db_session, member.id),
+    }
+    with patch(
+        "app.services.outfit_group_service.RecommendationService.generate_recommendation",
+        _fake_suggest(db_session, wardrobes),
+    ):
+        started = await client.post(
+            "/api/v1/outfit-groups",
+            json={
+                "member_ids": [str(test_user.id), str(member.id)],
+                "occasion": "casual",
+                "brief": BRIEF,
+            },
+            headers=auth_headers,
+        )
+    group_id = started.json()["id"]
+    first = {look["member_id"]: look["outfit"]["id"] for look in started.json()["looks"]}
+    member_look = first[str(member.id)]
+    accepted = await client.post(f"/api/v1/outfits/{member_look}/accept", headers=member_headers)
+    assert accepted.status_code == 200
+
+    again = _fake_suggest(db_session, wardrobes)
+    with patch(
+        "app.services.outfit_group_service.RecommendationService.generate_recommendation", again
+    ):
+        await client.post(
+            f"/api/v1/outfit-groups/{group_id}/again",
+            json={"member_ids": [str(test_user.id), str(member.id)]},
+            headers=auth_headers,
+        )
+
+    # Only the person who had not accepted gets a new look, against the brief's colours.
+    assert [c.kwargs["user"].id for c in again.call_args_list] == [test_user.id]
+    assert again.call_args.kwargs["palette"] == ["navy", "white"]
+    db_session.expire_all()
+    old = await db_session.get(Outfit, UUID(first[str(test_user.id)]))
+    assert old.status == OutfitStatus.skipped
+    kept = await db_session.get(Outfit, UUID(member_look))
+    assert kept.status == OutfitStatus.accepted
 
 
 @pytest.mark.asyncio

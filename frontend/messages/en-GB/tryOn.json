@@ -87,6 +87,7 @@
     "again": "Try again",
     "leftOut": "Each garment is put on in turn, base layers first. Shoes, bags and accessories are left out.",
     "progress": "{done} of {total} garments",
+    "starting": "Getting ready…",
     "hint": "Each garment takes about 30 seconds to a minute. You can leave this page: you'll get a notification when it is ready.",
     "failedOn": "{item} could not be put on.",
     "lastGood": "The picture shows the garments before it.",

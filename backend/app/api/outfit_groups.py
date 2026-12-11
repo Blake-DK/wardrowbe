@@ -206,8 +206,12 @@ async def suggest_group_again(
     await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
     group = await _group(db, current_user, group_id)
     members = await _members(db, current_user, request.member_ids)
+    service = OutfitGroupService(db)
+    # An accepted look is kept: only the others are made again.
+    accepted = await service.accepted_members(group)
+    members = [m for m in members if m.id not in accepted]
     try:
-        failed = await OutfitGroupService(db).suggest(group, members)
+        failed = await service.suggest(group, members) if members else {}
     except AIDisabledError:
         raise _ai_off() from None
     return await _response(db, current_user, group, failed)

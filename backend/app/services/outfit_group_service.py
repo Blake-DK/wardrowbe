@@ -13,12 +13,12 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitGroup, OutfitSource
+from app.models.outfit import Outfit, OutfitGroup, OutfitSource, OutfitStatus
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIService, require_internal_ai
@@ -51,12 +51,15 @@ Answer only with JSON: {{"formality": one of the formality levels, "palette": tw
 colour names that every wardrobe has something in, "style_word": one or two words for the
 mood}}"""
 
+UNANSWERED = (OutfitStatus.pending, OutfitStatus.sent, OutfitStatus.viewed)
+
 BRIEF_SECTION = """
 
 THE GROUP'S BRIEF:
 This outfit is one of a matching set worn together by family members. Keep to the brief so the
-looks go together: formality {formality}; colours from {palette}{style}. Prefer pieces in these
-colours, but never break the rules above to meet the brief."""
+looks go together: formality {formality}; colours from {palette}{style}. Build the look from
+pieces in these colours, with neutrals (black, white, gray, navy, beige) where none fits; leave
+out pieces in other colours. Never break the styling rules below to meet the brief."""
 
 
 @dataclass(frozen=True)
@@ -238,14 +241,28 @@ class OutfitGroupService:
         failed: dict[UUID, str] = {}
         for member in members:
             try:
-                await RecommendationService(self.db).generate_recommendation(
+                look = await RecommendationService(self.db).generate_recommendation(
                     user=member,
                     occasion=group.occasion,
                     scheduled_date=group.day,
                     group_brief=section,
                     group_id=group.id,
                     source=source,
+                    palette=group_brief(group).palette,
                 )
+                # The new look replaces this person's unanswered one in the set; it would
+                # otherwise stay waiting on their day as a second look.
+                await self.db.execute(
+                    update(Outfit)
+                    .where(
+                        Outfit.group_id == group.id,
+                        Outfit.user_id == member.id,
+                        Outfit.id != look.id,
+                        Outfit.status.in_(UNANSWERED),
+                    )
+                    .values(status=OutfitStatus.skipped)
+                )
+                await self.db.commit()
             # Suggest's errors (no location, too few clothes, the AI) come before anything is
             # written, so the next person can still be dressed.
             except Exception as e:
@@ -266,6 +283,18 @@ class OutfitGroupService:
     def failures(self, group: OutfitGroup) -> dict[UUID, str]:
         """The error code of each person the set's last try could not dress."""
         return {UUID(k): v for k, v in (group.failed_members or {}).items()}
+
+    async def accepted_members(self, group: OutfitGroup) -> set[UUID]:
+        """Who has accepted their newest look in the set; a new look is not made for them."""
+        rows = await self.db.execute(
+            select(Outfit.user_id, Outfit.status)
+            .where(Outfit.group_id == group.id)
+            .order_by(Outfit.created_at.desc())
+        )
+        newest: dict[UUID, OutfitStatus] = {}
+        for user_id, status in rows.all():
+            newest.setdefault(user_id, status)
+        return {user_id for user_id, status in newest.items() if status == OutfitStatus.accepted}
 
     async def looks(self, group: OutfitGroup) -> list[Outfit]:
         """Every look made for the set, newest first."""

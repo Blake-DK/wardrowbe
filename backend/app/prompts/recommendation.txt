@@ -78,6 +78,7 @@ WEATHER EXTRAS (optional, per outfit):
 WHAT YOU WRITE:
 - The headline, highlights and styling tip may describe only what the item details above state: type, colour, pattern, material, formality, style, season and fit
 - Give no advice about sleeves, cuffs, hems, collars, tucking, what shows under a layer, fabric feel or fit beyond what those details state
+- Speak to the person directly with "you" and "your" ("your navy favourite"); never write "the user" or "the user's"
 
 Respond with valid JSON containing exactly 3 distinct outfit options. Each must be a complete look.
 {{"outfits": [{{"items": [item numbers], "headline": "Short catchy outfit title (max 5 words)", "highlights": ["One short sentence each — vary your reasoning across color, texture, proportion, occasion, weather, or time of day"], "styling_tip": "One specific, actionable styling detail drawn only from the item details listed, vary your advice", "if_cooler": item number or null, "if_warmer": item number or null}}, ...]}}

@@ -123,8 +123,18 @@ class TestSeasonByTemperature:
 
     def test_a_cold_day_drops_warm_only_items(self):
         linen = _item("pants", "casual", ["spring", "summer"])
+        cords = _item("pants", "casual", ["fall", "winter"])
         wool = _item("sweater", "casual", ["fall", "winter"])
-        assert prefilter_candidates([linen, wool], "casual", "cold") == [wool]
+        assert prefilter_candidates([linen, cords, wool], "casual", "cold") == [cords, wool]
+
+    def test_a_cold_day_keeps_summer_tops_when_there_is_no_other_top(self):
+        # Every top tagged for summer on a cool day: the jacket must not go out over nothing.
+        tee = _item("t-shirt", "casual", ["spring", "summer"])
+        shirt = _item("shirt", "smart-casual", ["spring", "summer"])
+        jacket = _item("jacket", "casual", ["spring", "fall"], subtype="denim-jacket")
+        chinos = _item("pants", "smart-casual", ["all-season"], subtype="chinos")
+        kept = prefilter_candidates([tee, shirt, jacket, chinos], "casual", "cold")
+        assert {i.id for i in kept} == {tee.id, shirt.id, jacket.id, chinos.id}
 
     def test_a_mild_day_keeps_both_but_never_in_one_outfit(self):
         linen = _item("pants", "casual", ["spring", "summer"])

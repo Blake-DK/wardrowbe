@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from app.models.item import ClothingItem
+from app.utils.clothing import _regions
 from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE, OCCASION_FORMALITY
 
 # Suit pieces, by the type each one is stored as. A piece counts as a suit piece only by its
@@ -108,8 +109,9 @@ def prefilter_candidates(
     `band` is the day's temperature band (cold, mild, hot) or None without weather. Out of the
     occasion's formality range goes, except a suit piece whose match is also here. A suit piece
     without its match goes unless the occasion reaches business-casual. On a hot day items tagged
-    only for fall/winter go; on a cold day items tagged only for spring/summer go. Items the
-    person asked for (`keep_ids`) always stay.
+    only for fall/winter go; on a cold day items tagged only for spring/summer go, unless that
+    leaves a part of the body (top, bottom, feet) with nothing. Items the person asked for
+    (`keep_ids`) always stay.
     """
     keep_ids = keep_ids or set()
     alone_ok = suit_alone_allowed(occasion)
@@ -122,6 +124,12 @@ def prefilter_candidates(
         return True
 
     day = [item for item in items if item.id in keep_ids or fits_day(item)]
+    # A season tag never leaves a part of the body with nothing to wear: with every top tagged
+    # for summer on a cool day, the tops stay rather than a jacket going out over nothing.
+    covered = set().union(*(_regions((i.type or "").lower()) for i in day))
+    day += [
+        item for item in items if item not in day and _regions((item.type or "").lower()) - covered
+    ]
     kept = []
     for item in day:
         if item.id in keep_ids:

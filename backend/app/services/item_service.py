@@ -726,7 +726,10 @@ class ItemService:
         )
         result = await self.db.scalars(
             self._deleted_query(user_id)
-            .options(selectinload(ClothingItem.deleted_by))
+            .options(
+                selectinload(ClothingItem.deleted_by),
+                selectinload(ClothingItem.additional_images),
+            )
             .order_by(ClothingItem.deleted_at.desc(), ClothingItem.id)
             .offset((page - 1) * page_size)
             .limit(page_size)
