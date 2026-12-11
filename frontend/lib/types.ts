@@ -491,6 +491,8 @@ export interface Outfit {
   warnings?: string[];
   // The day a saved look is put on in the Week view.
   planned_for?: string | null;
+  // The matching set (outfit group) this look belongs to.
+  group_id?: string | null;
   cloned_from_outfit_id: string | null;
   source: OutfitSource;
   reasoning: string | null;

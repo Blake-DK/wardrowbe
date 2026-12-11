@@ -836,6 +836,7 @@ class RecommendationService:
         number_map: dict[int, UUID] | None = None,
         rules: SuggestionRules | None = None,
         source_item_id: UUID | None = None,
+        group_id: UUID | None = None,
     ) -> Outfit:
         valid_ids = canonical_item_order(item_ids, item_type_map)
         if_cooler, if_warmer = resolve_layer_extras(
@@ -879,6 +880,7 @@ class RecommendationService:
             formality=labels.formality if labels else None,
             season=labels.season if labels else None,
             source_item_id=source_item_id,
+            group_id=group_id,
         )
 
         await self.db.commit()
@@ -913,6 +915,8 @@ class RecommendationService:
         scheduled_date: date | None = None,
         vibe: str | None = None,
         source_item_id: UUID | None = None,
+        group_brief: str | None = None,
+        group_id: UUID | None = None,
     ) -> list[Outfit]:
         # Guard first so deferral is unconditional, before any location/weather work.
         require_internal_ai("text")
@@ -927,7 +931,8 @@ class RecommendationService:
 
         # Determine cache eligibility before auto-merge. Looks made for one vibe must not answer
         # a request without it or with another, so a vibe skips the cache both ways.
-        use_cache = not exclude_items and not single_outfit and not vibe
+        # A look for a matching set is made for its brief, so the cache does not answer it.
+        use_cache = not exclude_items and not single_outfit and not vibe and not group_brief
         # A day ahead is dressed for that day's forecast and season, so the cache (made for today)
         # does not answer it.
         days_ahead = (scheduled_date - get_user_today(user)).days if scheduled_date else 0
@@ -1104,6 +1109,7 @@ class RecommendationService:
                     number_map=number_map,
                     rules=rules,
                     source_item_id=source_item_id,
+                    group_id=group_id,
                 )
                 return [outfit]
 
@@ -1165,7 +1171,7 @@ class RecommendationService:
             temp_range_text=format_temp_range_text(weather),
             weather_details_text=format_weather_details_text(weather),
             preferences_text=preferences_text,
-            vibe_section=format_vibe_section(vibe),
+            vibe_section=format_vibe_section(vibe) + (group_brief or ""),
             items_text=items_text,
             mandatory_items_section=mandatory_items_section,
         )
@@ -1285,6 +1291,7 @@ class RecommendationService:
                     number_map=number_map,
                     rules=rules,
                     source_item_id=source_item_id,
+                    group_id=group_id,
                 )
                 for od, item_ids in chosen
             ]
@@ -1331,6 +1338,8 @@ class RecommendationService:
         single_outfit: bool = False,
         scheduled_date: date | None = None,
         vibe: str | None = None,
+        group_brief: str | None = None,
+        group_id: UUID | None = None,
     ) -> Outfit:
         outfits = await self.generate_recommendations(
             user=user,
@@ -1344,6 +1353,8 @@ class RecommendationService:
             single_outfit=single_outfit,
             scheduled_date=scheduled_date,
             vibe=vibe,
+            group_brief=group_brief,
+            group_id=group_id,
         )
         return outfits[0]
 

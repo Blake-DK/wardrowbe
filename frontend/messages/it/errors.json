@@ -191,5 +191,7 @@
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
   "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
   "OUTFIT_WEAR_NOT_FOUND": "Questo utilizzo è già stato rimosso.",
-  "PLAN_DATE_OUT_OF_RANGE": "Scegli un giorno da oggi a fra sei giorni."
+  "PLAN_DATE_OUT_OF_RANGE": "Scegli un giorno da oggi a fra sei giorni.",
+  "OUTFIT_GROUP_NOT_FOUND": "Questi look abbinati non esistono più o appartengono a un'altra famiglia.",
+  "GROUP_MEMBER_NOT_IN_FAMILY": "Tutti nei look abbinati devono far parte della tua famiglia."
 }

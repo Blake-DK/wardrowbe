@@ -235,6 +235,8 @@ class OutfitResponse(BaseModel):
     kind: str | None = None
     # The day a saved look is put on in the Week view.
     planned_for: date | None = None
+    # The matching set (outfit group) this look belongs to.
+    group_id: UUID | None = None
     # What the outfit rules say about a hand-built or authored outfit; it is saved regardless.
     warnings: list[str] = []
     created_at: datetime
@@ -542,6 +544,7 @@ def outfit_to_response(
         source=outfit.source.value,
         kind=outfit.kind,
         planned_for=outfit.planned_for,
+        group_id=outfit.group_id,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
         season=outfit.season,

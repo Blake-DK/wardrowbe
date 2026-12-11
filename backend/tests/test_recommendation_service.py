@@ -845,6 +845,7 @@ class TestIncludeItems:
                 o.source = MagicMock(value="on_demand")
                 o.kind = "suggestion"
                 o.planned_for = None
+                o.group_id = None
                 o.reasoning = "Test"
                 o.style_notes = "Test"
                 o.season = None

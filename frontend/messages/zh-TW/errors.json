@@ -191,5 +191,7 @@
   "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
   "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
   "OUTFIT_WEAR_NOT_FOUND": "這次穿著已被移除。",
-  "PLAN_DATE_OUT_OF_RANGE": "請選擇從今天到六天後的某一天。"
+  "PLAN_DATE_OUT_OF_RANGE": "請選擇從今天到六天後的某一天。",
+  "OUTFIT_GROUP_NOT_FOUND": "這個搭配組合已不存在或屬於其他家庭。",
+  "GROUP_MEMBER_NOT_IN_FAMILY": "搭配組合中的每個人都必須是你的家人。"
 }

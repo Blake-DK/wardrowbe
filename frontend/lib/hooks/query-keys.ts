@@ -85,6 +85,7 @@ export const queryKeys = {
   // Under the outfit's own key, so refreshing the outfit refreshes its wears.
   outfitWears: (outfitId: string) => [...OUTFIT, outfitId, 'wears'] as const,
   everyOutfit: OUTFIT,
+  outfitGroup: (groupId: string) => ['outfit-group', groupId] as const,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,
     month: (year: number, month: number, filters: OutfitFilters) =>

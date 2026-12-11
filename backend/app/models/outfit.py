@@ -61,6 +61,34 @@ class OutfitKind(enum.StrEnum):
     replacement = "replacement"
 
 
+class OutfitGroup(Base):
+    """A matching set: family members dressed for one occasion and day against a shared brief.
+
+    Each member's look is their own outfit row (group_id points here), built from their own
+    wardrobe and answered only by them.
+    """
+
+    __tablename__ = "outfit_groups"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("families.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    occasion: Mapped[str] = mapped_column(String(50), nullable=False)
+    day: Mapped[date] = mapped_column("date", Date, nullable=False)
+    # The brief: a formality, a palette of two or three colours and a style word.
+    formality: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    palette: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    style_word: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Outfit(Base):
     __tablename__ = "outfits"
 
@@ -75,6 +103,13 @@ class Outfit(Base):
     # The person's own words for the mood they wanted, from Suggest Outfit; None when not given.
     vibe: Mapped[str | None] = mapped_column(String(200), nullable=True)
     scheduled_for: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # The matching set this look belongs to, if any.
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("outfit_groups.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     # The day a saved look (no scheduled_for) is put on in the Week view; one day at a time.
     planned_for: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
 
