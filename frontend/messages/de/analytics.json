@@ -54,7 +54,21 @@
       "undated": "Dazu {amount} ohne Kaufdatum ({count, plural, one {# Teil} other {# Teile}})"
     },
     "itemCount": "{count, plural, one {# Teil} other {# Teile}}",
-    "noData": "Keine Daten verfügbar"
+    "noData": "Keine Daten verfügbar",
+    "costPerWear": {
+      "title": "Kosten pro Tragen",
+      "description": "Ausgaben für Teile mit Preis, verteilt auf ihre Tragevorgänge",
+      "noData": "Trage ein Teil mit Preis, um das zu sehen",
+      "perWear": "{amount} pro Tragen",
+      "bestValue": {
+        "title": "Bestes Preis-Leistungs-Verhältnis",
+        "description": "Niedrigste Kosten pro Tragen"
+      },
+      "leastValue": {
+        "title": "Öfter tragen lohnt sich",
+        "description": "Höchste Kosten pro Tragen (nie getragen zählt als einmal)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "Deine Kleiderschrank-Einblicke und Statistiken",
   "title": "Statistiken",
-  "wearCount": "{count}x"
+  "wearCount": "{count}x",
+  "sections": {
+    "wear": {
+      "title": "Was du trägst und was nicht",
+      "description": "Deine Kleidung danach, wie oft du sie trägst.",
+      "totalWearsDescription": "Erfasste Tragevorgänge über all deine Kleidung",
+      "notWornLately": {
+        "title": "Lange nicht getragen",
+        "description": "Seit 3 Monaten oder länger nicht getragen",
+        "noData": "Du hast in letzter Zeit alles getragen."
+      }
+    },
+    "spending": {
+      "title": "Ausgaben und Kosten pro Tragen",
+      "description": "Aus den Kaufpreisen deiner Teile."
+    },
+    "suggestions": {
+      "title": "Wie die Vorschläge ankommen",
+      "description": "Was du annimmst, bewertest und trägst.",
+      "averageRating": "Durchschnittliche Bewertung",
+      "noRatings": "Bewerte einen Look, um das zu sehen",
+      "looksWorn": "Getragene Looks",
+      "looksWornDescription": "Tage, an denen du einen Look getragen hast"
+    }
+  }
 }

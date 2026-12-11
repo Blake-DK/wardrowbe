@@ -54,7 +54,21 @@
       "undated": "Più {amount} senza data d'acquisto ({count, plural, one {# capo} other {# capi}})"
     },
     "itemCount": "{count, plural, one {# capo} other {# capi}}",
-    "noData": "Nessun dato disponibile"
+    "noData": "Nessun dato disponibile",
+    "costPerWear": {
+      "title": "Costo per utilizzo",
+      "description": "Spesa per i capi con prezzo, divisa per i loro utilizzi",
+      "noData": "Indossa un capo con prezzo per vederlo",
+      "perWear": "{amount} a utilizzo",
+      "bestValue": {
+        "title": "Miglior rapporto qualità-prezzo",
+        "description": "Costo per utilizzo più basso"
+      },
+      "leastValue": {
+        "title": "Da indossare di più",
+        "description": "Costo per utilizzo più alto (mai indossato conta come un utilizzo)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "Approfondimenti e statistiche del tuo guardaroba",
   "title": "Analisi",
-  "wearCount": "{count}x"
+  "wearCount": "{count}x",
+  "sections": {
+    "wear": {
+      "title": "Cosa indossi e cosa no",
+      "description": "I tuoi capi in base a quanto spesso li indossi.",
+      "totalWearsDescription": "Utilizzi registrati su tutti i tuoi capi",
+      "notWornLately": {
+        "title": "Non indossati da tempo",
+        "description": "Non indossati da 3 mesi o più",
+        "noData": "Di recente hai indossato tutto."
+      }
+    },
+    "spending": {
+      "title": "Spesa e costo per utilizzo",
+      "description": "Dai prezzi d'acquisto dei tuoi capi."
+    },
+    "suggestions": {
+      "title": "Come vanno i suggerimenti",
+      "description": "Cosa accetti, valuti e indossi.",
+      "averageRating": "Valutazione media",
+      "noRatings": "Valuta un look per vederlo",
+      "looksWorn": "Look indossati",
+      "looksWornDescription": "Giorni in cui hai indossato un look"
+    }
+  }
 }

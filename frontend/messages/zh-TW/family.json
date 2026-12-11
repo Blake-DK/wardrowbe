@@ -114,5 +114,43 @@
     "size": "尺碼",
     "articleNumber": "貨號",
     "listing": "查看商品頁"
+  },
+  "stats": {
+    "title": "家庭統計和排行",
+    "description": "與洞察相同的數字,所有人並排顯示。",
+    "someone": "某人",
+    "percent": "{value}%",
+    "stars": "{value} 星",
+    "looksWornCount": "{count} 套",
+    "leaderboard": {
+      "mostWorn": "穿搭配最多",
+      "bestRating": "平均評分最高",
+      "thisMonth": "本月",
+      "empty": "本月還沒有。",
+      "place": "第 {place} 名 {name}"
+    },
+    "sideBySide": {
+      "title": "並排比較",
+      "person": "成員",
+      "accepted": "接受的搭配",
+      "worn": "穿過的搭配",
+      "averageRating": "平均評分",
+      "acceptanceRate": "接受率"
+    },
+    "topRated": {
+      "title": "評分最高的搭配",
+      "description": "依所有人評分的平均星級由高到低",
+      "empty": "還沒有評分的搭配。",
+      "whose": "{name},{occasion}",
+      "rating": "{value} 星({count} 個評分)"
+    },
+    "items": {
+      "mostWorn": "最常穿",
+      "notWornLately": "很久沒穿",
+      "none": "沒有可顯示的內容。",
+      "wears": "{count} 次",
+      "lastWorn": "上次穿著 {date}",
+      "neverWorn": "從未穿過"
+    }
   }
 }

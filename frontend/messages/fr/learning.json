@@ -90,5 +90,10 @@
   "weatherTypeCold": "Froid",
   "weatherTypeCool": "Frais",
   "weatherTypeHot": "Chaud",
-  "weatherTypeMild": "Doux"
+  "weatherTypeMild": "Doux",
+  "sectionTitle": "Ce que l'appli a appris",
+  "worstCombinations": {
+    "title": "Les associations qui ne vous conviennent pas",
+    "description": "Les paires d'articles que vous refusez souvent"
+  }
 }

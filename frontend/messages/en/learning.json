@@ -90,5 +90,10 @@
   "weatherTypeCold": "Cold",
   "weatherTypeCool": "Cool",
   "weatherTypeHot": "Hot",
-  "weatherTypeMild": "Mild"
+  "weatherTypeMild": "Mild",
+  "sectionTitle": "What the app has learned",
+  "worstCombinations": {
+    "title": "Pairs that don't work for you",
+    "description": "Item pairs you keep turning down"
+  }
 }

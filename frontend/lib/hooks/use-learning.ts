@@ -90,6 +90,8 @@ export interface PreferenceSuggestions {
 export interface LearningInsightsData {
   profile: LearningProfile;
   best_pairs: ItemPair[];
+  // Pairs that keep being turned down, worst first. Missing from older APIs.
+  worst_pairs?: ItemPair[];
   insights: StyleInsight[];
   preference_suggestions: PreferenceSuggestions;
 }

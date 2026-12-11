@@ -114,5 +114,43 @@
     "size": "Größe",
     "articleNumber": "Artikelnummer",
     "listing": "Zum Angebot"
+  },
+  "stats": {
+    "title": "Familienstatistik und Ranglisten",
+    "description": "Dieselben Zahlen wie in Einblicke, für alle nebeneinander.",
+    "someone": "Jemand",
+    "percent": "{value} %",
+    "stars": "{value} Sterne",
+    "looksWornCount": "{count, plural, one {# Look} other {# Looks}}",
+    "leaderboard": {
+      "mostWorn": "Die meisten getragenen Looks",
+      "bestRating": "Beste Durchschnittsbewertung",
+      "thisMonth": "Diesen Monat",
+      "empty": "Diesen Monat noch nichts.",
+      "place": "{place}. {name}"
+    },
+    "sideBySide": {
+      "title": "Nebeneinander",
+      "person": "Person",
+      "accepted": "Angenommene Looks",
+      "worn": "Getragene Looks",
+      "averageRating": "Durchschnittliche Bewertung",
+      "acceptanceRate": "Annahmequote"
+    },
+    "topRated": {
+      "title": "Bestbewertete Looks",
+      "description": "Höchster Sternedurchschnitt zuerst, aus allen Bewertungen",
+      "empty": "Noch keine bewerteten Looks.",
+      "whose": "{name}, {occasion}",
+      "rating": "{value} Sterne aus {count, plural, one {# Bewertung} other {# Bewertungen}}"
+    },
+    "items": {
+      "mostWorn": "Am häufigsten getragen",
+      "notWornLately": "Lange nicht getragen",
+      "none": "Nichts anzuzeigen.",
+      "wears": "{count, plural, one {# Mal} other {# Mal}}",
+      "lastWorn": "Zuletzt getragen {date}",
+      "neverWorn": "Nie getragen"
+    }
   }
 }

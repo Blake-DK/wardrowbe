@@ -90,5 +90,10 @@
   "weatherTypeCold": "寒い",
   "weatherTypeCool": "涼しい",
   "weatherTypeHot": "暑い",
-  "weatherTypeMild": "穏やか"
+  "weatherTypeMild": "穏やか",
+  "sectionTitle": "アプリが学んだこと",
+  "worstCombinations": {
+    "title": "合わない組み合わせ",
+    "description": "何度も断っているアイテムの組み合わせ"
+  }
 }

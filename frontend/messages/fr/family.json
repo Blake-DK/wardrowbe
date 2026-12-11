@@ -114,5 +114,43 @@
     "size": "Taille",
     "articleNumber": "Référence",
     "listing": "Voir l'annonce"
+  },
+  "stats": {
+    "title": "Statistiques et classements de la famille",
+    "description": "Les mêmes chiffres que dans Analyses, pour tout le monde côte à côte.",
+    "someone": "Quelqu'un",
+    "percent": "{value} %",
+    "stars": "{value} étoiles",
+    "looksWornCount": "{count, plural, one {# tenue} other {# tenues}}",
+    "leaderboard": {
+      "mostWorn": "Le plus de tenues portées",
+      "bestRating": "Meilleure note moyenne",
+      "thisMonth": "Ce mois-ci",
+      "empty": "Rien pour l'instant ce mois-ci.",
+      "place": "{place}. {name}"
+    },
+    "sideBySide": {
+      "title": "Côte à côte",
+      "person": "Personne",
+      "accepted": "Tenues acceptées",
+      "worn": "Tenues portées",
+      "averageRating": "Note moyenne",
+      "acceptanceRate": "Taux d'acceptation"
+    },
+    "topRated": {
+      "title": "Tenues les mieux notées",
+      "description": "Moyenne d'étoiles la plus haute d'abord, d'après les notes de tous",
+      "empty": "Aucune tenue notée pour l'instant.",
+      "whose": "{name}, {occasion}",
+      "rating": "{value} étoiles sur {count, plural, one {# note} other {# notes}}"
+    },
+    "items": {
+      "mostWorn": "Les plus portés",
+      "notWornLately": "Pas porté depuis longtemps",
+      "none": "Rien à afficher.",
+      "wears": "{count, plural, one {# port} other {# ports}}",
+      "lastWorn": "Porté pour la dernière fois {date}",
+      "neverWorn": "Jamais porté"
+    }
   }
 }

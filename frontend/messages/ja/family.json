@@ -114,5 +114,43 @@
     "size": "サイズ",
     "articleNumber": "品番",
     "listing": "商品ページを見る"
+  },
+  "stats": {
+    "title": "家族の統計とランキング",
+    "description": "インサイトと同じ数値を全員分並べて表示します。",
+    "someone": "誰か",
+    "percent": "{value}%",
+    "stars": "星 {value}",
+    "looksWornCount": "{count}件",
+    "leaderboard": {
+      "mostWorn": "着たコーデが最も多い",
+      "bestRating": "平均評価が最も高い",
+      "thisMonth": "今月",
+      "empty": "今月はまだありません。",
+      "place": "{place}位 {name}"
+    },
+    "sideBySide": {
+      "title": "並べて比較",
+      "person": "人",
+      "accepted": "採用したコーデ",
+      "worn": "着たコーデ",
+      "averageRating": "平均評価",
+      "acceptanceRate": "採用率"
+    },
+    "topRated": {
+      "title": "評価の高いコーデ",
+      "description": "全員の評価による平均の星が高い順",
+      "empty": "評価されたコーデはまだありません。",
+      "whose": "{name}・{occasion}",
+      "rating": "星 {value}({count}件の評価)"
+    },
+    "items": {
+      "mostWorn": "よく着る服",
+      "notWornLately": "長い間着ていない",
+      "none": "表示するものはありません。",
+      "wears": "{count}回",
+      "lastWorn": "最後に着たのは{date}",
+      "neverWorn": "未着用"
+    }
   }
 }

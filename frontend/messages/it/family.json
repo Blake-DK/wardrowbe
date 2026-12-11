@@ -114,5 +114,43 @@
     "size": "Taglia",
     "articleNumber": "Codice articolo",
     "listing": "Vedi l'inserzione"
+  },
+  "stats": {
+    "title": "Statistiche e classifiche della famiglia",
+    "description": "Gli stessi numeri di Approfondimenti, per tutti fianco a fianco.",
+    "someone": "Qualcuno",
+    "percent": "{value}%",
+    "stars": "{value} stelle",
+    "looksWornCount": "{count, plural, one {# look} other {# look}}",
+    "leaderboard": {
+      "mostWorn": "Più look indossati",
+      "bestRating": "Migliore valutazione media",
+      "thisMonth": "Questo mese",
+      "empty": "Ancora niente questo mese.",
+      "place": "{place}. {name}"
+    },
+    "sideBySide": {
+      "title": "Fianco a fianco",
+      "person": "Persona",
+      "accepted": "Look accettati",
+      "worn": "Look indossati",
+      "averageRating": "Valutazione media",
+      "acceptanceRate": "Tasso di accettazione"
+    },
+    "topRated": {
+      "title": "Look più votati",
+      "description": "Prima la media di stelle più alta, dalle valutazioni di tutti",
+      "empty": "Ancora nessun look valutato.",
+      "whose": "{name}, {occasion}",
+      "rating": "{value} stelle da {count, plural, one {# valutazione} other {# valutazioni}}"
+    },
+    "items": {
+      "mostWorn": "Più indossati",
+      "notWornLately": "Non indossati da tempo",
+      "none": "Niente da mostrare.",
+      "wears": "{count, plural, one {# utilizzo} other {# utilizzi}}",
+      "lastWorn": "Ultimo utilizzo {date}",
+      "neverWorn": "Mai indossato"
+    }
   }
 }

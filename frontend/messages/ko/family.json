@@ -114,5 +114,43 @@
     "size": "사이즈",
     "articleNumber": "품번",
     "listing": "상품 페이지 보기"
+  },
+  "stats": {
+    "title": "가족 통계와 순위",
+    "description": "인사이트와 같은 숫자를 모두 나란히 보여줘요.",
+    "someone": "누군가",
+    "percent": "{value}%",
+    "stars": "별점 {value}",
+    "looksWornCount": "{count}개",
+    "leaderboard": {
+      "mostWorn": "가장 많이 입은 룩",
+      "bestRating": "가장 높은 평균 평점",
+      "thisMonth": "이번 달",
+      "empty": "이번 달에는 아직 없어요.",
+      "place": "{place}위 {name}"
+    },
+    "sideBySide": {
+      "title": "나란히 보기",
+      "person": "사람",
+      "accepted": "수락한 룩",
+      "worn": "입은 룩",
+      "averageRating": "평균 평점",
+      "acceptanceRate": "수락률"
+    },
+    "topRated": {
+      "title": "평점이 높은 룩",
+      "description": "모두의 평가로 본 평균 별점이 높은 순",
+      "empty": "아직 평가된 룩이 없어요.",
+      "whose": "{name}, {occasion}",
+      "rating": "별점 {value}({count}개 평가)"
+    },
+    "items": {
+      "mostWorn": "가장 많이 입은 옷",
+      "notWornLately": "오랫동안 입지 않은 옷",
+      "none": "표시할 항목이 없어요.",
+      "wears": "{count}회",
+      "lastWorn": "마지막 착용 {date}",
+      "neverWorn": "입은 적 없음"
+    }
   }
 }

@@ -54,7 +54,21 @@
       "undated": "Plus {amount} sans date d'achat ({count, plural, one {# pièce} other {# pièces}})"
     },
     "itemCount": "{count, plural, one {# pièce} other {# pièces}}",
-    "noData": "Aucune donnée disponible"
+    "noData": "Aucune donnée disponible",
+    "costPerWear": {
+      "title": "Coût par port",
+      "description": "Dépenses des articles avec prix, réparties sur leurs ports",
+      "noData": "Portez un article avec un prix pour voir ceci",
+      "perWear": "{amount} par port",
+      "bestValue": {
+        "title": "Meilleur rapport qualité-prix",
+        "description": "Coût par port le plus bas"
+      },
+      "leastValue": {
+        "title": "À porter plus souvent",
+        "description": "Coût par port le plus élevé (jamais porté compte pour un port)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "Vos aperçus et statistiques de garde-robe",
   "title": "Statistiques",
-  "wearCount": "{count}x"
+  "wearCount": "{count}x",
+  "sections": {
+    "wear": {
+      "title": "Ce que vous portez et ce que vous ne portez pas",
+      "description": "Vos vêtements selon la fréquence à laquelle vous les portez.",
+      "totalWearsDescription": "Ports enregistrés pour tous vos vêtements",
+      "notWornLately": {
+        "title": "Pas porté depuis longtemps",
+        "description": "Pas porté depuis 3 mois ou plus",
+        "noData": "Vous avez tout porté récemment."
+      }
+    },
+    "spending": {
+      "title": "Dépenses et coût par port",
+      "description": "D'après les prix d'achat de vos articles."
+    },
+    "suggestions": {
+      "title": "Comment se passent les suggestions",
+      "description": "Ce que vous acceptez, notez et portez.",
+      "averageRating": "Note moyenne",
+      "noRatings": "Notez une tenue pour voir ceci",
+      "looksWorn": "Tenues portées",
+      "looksWornDescription": "Jours où vous avez porté une tenue"
+    }
+  }
 }

@@ -7,12 +7,8 @@ export const OUTFIT_TABS = {
   saved: '/dashboard/outfits/saved',
 } as const;
 
-// Insights has its own sidebar entry, with these three sections.
-export const INSIGHTS = {
-  style: '/dashboard/insights',
-  statistics: '/dashboard/insights/statistics',
-  achievements: '/dashboard/insights/achievements',
-} as const;
+// Insights has its own sidebar entry: one page in plain sections.
+export const INSIGHTS_ROUTE = '/dashboard/insights';
 
 export const STUDIO_ROUTE = '/dashboard/outfits/new';
 

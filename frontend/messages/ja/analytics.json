@@ -54,7 +54,21 @@
       "undated": "ほかに購入日なしで {amount}（{count} 点）"
     },
     "itemCount": "{count} 点",
-    "noData": "データがありません"
+    "noData": "データがありません",
+    "costPerWear": {
+      "title": "1回あたりのコスト",
+      "description": "価格のあるアイテムの支出を着用回数で割った値",
+      "noData": "価格のあるアイテムを着ると表示されます",
+      "perWear": "1回 {amount}",
+      "bestValue": {
+        "title": "コスパが良い",
+        "description": "1回あたりのコストが最も低い"
+      },
+      "leastValue": {
+        "title": "もっと着たいもの",
+        "description": "1回あたりのコストが最も高い(未着用は1回として計算)"
+      }
+    }
   },
   "stats": {
     "acceptanceRate": {
@@ -83,5 +97,29 @@
   },
   "subtitle": "ワードローブのインサイトと統計",
   "title": "分析",
-  "wearCount": "{count}回"
+  "wearCount": "{count}回",
+  "sections": {
+    "wear": {
+      "title": "よく着るもの、着ていないもの",
+      "description": "着る頻度で見た服。",
+      "totalWearsDescription": "すべての服で記録した着用回数",
+      "notWornLately": {
+        "title": "長い間着ていない",
+        "description": "3か月以上着ていない",
+        "noData": "最近はすべての服を着ています。"
+      }
+    },
+    "spending": {
+      "title": "支出と1回あたりのコスト",
+      "description": "アイテムの購入価格から。"
+    },
+    "suggestions": {
+      "title": "提案の状況",
+      "description": "採用・評価・着用したもの。",
+      "averageRating": "平均評価",
+      "noRatings": "コーデを評価すると表示されます",
+      "looksWorn": "着たコーデ",
+      "looksWornDescription": "コーデを着た日数"
+    }
+  }
 }

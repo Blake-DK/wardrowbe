@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import AnalyticsPage from '@/app/dashboard/insights/statistics/page'
+import { InsightsStatistics as AnalyticsPage } from '@/components/insights-statistics'
 import DashboardPage from '@/app/dashboard/page'
-import LearningPage from '@/app/dashboard/insights/page'
+import { InsightsLearned as LearningPage } from '@/components/insights-learned'
 import { useAnalytics } from '@/lib/hooks/use-analytics'
 import { useLearning } from '@/lib/hooks/use-learning'
 
@@ -108,7 +108,7 @@ const rows: Row[] = [
     Page: AnalyticsPage,
     setup: setAnalytics,
     hasData: ['stats.acceptanceRate.description', 'stats.avgRating'],
-    noData: ['stats.totalWears.noData', 'stats.totalWears.description'],
+    noData: ['stats.totalWears.noData', 'suggestions.noRatings'],
   },
   {
     page: 'dashboard',
